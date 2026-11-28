@@ -22,7 +22,9 @@ import { FirstTimeGuide } from '../../components/FirstTimeGuide';
 import type { TabItem } from '../../components/BottomTabBar';
 import { TopBar } from '../../components/TopBar';
 import { useBackAction } from '../../components/useBackAction';
+import { StatusAlertBanner } from '../../components/StatusAlertBanner';
 import { useReports } from '../../data/ReportsContext';
+import { useStatusAlerts } from '../../data/useStatusAlerts';
 import { useLanguage } from '../../language/LanguageContext';
 import { WORKER_TEXT } from '../../language/screenText';
 import { COLORS as C } from '../../theme';
@@ -40,6 +42,7 @@ type Props = {
 export function WorkerApp({ profile, onLogout }: Props) {
   const { language } = useLanguage();
   const { listMyReports } = useReports();
+  const { alert, dismiss } = useStatusAlerts(profile);
   const [tab, setTab] = useState<Tab>('home');
   const [openReportId, setOpenReportId] = useState<string | null>(null);
 
@@ -76,6 +79,17 @@ export function WorkerApp({ profile, onLogout }: Props) {
         title={openReport ? WORKER_TEXT.detailTitle[language] : titles[tab]}
         onBack={goBack}
       />
+
+      {alert && (
+        <StatusAlertBanner
+          alert={alert}
+          onOpen={() => {
+            setOpenReportId(alert.report.id);
+            dismiss();
+          }}
+          onClose={dismiss}
+        />
+      )}
 
       <View style={styles.body}>
         {openReport ? (

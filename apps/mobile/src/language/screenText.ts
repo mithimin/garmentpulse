@@ -410,3 +410,20 @@ export const TRACK_TEXT = {
   isWorking: { en: 'is working on it', bn: 'কাজ করছেন' },
   openHint: { en: 'Tap to see the report', bn: 'রিপোর্ট দেখতে ট্যাপ করুন' },
 } satisfies Record<string, Words>;
+
+/**
+ * Words for the worker's status alert: a short banner that appears on the
+ * worker's phone when a report changes (the technician accepts it, starts it,
+ * or finishes it). "{machine}" is replaced with the machine's name.
+ */
+export const ALERT_TEXT = {
+  title: { en: 'Update on your report', bn: 'আপনার রিপোর্টের খবর' },
+  accepted: {
+    en: 'A technician accepted the report for {machine}.',
+    bn: '{machine} এর রিপোর্ট একজন টেকনিশিয়ান নিয়েছেন।',
+  },
+  in_progress: { en: 'Work has started on {machine}.', bn: '{machine} এর কাজ শুরু হয়েছে।' },
+  resolved: { en: '{machine} is fixed.', bn: '{machine} মেরামত হয়ে গেছে।' },
+  openButton: { en: 'See details', bn: 'বিস্তারিত দেখুন' },
+  closeButton: { en: 'Close', bn: 'বন্ধ করুন' },
+} satisfies Record<string, Words>;
