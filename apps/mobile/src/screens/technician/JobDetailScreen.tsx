@@ -29,9 +29,10 @@ import { useLanguage } from '../../language/LanguageContext';
 import { formatDateTime } from '../../language/format';
 import { machinePlace } from '../../language/machinePlace';
 import { repairTime } from '../../language/repairTime';
-import { ERROR_TEXT, TECH_TEXT, TRACK_TEXT } from '../../language/screenText';
+import { COST_TEXT, ERROR_TEXT, TECH_TEXT, TRACK_TEXT } from '../../language/screenText';
 import { COLORS as C, SHARED_COLORS as S, SIZES } from '../../theme';
 import { machineName, personName } from '../../language/localNames';
+import { RepairCostScreen } from './RepairCostScreen';
 
 type Props = {
   profile: Profile;
@@ -42,6 +43,8 @@ export function JobDetailScreen({ profile, job }: Props) {
   const { language } = useLanguage();
   const { acceptJob, updateJobStatus } = useReports();
   const [saving, setSaving] = useState(false);
+  // When true, the repair cost form replaces the job page.
+  const [showCost, setShowCost] = useState(false);
   const [errorCode, setErrorCode] = useState<ReturnType<typeof getErrorCode> | null>(null);
 
   /** Runs one action, shows "Saving…" while waiting, and shows an error if it fails. */
@@ -115,6 +118,12 @@ export function JobDetailScreen({ profile, job }: Props) {
   ];
   const place = machinePlace(job.machine, language);
 
+  // The repair cost form is only for work that has started (in progress or resolved).
+  const canSendCost = accepted && job.status !== 'waiting';
+  if (showCost) {
+    return <RepairCostScreen profile={profile} job={job} onDone={() => setShowCost(false)} />;
+  }
+
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Card>
@@ -166,6 +175,14 @@ export function JobDetailScreen({ profile, job }: Props) {
         />
       ) : (
         <Text style={styles.doneNote}>{TECH_TEXT.doneNote[language]}</Text>
+      )}
+
+      {canSendCost && (
+        <Button
+          label={COST_TEXT.sendCostButton[language]}
+          kind="second"
+          onPress={() => setShowCost(true)}
+        />
       )}
     </ScrollView>
   );
