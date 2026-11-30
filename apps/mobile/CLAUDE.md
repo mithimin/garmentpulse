@@ -7,7 +7,7 @@ This file is read when a session works inside `apps/mobile/`. It adds to the roo
 **GarmentPulse Mobile** is the phone app for **workers** and **technicians**. It is built with React Native (Expo) and TypeScript, and must work on both Android and iPhone.
 
 - **Worker** can: log in, see their own machine and its colour, report a problem with it, and see the live status of their reports.
-- **Technician** can: log in, see the jobs assigned to them, accept a job, change its status (waiting, in progress, resolved), see past jobs, and (second step) send a repair cost with an invoice photo and a receipt photo.
+- **Technician** can: log in, see the jobs assigned to them, accept a job, change its status (waiting, in progress, resolved), see past jobs, and (second step) send a repair cost: the part, the amount and what it was for (no photos).
 - Only **worker and technician accounts** work here. A manager or owner who logs in is signed out with a clear message (`WRONG_PLATFORM`).
 - **Both languages (Bangla and English)** are needed on the main screens. The language switch is a small pill button in the **top-right corner of every screen**.
 - Buttons are **48 px tall**, nothing tappable is smaller than 44 px, and status colours always come with a word. Follow [`docs/design-system.md`](../../docs/design-system.md).
@@ -39,4 +39,4 @@ This file is read when a session works inside `apps/mobile/`. It adds to the roo
 
 ## Status
 
-The phone app runs on the real backend: login, reports, jobs, sign-up with invite codes, and live updates. The repair-cost screens are not built yet. The current picture lives in **Insprint**.
+The phone app runs on the real backend: login, reports, jobs, sign-up with invite codes, and live updates. The repair-cost form is built but not yet tried on a phone with the real database. The current picture lives in **Insprint**.

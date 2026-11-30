@@ -16,9 +16,9 @@ This file is the first thing every new Claude Code session reads. It says what G
 - It ships as **two apps**:
   - **GarmentPulse Mobile**: a phone app for workers and technicians.
   - **GarmentPulse Web**: a website dashboard for managers and the owner.
-- The first version is the **MVP** (the smallest version that still solves the main problem). See `docs/mvp.md`. Section 3.1 of that file lists the **second step** (repair costs with invoice and receipt photos, and owner approval), which is being built now.
+- The first version is the **MVP** (the smallest version that still solves the main problem). See `docs/mvp.md`. Section 3.1 of that file lists the **second step** (repair costs and owner approval), which is being built now.
 
-**Current status:** the MVP works on the real backend and was tested on real devices. Sign-up with invite codes works on both apps. The second step's backend is on the real project, including a limit for each part type (255 database checks and 38 real client checks passed on 2026-11-30). The phone repair-cost form and the website's repair-cost pages are built but have not yet been tried together on real devices. The Bangla words still need a Bangla speaker to check them. The live task list is in **Insprint**, not in this file.
+**Current status:** the MVP works on the real backend and was tested on real devices. Sign-up with invite codes works on both apps. The second step is built: a limit for each part type, repair costs without photos, and the job details saved with each cost, on the phone and the website. Its combined database file is on the real project and proven (299 database checks and 38 real client checks passed). The whole flow has not been tried on real devices. The Bangla words still need a Bangla speaker to check them. The live task list is in **Insprint**, not in this file.
 
 ---
 
@@ -166,7 +166,7 @@ Words explained: **Node** is the engine that runs our tools. **npm** is the tool
 
 - The report flow: worker reports, then the manager assigns a **free** technician, then the technician accepts and updates the status. If all technicians are busy, the report waits in a **queue**.
 - The owner web app has three pages: **Dashboard**, **Reports** (read-only), and **Manager codes**. The owner cannot change any report.
-- **Second step, repair costs:** a technician sends a repair cost with an invoice photo and a receipt photo. Each cost is for one part type. At or under that part's limit it is approved; otherwise it waits for the owner, who approves or rejects it. The owner can change the limits as often as needed. The manager records approved costs. Workers see no costs. See `docs/api-contract.md` section 4.8.
+- **Second step, repair costs:** a technician sends a repair cost: the part, the amount and what it was for (no photos). The job's details are saved with it. At or under that part's limit it is approved; otherwise it waits for the owner, who approves or rejects it. The owner can change the limits as often as needed. The manager records approved costs. Workers see no costs. See `docs/api-contract.md` section 4.8.
 - **Sign-up uses invite codes:** the owner makes manager codes, a manager makes worker and technician codes. A code works once and expires after 7 days. Owner accounts are made by hand.
 - Workers and technicians use the **phone app**. Managers and the owner use the **web app**. Logging into the wrong one fails with `WRONG_PLATFORM`.
 - The app has **two languages (Bangla and English)** with a small switch in the top-right corner of every screen.

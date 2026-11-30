@@ -236,6 +236,18 @@ export const SCREEN_TEXT = {
   notRecordedTag: { en: 'Not recorded yet', bn: 'এখনো নথিভুক্ত হয়নি' },
   expenseDetailsTitle: { en: 'Repair cost', bn: 'মেরামতের খরচ' },
   expenseJob: { en: 'Job', bn: 'কাজ' },
+  // The job details copied into the receipt (GP-receipt-job-details). The Bangla is a draft.
+  receiptJobTitle: {
+    en: 'Job details at the time of the receipt',
+    bn: 'রসিদ পাঠানোর সময় কাজের তথ্য',
+  },
+  receiptMachine: { en: 'Machine', bn: 'মেশিন' },
+  receiptPlace: { en: 'Place', bn: 'জায়গা' },
+  receiptProblem: { en: 'Problem', bn: 'সমস্যা' },
+  receiptReportedBy: { en: 'Reported by', bn: 'জানিয়েছেন' },
+  receiptReportedAt: { en: 'Reported on', bn: 'জানানো হয়েছে' },
+  receiptFinishedAt: { en: 'Finished on', bn: 'শেষ হয়েছে' },
+  receiptNotFinished: { en: 'Not finished yet', bn: 'এখনো শেষ হয়নি' },
   expenseSentOn: { en: 'Sent', bn: 'পাঠানোর সময়' },
   expenseLimitThen: { en: 'Limit when sent', bn: 'পাঠানোর সময়ের সীমা' },
   expenseNoLimitThen: { en: 'No limit was set', bn: 'কোনো সীমা ছিল না' },

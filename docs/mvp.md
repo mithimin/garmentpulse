@@ -101,7 +101,7 @@ The MVP flow is built, so the team starts these two features. They are **not** p
 
 | Feature | PRD reference | What it means |
 |---|---|---|
-| Invoice and receipt for expenses | FR-04 | The technician sends a repair cost with an invoice photo and a receipt photo. The manager records it. No receipt, no expense. |
+| Repair cost receipt (was: invoice and receipt photos) | FR-04 | The technician sends a repair cost: the part, the amount and what it was for. The database saves the job's details with it. The manager records it. Photos are not needed (changed 2026-11-30). |
 | Owner approval for big costs | FR-05 | The owner sets a limit **for each part type** and may change it as often as needed (every change is kept). A cost over its part's limit waits until the owner approves or rejects it. |
 
 **Order:** (1) the function names in [api-contract.md](api-contract.md) section 4.8, (2) the database and its checks, (3) the shared toolbox and fake data, (4) the phone and website screens. The apps wait for step 3 before building on fake data, and for the database before using real data.

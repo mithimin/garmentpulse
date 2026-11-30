@@ -2,7 +2,7 @@
 
 - From: mithi
 - To: sakib
-- Status: open
+- Status: done
 
 ## What I need
 Mithi wants this rule for repair costs (section 4.8 of `docs/api-contract.md`):
@@ -22,3 +22,7 @@ Right now the owner sets one limit for every cost, and the screen does not say t
 
 ## What I am doing meanwhile
 Mithi's owner Repair costs page keeps the current single limit for now. Nothing in the database or the functions has been changed. Rubaiya's phone screen will need to ask for the part type when a cost is sent, once this is decided.
+
+## Answer (Sakib, 2026-11-30)
+
+**Not now.** We keep **one limit** for repair costs until after the demo. The database, the shared code and both apps stay as they are, so Rubaiya does not need to add a part type to the phone form. The "Limit for each part" box on the website saves nothing yet, so please do not show it as a working feature in the demo. After the demo we decide on part types (there is a new card for it in the Invoices & Receipts backlog in Insprint).

@@ -2,7 +2,7 @@
 
 **Status:** v1 confirmed by Sakib and **built**. The first 12 functions below exist in the backend (`supabase/migrations/`) and passed the rules check (`supabase/tests/api_rules_check.sql`). **Section 4.7 (sign-up with invite codes) is also BUILT and proven on the real project (decided and built on 2026-10-19; 12 real sign-up checks passed).** Rubaiya and Mithi still review it (plan step ★2).
 **Owner:** Sakib (backend). Changes need Sakib's review.
-**Expenses and owner approval (sections 3, 4.8, 6 and 7): BUILT and tested on the real project (2026-11-26).** On 2026-11-30 the limit became **one limit for each part type** (needles, motor belt, ...), changed as often as the owner wants, with full history. Built and proven on the real project the same day (255 database checks and 38 real client checks passed). See section 4.8 below. The database, the ready-made calls and the fake data are in place; the phone and website screens are being built.
+**Expenses and owner approval (sections 3, 4.8, 6 and 7): BUILT and tested on the real project (2026-11-26).** On 2026-11-30 the limit became **one limit for each part type** (needles, motor belt, ...), changed as often as the owner wants, with full history. Photos are no longer needed, and the job's details are saved with each cost. The combined database file is `20261202100000_expense_part_limits_without_photos.sql`, run on the real project and proven (299 database checks and 38 real client checks passed). See section 4.8 below. The database, the ready-made calls and the fake data are in place; the phone and website screens are being built.
 **Last updated:** 2026-11-26
 **Source of truth for product rules:** [`prd.md`](./prd.md) and [`mvp.md`](./mvp.md). **For how things are built:** [`architecture.md`](./architecture.md).
 
@@ -160,8 +160,7 @@ type Expense = {
   reason: string; // what the money was for
   status: ExpenseStatus;
   technician: Person; // who sent it
-  invoice_path: string; // where the invoice photo is stored
-  receipt_path: string; // where the receipt photo is stored
+  job_details: JobDetails | null; // a copy of the job's details taken when the receipt was sent (added 2026-12-01); null for older receipts
   limit_at_submit: number | null; // the part's limit when it was sent; null = no limit was set
   decided_by: Person | null; // the owner; null when nobody had to decide, or not decided yet
   decided_at: string | null;
@@ -343,11 +342,11 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 
 ### 4.8 Expenses and owner approval (FR-04, FR-05)
 
-Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared` (`createApi`, `uploadExpensePhoto`, `getExpensePhotoUrl`) and the fake data (`FAKE_EXPENSES`, `FAKE_EXPENSE_LIMIT`).
+Added and built on 2026-11-26. **Changed on 2026-11-30: repair costs no longer need photos.** The photo rules, the storage box and the photo functions were removed (see the migration `20261202100000_expense_part_limits_without_photos.sql`). Apps use the ready-made call `createApi` in `packages/shared` and the fake data (`FAKE_EXPENSES`, `FAKE_EXPENSE_LIMIT`).
 
 **The flow**
 
-1. The **technician** sends a cost for their own job, with a photo of the **invoice** and a photo of the **receipt**.
+1. The **technician** sends a cost for their own job: the **part**, the amount and what the money was for.
 2. The database compares the amount with the **limit of the chosen part type** and sets the status:
    - `approved`: the amount is **at or under** the limit;
    - `waiting`: the amount is **over** the limit, **or the owner has not set a limit for that part yet**.
@@ -356,29 +355,23 @@ Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared
 
 **Rules**
 
-- Every expense needs both photos. No receipt, no expense.
+- Photos are not needed. Old expenses sent with photos keep them (their paths stay in the list), and new ones have none.
 - The status is decided **when the expense is sent**. Changing the limit later does not change older expenses.
 - `approved` and `rejected` are final. After a rejection the technician may send a **new** expense; the rejected one stays in the list with the owner's reason.
 - One job may have several expenses.
 - Nothing is edited or deleted by any app. Recording is not a status: it sets `recorded_by` and `recorded_at`.
 - Workers see no expenses.
 
-#### The photos (Supabase Storage, no custom function)
+#### `submit_expense(report_id, amount, reason)` — Mobile (technician)
 
-- A **private** storage box (called a bucket) named `expense-photos`.
-- The technician **uploads both photos first**, then calls `submit_expense` with the two paths. (This upload is the only thing an app writes without a function. No app writes a table.)
-- **Path:** `<the technician's own profile id>/<a new random file name>.jpg` (or `.jpeg`, `.png`).
-- **File name:** only the letters A to Z (small or capital), numbers, dashes and underscores, 1 to 100 of them, before the ending. The ending is written in small letters. No spaces, dots or Bangla letters, so do not reuse the phone's own file name. A random id works well.
-- Only JPG and PNG, at most **5 MB** each.
-- A technician may upload only into their own folder. Nobody may replace or delete a photo.
-- **Who may open a photo:** the technician who uploaded it, the manager, the owner. Apps ask for a short-lived link (`createSignedUrl`) each time and never save the link.
+#### `submit_expense(report_id, part_type_id, amount, reason)` — Mobile (technician)
 
-#### `submit_expense(report_id, part_type_id, amount, reason, invoice_path, receipt_path)` — Mobile (technician)
-
-- **Inputs:** `report_id`; `part_type_id` (the part the cost is for, from `list_part_types()`); `amount` (number in taka, more than 0, at most 10,000,000, at most 2 decimals); `reason` (text, 1 to 500 characters after trimming); `invoice_path` and `receipt_path` (the uploaded photos)
+- **Inputs:** `report_id`; `part_type_id` (the part the cost is for, from `list_part_types()`); `amount` (number in taka, more than 0, at most 10,000,000, at most 2 decimals); `reason` (text, 1 to 500 characters after trimming)
 - **Returns:** `Expense` (status `approved` or `waiting`)
-- **Rules:** the part type must exist. It is approved by itself when its amount is at or under the **current limit of that part type**; over it, or when that part has no limit yet, it is `waiting`. The report must be assigned to this technician and be `in_progress` or `resolved`. The two paths must be different, must be in the technician's own folder, and must not be used by another expense.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a technician, or the report is assigned to someone else), `NOT_FOUND` (no such report or part type), `JOB_NOT_ACCEPTED`, `INVALID_STATUS_CHANGE` (accepted but not started), `RECEIPT_REQUIRED` (a path is empty, or no photo was uploaded there), `INVALID_INPUT` (for example a part id that is not an id, or no part)
+- **Job details (added 2026-12-01):** the database copies the job's details into the receipt itself (`job_details`: machine and place, problem, who reported it and when, accepted time, job status, finished time). The app does not send them, so they cannot be changed on the way. The copy never changes later.
+- **Receipt wording:** the app calls this action **Send receipt**.
+- **Rules:** the part type must exist. The cost is approved by itself when its amount is at or under the **current limit of that part type**; over it, or when that part has no limit yet, it is `waiting`. The report must be assigned to this technician and be `in_progress` or `resolved`.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a technician, or the report is assigned to someone else), `NOT_FOUND` (no such report or part type), `JOB_NOT_ACCEPTED`, `INVALID_STATUS_CHANGE` (accepted but not started), `INVALID_INPUT` (for example a part id that is not an id, or no part)
 
 #### `list_my_expenses()` — Mobile (technician)
 
@@ -509,7 +502,6 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `INVALID_STATUS_CHANGE` | That status move is not allowed (backwards, or the report is already resolved). |
 | `INVALID_CODE` | The invite code is wrong, already used, or expired. |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
-| `RECEIPT_REQUIRED` | An expense needs an uploaded invoice photo and receipt photo. (Section 4.8) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |
@@ -542,7 +534,7 @@ These codes live in `packages/shared/src/errors.ts`.
 ### Decided for expenses (by Sakib, 2026-11-26)
 
 - Expenses and owner approval are the **second step** and start now.
-- **Both photos are required** (invoice and receipt).
+- **Photos are not required** (changed 2026-11-30; they were required on 2026-11-26).
 - **Before the owner sets a limit, every expense waits for the owner.**
 - **A rejected expense stays**, and the technician may send a new one.
 

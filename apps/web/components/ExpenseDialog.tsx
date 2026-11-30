@@ -4,7 +4,7 @@
 //
 // The pop-up that opens with the "Open" button on a repair cost. It shows
 // everything about the cost: the machine and job, the amount, what it was for, who
-// sent it, both photos, and what was decided. The action buttons live ONLY here,
+// sent it, and what was decided. The action buttons live ONLY here,
 // so nobody approves or records a cost without seeing it:
 //   - owner, cost still waiting:    Approve (asks "are you sure?") or Reject
 //                                   (a short reason is required),
@@ -27,7 +27,6 @@ import { machineName, personName } from '../language/localNames';
 import { screenText } from '../language/screenText';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
-import { ExpensePhoto } from './ExpensePhoto';
 import { Field, TextAreaInput } from './Field';
 import { ExpenseStatusLabel } from './StatusLabel';
 
@@ -93,6 +92,28 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
         <dd>{expense.reason}</dd>
         <dt>{screenText('expenseJob', language)}</dt>
         <dd>{expense.report.description}</dd>
+        {expense.job_details ? (
+          <>
+            <dt>{screenText('receiptMachine', language)}</dt>
+            <dd>
+              {machineName(expense.job_details.machine, language)}
+              {expense.job_details.machine.code ? ` · ${expense.job_details.machine.code}` : ''}
+            </dd>
+            <dt>{screenText('receiptProblem', language)}</dt>
+            <dd>{expense.job_details.problem}</dd>
+            <dt>{screenText('receiptReportedBy', language)}</dt>
+            <dd>
+              {personName(expense.job_details.reported_by, language)}
+              {` · ${formatDateTime(expense.job_details.reported_at, language)}`}
+            </dd>
+            <dt>{screenText('receiptFinishedAt', language)}</dt>
+            <dd>
+              {expense.job_details.finished_at
+                ? formatDateTime(expense.job_details.finished_at, language)
+                : screenText('receiptNotFinished', language)}
+            </dd>
+          </>
+        ) : null}
         <dt>{screenText('colTechnician', language)}</dt>
         <dd>{personName(expense.technician, language)}</dd>
         <dt>{screenText('expenseSentOn', language)}</dt>
@@ -134,19 +155,6 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
           </>
         ) : null}
       </dl>
-
-      <div className="photos">
-        <ExpensePhoto
-          key={expense.invoice_path}
-          label={screenText('invoicePhoto', language)}
-          path={expense.invoice_path}
-        />
-        <ExpensePhoto
-          key={expense.receipt_path}
-          label={screenText('receiptPhoto', language)}
-          path={expense.receipt_path}
-        />
-      </div>
 
       {problem ? (
         <p className="field-error" role="alert">

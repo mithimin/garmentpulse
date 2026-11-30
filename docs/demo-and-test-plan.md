@@ -41,7 +41,7 @@ Do these in order. They take about 10 minutes. Skip none, because a leftover tes
 | # | Step | Who | How |
 |---|---|---|---|
 | 1 | Get the latest code | everyone | `git pull` on `main`, then `npm install` |
-| 2 | Put the test data back to the story | Sakib | In the Supabase SQL Editor, run `supabase/reset_demo_data.sql`, then `supabase/seed.sql`. The reset also removes repair costs and the owner's limit. Old test photos can be deleted by hand under Storage > `expense-photos` (optional) |
+| 2 | Put the test data back to the story | Sakib | In the Supabase SQL Editor, run `supabase/reset_demo_data.sql`, then `supabase/seed.sql`. The reset also removes repair costs and the part limits. Old test photos can be deleted by hand under Storage > `expense-photos` (optional) |
 | 3 | Delete leftover pretend accounts and codes | Sakib | Run the `delete` lines that the last real check printed (see section 5) |
 | 4 | Sign-up is **on**, email confirmation is **off** | Sakib | Supabase dashboard, Authentication, Email |
 | 5 | The apps point at the real project | Rubaiya, Mithi | Each has a private `.env` file with the web address and the public key (`.env.example` shows the names) |
@@ -124,16 +124,16 @@ When T1 to T26 are ticked, every box in [mvp.md](mvp.md) section 5 can be ticked
 
 ### 2.6 Repair costs and owner approval (second step, not part of the MVP checklist)
 
-Run these **only after the expense screens are merged** on both apps (see [mvp.md](mvp.md) section 3.1). The backend side is already covered by the automatic checks. Have two small pictures (JPG or PNG) ready on the phone, one for the invoice and one for the receipt. Start from a clean reset, so no limit is set.
+Run these on the latest `main`, after the database files are run (see [mvp.md](mvp.md) section 3.1). The backend side is already covered by the automatic checks. Start from a clean reset, so no part has a limit.
 
 | ID | Who | Steps | What must happen | Result |
 |---|---|---|---|---|
-| **T27** | Mithi | As the owner, set the expense limit to **1000** taka. | The limit shows 1000. A manager and a technician have no way to change it. | [ ] |
-| **T28** | Rubaiya | As Hasan, on a job that is **in progress**, send a cost of **450** taka with both photos. | It shows as **Approved** (at or under the limit). | [ ] |
-| **T29** | Rubaiya | Try to send a cost with **only one** photo. | It is refused with a friendly sentence. Nothing is saved. | [ ] |
-| **T30** | Rubaiya | Send a cost of **2500** taka with two new photos. | It shows as **Waiting**. | [ ] |
-| **T31** | Mithi | As the manager, open the costs. Look at the 2500 one, then record the 450 one. | The 2500 one **cannot be recorded** yet. The 450 one is recorded. Both photos open. | [ ] |
-| **T32** | Mithi | As the owner, open the 2500 cost. Look at who asked, the amount, the reason and the photos. Try to reject it with no reason, then reject it with a short reason. | Without a reason it is refused. With one it shows **Rejected**, and the manager sees the reason **without a refresh**. | [ ] |
+| **T27** | Mithi | As the owner, set the **Needles** limit to **500**, then change it to **1000**. Open "Show every change". | The limit shows 1000 and both changes are listed. A manager and a technician have no way to change it. | [ ] |
+| **T28** | Rubaiya | As Hasan, on a job that is **in progress**, send a cost: **Needles**, **450** taka. | It shows as **Approved** (at or under the limit). | [ ] |
+| **T29** | Rubaiya | Try to send a cost with **no part** chosen. | It is refused with a friendly sentence. Nothing is saved. | [ ] |
+| **T30** | Rubaiya | Send **Needles**, **2500** taka. Then send **Motor belt** (no limit yet), **10** taka. | Both show as **Waiting**. | [ ] |
+| **T31** | Mithi | As the manager, open the costs. Look at the 2500 one, then record the 450 one. | The 2500 one **cannot be recorded** yet. The 450 one is recorded. The job's details show on each. | [ ] |
+| **T32** | Mithi | As the owner, open the 2500 cost. Look at who asked, the part, the amount, the reason and the job's details. Try to reject it with no reason, then reject it with a short reason. | Without a reason it is refused. With one it shows **Rejected**, and the manager sees the reason **without a refresh**. | [ ] |
 | **T33** | Rubaiya and Mithi | Hasan sends a new cost of **3000**. The owner approves it, and the manager records it. | The new cost goes Waiting, then Approved, then recorded. The rejected one stays in the list. | [ ] |
 | **T34** | Rubaiya | Log in as Nila (worker) and look through her screens. | A worker sees **no** repair costs anywhere. | [ ] |
 

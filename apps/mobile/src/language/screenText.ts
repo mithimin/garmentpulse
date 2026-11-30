@@ -441,9 +441,10 @@ export const COST_TEXT = {
   backToJob: { en: 'Back to job', bn: 'কাজের পাতায় ফিরুন' },
   costTitle: { en: 'Repair cost', bn: 'মেরামতের খরচ' },
   costHint: {
-    en: 'Write the amount and what it was for. Add a photo of the invoice and a photo of the receipt. Both photos are needed.',
-    bn: 'টাকার পরিমাণ আর কিসের জন্য খরচ লিখুন। ইনভয়েসের একটি ছবি আর রসিদের একটি ছবি দিন। দুটি ছবিই লাগবে।',
+    en: 'Check the job details, then write the amount and what the money was for. The manager gets this as the receipt.',
+    bn: 'কাজের তথ্য দেখুন, তারপর টাকার পরিমাণ আর কিসের জন্য খরচ লিখুন। ম্যানেজার এটি রসিদ হিসেবে পাবেন।',
   },
+  jobDetailsTitle: { en: 'Job details', bn: 'কাজের তথ্য' },
   amountLabel: { en: 'Amount (taka)', bn: 'টাকার পরিমাণ (টাকা)' },
   amountPlaceholder: { en: 'For example 450', bn: 'যেমন 450' },
   reasonLabel: { en: 'What was the money for?', bn: 'টাকাটা কিসের জন্য?' },
@@ -453,7 +454,7 @@ export const COST_TEXT = {
   pickPhoto: { en: 'Choose photo', bn: 'ছবি বাছুন' },
   photoChosen: { en: 'Photo chosen', bn: 'ছবি বাছা হয়েছে' },
   photoMissing: { en: 'No photo yet', bn: 'এখনো ছবি নেই' },
-  submitButton: { en: 'Send cost', bn: 'খরচ পাঠান' },
+  submitButton: { en: 'Send receipt', bn: 'রসিদ পাঠান' },
   sending: { en: 'Sending…', bn: 'পাঠানো হচ্ছে…' },
   sentApproved: {
     en: 'The cost was sent and is approved.',

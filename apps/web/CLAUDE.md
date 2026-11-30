@@ -6,7 +6,7 @@ This file is read when a session works inside `apps/web/`. It adds to the root [
 
 **GarmentPulse Web** is the website dashboard for **managers** and the **owner**. It is built with Next.js (a tool for building websites with React) and TypeScript.
 
-- **Manager** can: log in, see reports and the Machine map live (new reports appear within 5 seconds), see each technician as free or busy, assign a free technician to a report, see the queue, make worker and technician invite codes, and (second step) see repair costs with their photos and **record** the approved ones.
+- **Manager** can: log in, see reports and the Machine map live (new reports appear within 5 seconds), see each technician as free or busy, assign a free technician to a report, see the queue, make worker and technician invite codes, and (second step) see repair costs with their saved job details and **record** the approved ones.
 - **Owner** can: log in, see the three count boxes and a read-only list of all reports, make manager invite codes, and (second step) set a **limit for each part type** (and add part types) and **approve or reject** repair costs. The owner cannot change or assign any report.
 - Only **manager and owner accounts** work here. A worker or technician who logs in is signed out with a clear message (`WRONG_PLATFORM`).
 - A worker must not be able to open manager or owner pages, **even by typing the address**. The backend enforces this, and the pages must also redirect or refuse.

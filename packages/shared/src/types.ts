@@ -159,6 +159,23 @@ export type PartLimit = {
 /** One row of a part's limit history, newest first. */
 export type PartLimitChange = PartLimit;
 
+/**
+ * A copy of the job's details, taken when the receipt was sent. It never
+ * changes after that. `null` on older receipts sent before this was added.
+ */
+export type JobDetails = {
+  machine: Report['machine'];
+  /** What the worker wrote about the problem. */
+  problem: string;
+  reported_by: Person;
+  reported_at: string;
+  accepted_at: string | null;
+  /** The job's status when the receipt was sent. */
+  job_status: ReportStatus;
+  /** When the job was finished. `null` if it was not finished yet. */
+  finished_at: string | null;
+};
+
 export type Expense = {
   id: string;
   /** The repair job the money was spent on. */
@@ -172,9 +189,8 @@ export type Expense = {
   status: ExpenseStatus;
   /** The technician who sent it. */
   technician: Person;
-  /** Where the two photos are stored. Open them with `getExpensePhotoUrl`. */
-  invoice_path: string;
-  receipt_path: string;
+  /** The job's details at the time the receipt was sent. `null` for older receipts. */
+  job_details: JobDetails | null;
   /** The owner's limit at the moment it was sent. `null` = no limit was set. */
   limit_at_submit: number | null;
   /** The owner. `null` when nobody had to decide, or nobody has decided yet. */
