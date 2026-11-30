@@ -239,7 +239,7 @@ Added on 2026-11-14 for the worker's machine map. A worker may not read other pe
 #### `list_my_reports()` — Mobile (worker)
 
 - **Inputs:** none
-- **Returns:** `Report[]` (only the worker's own reports)
+- **Returns:** `Report[]` (only the worker's own reports **on her own machine**, added 2026-12-05; a worker with no machine gets an empty list)
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
 
 #### `list_reports(status?)` — Web (manager, owner)
