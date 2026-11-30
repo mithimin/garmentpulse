@@ -205,6 +205,10 @@ export const TECH_TEXT = {
  * The app never shows a raw code like WRONG_PLATFORM to a person.
  */
 export const ERROR_TEXT: Record<ErrorCode | typeof UNKNOWN_ERROR, Words> = {
+  MACHINE_TAKEN: {
+    en: 'This machine already has a worker. Please ask your manager.',
+    bn: 'এই মেশিনে আগে থেকেই একজন শ্রমিক আছে। ম্যানেজারকে বলুন।',
+  },
   NOT_AUTHENTICATED: {
     en: 'We could not log you in. Check your email and password.',
     bn: 'লগ ইন করা যায়নি। ইমেইল আর পাসওয়ার্ড ঠিক আছে কি না দেখে নিন।',

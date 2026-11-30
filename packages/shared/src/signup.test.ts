@@ -8,7 +8,7 @@
 // Owned by Sakib.
 
 import { describe, expect, it } from 'vitest';
-import { ApiError, createApi, signUpWithCode, type SignUpClient } from './api';
+import { ApiError, createApi, signUpWithCode, type RpcClient, type SignUpClient } from './api';
 import {
   ERROR_CODES,
   SIGN_UP_ERROR_CODES,
@@ -118,8 +118,25 @@ describe('the invite code wrappers', () => {
 
     expect(calls).toEqual([
       { name: 'check_invite_code', args: { code: 'ABCDEFGHJK' } },
-      { name: 'create_invite_code', args: { role: 'technician' } },
+      { name: 'create_invite_code', args: { role: 'technician', machine_id: null } },
       { name: 'list_invite_codes', args: undefined },
+    ]);
+  });
+
+  it('sends the machine with a worker code and asks for the free machines (GP worker machine by code)', async () => {
+    const calls: { name: string; args: unknown }[] = [];
+    const client: RpcClient = {
+      rpc: (name, args) => {
+        calls.push({ name, args });
+        return Promise.resolve({ data: [], error: null });
+      },
+    };
+    const api = createApi(client);
+    await api.createInviteCode('worker', 'm-1');
+    await api.listFreeMachines();
+    expect(calls).toEqual([
+      { name: 'create_invite_code', args: { role: 'worker', machine_id: 'm-1' } },
+      { name: 'list_free_machines', args: undefined },
     ]);
   });
 

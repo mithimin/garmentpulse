@@ -6,13 +6,22 @@
 // (auth/fakeAccounts.ts). The pages do not need to know which one is used.
 // Owned by Mithi.
 
-import type { InviteCode, InviteRole } from '@garmentpulse/shared';
+import { FAKE_MACHINES } from '@garmentpulse/shared';
+import type { InviteCode, InviteRole, Machine } from '@garmentpulse/shared';
 import { api } from '../lib/backend';
 import { createInviteCode as fakeCreate, listInviteCodes as fakeList } from './fakeAccounts';
 
-/** Makes a new one-time code for the given role and returns it. */
-export async function makeCode(role: InviteRole): Promise<InviteCode> {
-  return api ? api.createInviteCode(role) : fakeCreate(role);
+/**
+ * Makes a new one-time code for the given role and returns it. A worker code
+ * needs the machine the new worker will get.
+ */
+export async function makeCode(role: InviteRole, machineId?: string): Promise<InviteCode> {
+  return api ? api.createInviteCode(role, machineId ?? null) : fakeCreate(role);
+}
+
+/** The machines a manager may give to a new worker. Fake mode: all of them. */
+export async function freeMachines(): Promise<Machine[]> {
+  return api ? api.listFreeMachines() : FAKE_MACHINES;
 }
 
 /** The unused, not-yet-expired codes this person made (newest first). */

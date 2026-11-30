@@ -119,7 +119,11 @@ export function createApi(client: RpcClient) {
     /** Works BEFORE login. Fails with INVALID_CODE for a wrong, used or expired code. */
     checkInviteCode: (code: string) => call<CodeCheck>('check_invite_code', { code }),
     /** Owner: manager codes. Manager: worker and technician codes. */
-    createInviteCode: (role: InviteRole) => call<InviteCode>('create_invite_code', { role }),
+    /** A worker code must name a free machine (`machineId`). Other codes take none. */
+    createInviteCode: (role: InviteRole, machineId?: string | null) =>
+      call<InviteCode>('create_invite_code', { role, machine_id: machineId ?? null }),
+    /** Manager: the machines no worker has and no unused worker code holds. */
+    listFreeMachines: () => call<Machine[]>('list_free_machines'),
     /** The caller's own codes that are not used and not expired. */
     listInviteCodes: () => call<InviteCode[]>('list_invite_codes'),
 

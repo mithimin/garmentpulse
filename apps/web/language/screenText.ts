@@ -58,6 +58,12 @@ export const SCREEN_TEXT = {
   workerCodesTitle: { en: 'Worker codes', bn: 'শ্রমিকের কোড' },
   technicianCodesTitle: { en: 'Technician codes', bn: 'টেকনিশিয়ানের কোড' },
   createWorkerCode: { en: 'Create a worker code', bn: 'শ্রমিক কোড বানান' },
+  // The machine a new worker gets with the code (GP worker machine by code). Bangla is a draft.
+  pickWorkerMachine: { en: 'Machine for this worker', bn: 'এই শ্রমিকের মেশিন' },
+  noFreeMachine: {
+    en: 'No free machine. Every machine already has a worker or a worker code.',
+    bn: 'কোনো খালি মেশিন নেই। প্রতিটি মেশিনে আগে থেকেই শ্রমিক বা শ্রমিক কোড আছে।',
+  },
   createTechnicianCode: { en: 'Create a technician code', bn: 'টেকনিশিয়ান কোড বানান' },
   noCodes: { en: 'No unused codes yet.', bn: 'এখনো কোনো অব্যবহৃত কোড নেই।' },
   signupClosedTitle: { en: 'Sign-up is not open yet', bn: 'সাইন আপ এখনো চালু হয়নি' },
