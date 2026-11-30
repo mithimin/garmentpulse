@@ -333,12 +333,12 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 - **Inputs:** `role` (`manager`, `worker` or `technician`); `machine_id` (optional text: the worker's machine, see below)
 - **Returns:** `InviteCode` (with `machine_id` set for a worker code, `null` otherwise)
 - **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only.
-- **Worker machine (added 2026-12-03):** a `worker` code must name a machine. The machine must be **free**: no worker has it, and no unused worker code holds it. When the worker signs up with the code, that machine becomes their own machine. A `manager` or `technician` code takes no machine (giving one is `INVALID_INPUT`).
+- **Worker machine (added 2026-12-03):** a `worker` code must name a machine. The machine must be **free**: no worker has it, and no unused worker code that is still good (not expired) holds it. An expired code frees its machine. When the worker signs up with the code, that machine becomes their own machine. A `manager` or `technician` code takes no machine (giving one is `INVALID_INPUT`).
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, or no such machine), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it)
 
 #### `list_free_machines()` — Web (manager)
 
-Added 2026-12-03. The machines a manager may give to a new worker: those with no worker and no unused worker code.
+Added 2026-12-03. The machines a manager may give to a new worker: those with no worker and no unused, unexpired worker code.
 
 - **Inputs:** none
 - **Returns:** `Machine[]` (sorted by name)
