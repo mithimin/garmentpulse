@@ -390,6 +390,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     const password = `Rc-${crypto.randomUUID()}`;
     const madeCodes: string[] = [];
     const codes = {} as Record<'worker' | 'worker2' | 'technician' | 'manager', string>;
+    let workerMachineId = '';
     let workerClient: SupabaseClient;
 
     const CODE_SHAPE = /^[A-HJ-NP-Z2-9]{10}$/;
@@ -411,8 +412,12 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     });
 
     it('the manager makes worker and technician codes, and the owner makes a manager code', async () => {
-      const worker = await apis.farhan.createInviteCode('worker');
-      const worker2 = await apis.farhan.createInviteCode('worker');
+      // A worker code names a FREE machine (the manager picks it).
+      const free = await apis.farhan.listFreeMachines();
+      expect(free.length).toBeGreaterThanOrEqual(2);
+      workerMachineId = free[0].id;
+      const worker = await apis.farhan.createInviteCode('worker', free[0].id);
+      const worker2 = await apis.farhan.createInviteCode('worker', free[1].id);
       const technician = await apis.farhan.createInviteCode('technician');
       const manager = await apis.owner.createInviteCode('manager');
 
@@ -453,6 +458,8 @@ describe.skipIf(missing.length > 0)('real client check', () => {
 
       expect(profile.role).toBe('worker');
       expect(profile.display_name).toBe('Real Check Worker');
+      // The worker got the machine the manager picked with the code.
+      expect(profile.machine?.id).toBe(workerMachineId);
       expect(profile.email).toBe(emailOf('worker'));
       expect(await createApi(workerClient).listMyReports()).toEqual([]);
     });

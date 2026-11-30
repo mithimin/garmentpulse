@@ -174,7 +174,7 @@ type ExpenseLimit = { amount: number | null; updated_at: string | null }; // nul
 
 // Sign-up with invite codes (section 4.7)
 type InviteRole = 'worker' | 'technician' | 'manager'; // the owner is never created by sign-up
-type InviteCode = { code: string; role: InviteRole; machine_code: string | null; created_at: string; expires_at: string }; // machine_code: the worker's machine for a worker code (added 2026-12-03), null otherwise
+type InviteCode = { code: string; role: InviteRole; created_at: string; expires_at: string };
 ```
 
 A technician is **busy** when they have at least one assigned report that is not `resolved`, and **free** otherwise. The backend calculates this when reading. It is never stored.
@@ -233,7 +233,8 @@ Added on 2026-11-14 for the worker's machine map. A worker may not read other pe
 
 - **Inputs:** `machine_id` (text), `description` (text, 1 to 500 characters after trimming)
 - **Returns:** `Report` (status `waiting`, `technician` null: it enters the queue)
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a worker), `NOT_FOUND` (no such machine), `INVALID_INPUT`
+- **Rule (added 2026-12-03):** a worker may report only for **their own machine** (`profile.machine`, given by the manager with the invite code). Any other machine gives `NOT_ALLOWED`. A worker with no machine yet may report nothing.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a worker, or not their own machine), `NOT_FOUND` (no such machine), `INVALID_INPUT`
 
 #### `list_my_reports()` — Mobile (worker)
 
@@ -327,25 +328,26 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 - **Returns:** `{ role: InviteRole }`
 - **Errors:** `INVALID_CODE` (wrong, already used, expired, empty or badly formed)
 
-#### `create_invite_code(role, machine_code?)` — Web (owner, manager)
+#### `create_invite_code(role, machine_id?)` — Web (owner, manager)
 
-- **Inputs:** `role` (`manager`, `worker` or `technician`); `machine_code` (text, the machine code such as `SM-01`; **required for `worker`**, must be empty for other roles)
-- **Returns:** `InviteCode` (with `machine_code` set for a worker code)
-- **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only. A worker code gives the new worker that machine when they sign up (the machine is set at sign-up, nobody does it by hand). The machine must exist, and it must be free: no worker has it, and no unused, unexpired worker code is already waiting for it.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, a worker code with no machine, or a machine given for a non-worker code), `NOT_FOUND` (no machine with that code), `MACHINE_ALREADY_ASSIGNED` (the machine already belongs to a worker or has a waiting worker code)
+- **Inputs:** `role` (`manager`, `worker` or `technician`); `machine_id` (optional text: the worker's machine, see below)
+- **Returns:** `InviteCode` (with `machine_id` set for a worker code, `null` otherwise)
+- **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only.
+- **Worker machine (added 2026-12-03):** a `worker` code must name a machine. The machine must be **free**: no worker has it, and no unused worker code holds it. When the worker signs up with the code, that machine becomes their own machine. A `manager` or `technician` code takes no machine (giving one is `INVALID_INPUT`).
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, or no such machine), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it)
 
-#### `list_free_worker_machines()` — Web (manager)
+#### `list_free_machines()` — Web (manager)
 
-Added 2026-12-03 with the worker code machine picker.
+Added 2026-12-03. The machines a manager may give to a new worker: those with no worker and no unused worker code.
 
 - **Inputs:** none
-- **Returns:** `Machine[]` (sorted by name). Only the machines that may still get a **worker** code: no worker has the machine, and no unused, unexpired worker code is waiting for it. Machines with no machine code are left out.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (only a manager)
+- **Returns:** `Machine[]` (sorted by name)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager)
 
 #### `list_invite_codes()` — Web (owner, manager)
 
 - **Inputs:** none
-- **Returns:** `InviteCode[]` (only the codes **this person made** that are not yet used and not yet expired, newest first; `machine_code` is set for worker codes)
+- **Returns:** `InviteCode[]` (only the codes **this person made** that are not yet used and not yet expired, newest first)
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
 
 ### 4.8 Expenses and owner approval (FR-04, FR-05)
@@ -477,8 +479,8 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `update_job_status` | no | yes | no | no |
 | `get_owner_summary` | no | no | no | yes |
 | `check_invite_code` | before login | before login | before login | no (owners never sign up) |
-| `create_invite_code` | no | no | yes (worker and technician codes) | yes (manager codes) |
-| `list_free_worker_machines` | no | no | yes | no |
+| `create_invite_code` | no | no | yes (worker codes with a free machine, and technician codes) | yes (manager codes) |
+| `list_free_machines` | no | no | yes | no |
 | `list_invite_codes` | no | no | yes (own codes) | yes (own codes) |
 | `submit_expense` | no | yes (own jobs) | no | no |
 | `list_my_expenses` | no | yes | no | no |
@@ -509,9 +511,9 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `JOB_NOT_ACCEPTED` | The technician must accept the job before changing its status. |
 | `JOB_ALREADY_ACCEPTED` | The technician already accepted this job. |
 | `INVALID_STATUS_CHANGE` | That status move is not allowed (backwards, or the report is already resolved). |
+| `MACHINE_TAKEN` | The machine already belongs to a worker, or an unused worker code holds it. (Section 4.7, added 2026-12-03) |
 | `INVALID_CODE` | The invite code is wrong, already used, or expired. |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
-| `MACHINE_ALREADY_ASSIGNED` | The machine already belongs to a worker, or a worker code is already waiting for it. (Section 4.7) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |

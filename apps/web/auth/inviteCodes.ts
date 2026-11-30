@@ -6,32 +6,22 @@
 // (auth/fakeAccounts.ts). The pages do not need to know which one is used.
 // Owned by Mithi.
 
-import type { InviteCode, InviteRole } from '@garmentpulse/shared';
-import type { Machine } from '@garmentpulse/shared';
+import { FAKE_MACHINES } from '@garmentpulse/shared';
+import type { InviteCode, InviteRole, Machine } from '@garmentpulse/shared';
 import { api } from '../lib/backend';
-import { FAKE_FLOOR_MACHINES } from '../data/fakeMachines';
 import { createInviteCode as fakeCreate, listInviteCodes as fakeList } from './fakeAccounts';
 
-/** Fake version: hide a machine that has a waiting worker code or that a fake worker already has. */
-function freeFakeMachines(): Machine[] {
-  const taken = new Set<string>([
-    ...fakeList()
-      .filter((c) => c.role === 'worker' && c.machine_code)
-      .map((c) => c.machine_code as string),
-    // Nila works at SM-14 in the fake data, so that machine is already taken.
-    'SM-14',
-  ]);
-  return FAKE_FLOOR_MACHINES.filter((m) => m.code && !taken.has(m.code));
+/**
+ * Makes a new one-time code for the given role and returns it. A worker code
+ * needs the machine the new worker will get.
+ */
+export async function makeCode(role: InviteRole, machineId?: string): Promise<InviteCode> {
+  return api ? api.createInviteCode(role, machineId ?? null) : fakeCreate(role);
 }
 
-/** Makes a new one-time code for the given role and returns it. A worker code needs the machine code (such as SM-01). */
-export async function makeCode(role: InviteRole, machineCode?: string): Promise<InviteCode> {
-  return api ? api.createInviteCode(role, machineCode) : fakeCreate(role, machineCode);
-}
-
-/** The machines a manager can still pick for a worker code (taken machines are left out). */
-export async function machinesForCodes(): Promise<Machine[]> {
-  return api ? api.listFreeWorkerMachines() : freeFakeMachines();
+/** The machines a manager may give to a new worker. Fake mode: all of them. */
+export async function freeMachines(): Promise<Machine[]> {
+  return api ? api.listFreeMachines() : FAKE_MACHINES;
 }
 
 /** The unused, not-yet-expired codes this person made (newest first). */

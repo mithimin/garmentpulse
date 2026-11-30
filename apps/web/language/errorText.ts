@@ -11,6 +11,10 @@ import { isErrorCode, isExpenseErrorCode, UNKNOWN_ERROR } from '@garmentpulse/sh
 type Words = Record<Language, string>;
 
 export const ERROR_TEXT: Record<ErrorCode | typeof UNKNOWN_ERROR, Words> = {
+  MACHINE_TAKEN: {
+    en: 'This machine already has a worker or a worker code. Choose another machine.',
+    bn: 'এই মেশিনের জন্য আগে থেকেই একজন শ্রমিক বা শ্রমিক কোড আছে। অন্য মেশিন বাছুন।',
+  },
   NOT_AUTHENTICATED: {
     en: 'We could not sign you in. Check your email and password.',
     bn: 'আপনাকে লগ ইন করা গেল না। ইমেইল ও পাসওয়ার্ড দেখে নিন।',
@@ -66,10 +70,6 @@ const SIGNUP_ERROR_TEXT: Record<string, Words> = {
   INVALID_CODE: {
     en: 'That code is wrong, already used or too old. Ask the owner for a new code.',
     bn: 'কোডটি ভুল, আগেই ব্যবহার করা হয়েছে অথবা মেয়াদ শেষ। মালিকের কাছে নতুন কোড চান।',
-  },
-  MACHINE_ALREADY_ASSIGNED: {
-    en: 'This machine already has a worker or a waiting worker code. Pick another machine.',
-    bn: 'এই মেশিনের জন্য আগেই একজন শ্রমিক বা অপেক্ষারত কোড আছে। অন্য মেশিন বেছে নিন।',
   },
 };
 

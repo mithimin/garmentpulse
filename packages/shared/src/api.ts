@@ -90,8 +90,6 @@ export function createApi(client: RpcClient) {
 
     // 4.2 Machines
     listMachines: () => call<Machine[]>('list_machines'),
-    /** Manager: the machines that may still get a worker code (no worker has them, no unused code waits for them). */
-    listFreeWorkerMachines: () => call<Machine[]>('list_free_worker_machines'),
     listMachineStates: () => call<MachineStateRow[]>('list_machine_states'),
 
     // 4.3 Reports
@@ -120,12 +118,12 @@ export function createApi(client: RpcClient) {
     // 4.7 Invite codes for sign-up
     /** Works BEFORE login. Fails with INVALID_CODE for a wrong, used or expired code. */
     checkInviteCode: (code: string) => call<CodeCheck>('check_invite_code', { code }),
-    /** Owner: manager codes. Manager: worker and technician codes. A worker code needs machineCode (such as SM-01). */
-    createInviteCode: (role: InviteRole, machineCode?: string) =>
-      call<InviteCode>(
-        'create_invite_code',
-        machineCode === undefined ? { role } : { role, machine_code: machineCode },
-      ),
+    /** Owner: manager codes. Manager: worker and technician codes. */
+    /** A worker code must name a free machine (`machineId`). Other codes take none. */
+    createInviteCode: (role: InviteRole, machineId?: string | null) =>
+      call<InviteCode>('create_invite_code', { role, machine_id: machineId ?? null }),
+    /** Manager: the machines no worker has and no unused worker code holds. */
+    listFreeMachines: () => call<Machine[]>('list_free_machines'),
     /** The caller's own codes that are not used and not expired. */
     listInviteCodes: () => call<InviteCode[]>('list_invite_codes'),
 
