@@ -119,6 +119,8 @@ export type InviteCode = {
   /** 10 capital letters and digits, without look-alikes (no 0, O, 1 or I). */
   code: string;
   role: InviteRole;
+  /** A worker code's machine: the worker's own machine once they sign up. `null` for other roles. */
+  machine_id?: string | null;
   created_at: string;
   /** A code stops working 7 days after it was made. */
   expires_at: string;

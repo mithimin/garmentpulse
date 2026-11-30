@@ -14,7 +14,8 @@
 
 import { useEffect, useState } from 'react';
 import type { InviteCode, InviteRole } from '@garmentpulse/shared';
-import { makeCode, myUnusedCodes } from '../../../auth/inviteCodes';
+import type { Machine } from '@garmentpulse/shared';
+import { freeMachines, makeCode, myUnusedCodes } from '../../../auth/inviteCodes';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { errorSentence } from '../../../language/errorText';
@@ -32,20 +33,33 @@ export default function ManagerCodesPage() {
   const [codes, setCodes] = useState<InviteCode[]>([]);
   const [errorText, setErrorText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [machines, setMachines] = useState<Machine[]>([]);
+  const [machineId, setMachineId] = useState('');
 
-  // Read the codes once the page is in the browser.
+  // Read the codes and the free machines once the page is in the browser.
   useEffect(() => {
     myUnusedCodes()
       .then((list) => setCodes(onlyMine(list)))
       .catch((error) => setErrorText(errorSentence(error, language)));
+    freeMachines()
+      .then((list) => {
+        setMachines(list);
+        setMachineId((current) => current || list[0]?.id || '');
+      })
+      .catch((error) => setErrorText(errorSentence(error, language)));
   }, [language]);
 
   async function handleCreate(role: InviteRole) {
+    if (role === 'worker' && !machineId) return;
     setBusy(true);
     setErrorText('');
     try {
-      await makeCode(role);
+      await makeCode(role, role === 'worker' ? machineId : undefined);
       setCodes(onlyMine(await myUnusedCodes()));
+      // The machine was just taken: ask for the free ones again.
+      const left = await freeMachines();
+      setMachines(left);
+      setMachineId(left[0]?.id ?? '');
     } catch (error) {
       setErrorText(errorSentence(error, language));
     }
@@ -70,6 +84,23 @@ export default function ManagerCodesPage() {
           codes={codes.filter((c) => c.role === 'worker')}
           busy={busy}
           onCreate={() => handleCreate('worker')}
+          disabled={!machineId}
+          extra={
+            machines.length === 0 ? (
+              <p>{screenText('noFreeMachine', language)}</p>
+            ) : (
+              <label className="machine-pick">
+                <span>{screenText('pickWorkerMachine', language)}</span>
+                <select value={machineId} onChange={(e) => setMachineId(e.target.value)}>
+                  {machines.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.code ? `${m.code} · ${m.name}` : m.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )
+          }
         />
         <CodeCard
           title={screenText('technicianCodesTitle', language)}
@@ -90,12 +121,16 @@ function CodeCard(props: {
   codes: InviteCode[];
   busy: boolean;
   onCreate: () => void;
+  /** Optional extra line above the button, such as the machine picker. */
+  extra?: React.ReactNode;
+  disabled?: boolean;
 }) {
   const { language } = useLanguage();
   return (
     <Card className="card-list code-card">
       <h2>{props.title}</h2>
-      <Button kind="main" onClick={props.onCreate} disabled={props.busy}>
+      {props.extra}
+      <Button kind="main" onClick={props.onCreate} disabled={props.busy || props.disabled}>
         {props.buttonLabel}
       </Button>
       {props.codes.length === 0 ? (

@@ -18,11 +18,11 @@ import { getErrorCode } from '@garmentpulse/shared';
 import type { Profile } from '@garmentpulse/shared';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
-import { MachinePicker } from '../../components/MachinePicker';
+import { machineName } from '../../language/localNames';
 import { MAX_DESCRIPTION_LENGTH, useReports } from '../../data/ReportsContext';
 import { useLanguage } from '../../language/LanguageContext';
 import { localizeDigits } from '../../language/format';
-import { ERROR_TEXT, WORKER_TEXT } from '../../language/screenText';
+import { ERROR_TEXT, MY_MACHINE_TEXT, WORKER_TEXT } from '../../language/screenText';
 import { COLORS as C, PICTURES, SHARED_COLORS as S, SIZES } from '../../theme';
 import { PictureCard } from '../../components/PictureCard';
 
@@ -33,9 +33,11 @@ type Props = {
 
 export function ReportProblemScreen({ profile, onSeeMyReports }: Props) {
   const { language } = useLanguage();
-  const { machines, createReport } = useReports();
+  const { createReport } = useReports();
 
-  const [machineId, setMachineId] = useState<string | null>(null);
+  // A worker reports only for their OWN machine (given by the manager with the invite code).
+  const ownMachine = profile.machine ?? null;
+  const machineId = ownMachine ? ownMachine.id : null;
   const [description, setDescription] = useState('');
   // We keep "which problem" (not the sentence), so the sentence follows the language.
   const [machineMissing, setMachineMissing] = useState(false);
@@ -69,7 +71,6 @@ export function ReportProblemScreen({ profile, onSeeMyReports }: Props) {
   }
 
   function startAnother() {
-    setMachineId(null);
     setDescription('');
     setMachineMissing(false);
     setDescriptionProblem(null);
@@ -104,16 +105,14 @@ export function ReportProblemScreen({ profile, onSeeMyReports }: Props) {
       <PictureCard picture={PICTURES.press} height={130} />
       <Card>
         <Text style={styles.label}>{WORKER_TEXT.machineLabel[language]}</Text>
-        <MachinePicker
-          machines={machines}
-          value={machineId}
-          onChange={(id) => {
-            setMachineId(id);
-            setMachineMissing(false);
-          }}
-          hasError={machineMissing}
-          disabled={sending}
-        />
+        {ownMachine ? (
+          <Text style={styles.ownMachine}>
+            {machineName(ownMachine, language)}
+            {ownMachine.code ? `  ·  ${ownMachine.code}` : ''}
+          </Text>
+        ) : (
+          <Text style={styles.fieldError}>{MY_MACHINE_TEXT.noMachine[language]}</Text>
+        )}
         {machineMissing && (
           <Text style={styles.fieldError}>{WORKER_TEXT.machineMissing[language]}</Text>
         )}
@@ -181,6 +180,7 @@ const styles = StyleSheet.create({
   textAreaError: { borderColor: S.errorText, borderWidth: 2 },
   counter: { color: C.softText, fontSize: 12, textAlign: 'right', marginTop: 4 },
   fieldError: { color: S.errorText, fontSize: 13, lineHeight: 20, marginTop: 4 },
+  ownMachine: { color: C.text, fontSize: 18, fontWeight: '600', marginTop: 6 },
   errorBox: {
     backgroundColor: S.errorBackground,
     borderColor: S.errorBorder,

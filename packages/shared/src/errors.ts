@@ -17,6 +17,7 @@ export const ERROR_CODES = [
   'JOB_NOT_ACCEPTED',
   'JOB_ALREADY_ACCEPTED',
   'INVALID_STATUS_CHANGE',
+  'MACHINE_TAKEN',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

@@ -233,7 +233,8 @@ Added on 2026-11-14 for the worker's machine map. A worker may not read other pe
 
 - **Inputs:** `machine_id` (text), `description` (text, 1 to 500 characters after trimming)
 - **Returns:** `Report` (status `waiting`, `technician` null: it enters the queue)
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a worker), `NOT_FOUND` (no such machine), `INVALID_INPUT`
+- **Rule (added 2026-12-03):** a worker may report only for **their own machine** (`profile.machine`, given by the manager with the invite code). Any other machine gives `NOT_ALLOWED`. A worker with no machine yet may report nothing.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a worker, or not their own machine), `NOT_FOUND` (no such machine), `INVALID_INPUT`
 
 #### `list_my_reports()` — Mobile (worker)
 
@@ -327,12 +328,21 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 - **Returns:** `{ role: InviteRole }`
 - **Errors:** `INVALID_CODE` (wrong, already used, expired, empty or badly formed)
 
-#### `create_invite_code(role)` — Web (owner, manager)
+#### `create_invite_code(role, machine_id?)` — Web (owner, manager)
 
-- **Inputs:** `role` (`manager`, `worker` or `technician`)
-- **Returns:** `InviteCode`
+- **Inputs:** `role` (`manager`, `worker` or `technician`); `machine_id` (optional text: the worker's machine, see below)
+- **Returns:** `InviteCode` (with `machine_id` set for a worker code, `null` otherwise)
 - **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles)
+- **Worker machine (added 2026-12-03):** a `worker` code must name a machine. The machine must be **free**: no worker has it, and no unused worker code holds it. When the worker signs up with the code, that machine becomes their own machine. A `manager` or `technician` code takes no machine (giving one is `INVALID_INPUT`).
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, or no such machine), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it)
+
+#### `list_free_machines()` — Web (manager)
+
+Added 2026-12-03. The machines a manager may give to a new worker: those with no worker and no unused worker code.
+
+- **Inputs:** none
+- **Returns:** `Machine[]` (sorted by name)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager)
 
 #### `list_invite_codes()` — Web (owner, manager)
 
@@ -469,7 +479,8 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `update_job_status` | no | yes | no | no |
 | `get_owner_summary` | no | no | no | yes |
 | `check_invite_code` | before login | before login | before login | no (owners never sign up) |
-| `create_invite_code` | no | no | yes (worker and technician codes) | yes (manager codes) |
+| `create_invite_code` | no | no | yes (worker codes with a free machine, and technician codes) | yes (manager codes) |
+| `list_free_machines` | no | no | yes | no |
 | `list_invite_codes` | no | no | yes (own codes) | yes (own codes) |
 | `submit_expense` | no | yes (own jobs) | no | no |
 | `list_my_expenses` | no | yes | no | no |
@@ -500,6 +511,7 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `JOB_NOT_ACCEPTED` | The technician must accept the job before changing its status. |
 | `JOB_ALREADY_ACCEPTED` | The technician already accepted this job. |
 | `INVALID_STATUS_CHANGE` | That status move is not allowed (backwards, or the report is already resolved). |
+| `MACHINE_TAKEN` | The machine already belongs to a worker, or an unused worker code holds it. (Section 4.7, added 2026-12-03) |
 | `INVALID_CODE` | The invite code is wrong, already used, or expired. |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
