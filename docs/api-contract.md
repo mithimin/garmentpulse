@@ -156,6 +156,7 @@ type Expense = {
   reason: string; // what the money was for
   status: ExpenseStatus;
   technician: Person; // who sent it
+  job_details: JobDetails | null; // a copy of the job's details taken when the receipt was sent (added 2026-12-01); null for older receipts
   limit_at_submit: number | null; // the owner's limit when it was sent; null = no limit was set
   decided_by: Person | null; // the owner; null when nobody had to decide, or not decided yet
   decided_at: string | null;
@@ -361,6 +362,8 @@ Added and built on 2026-11-26. **Changed on 2026-11-30: repair costs no longer n
 
 - **Inputs:** `report_id`; `amount` (number in taka, more than 0, at most 10,000,000, at most 2 decimals); `reason` (text, 1 to 500 characters after trimming)
 - **Returns:** `Expense` (status `approved` or `waiting`)
+- **Job details (added 2026-12-01):** the database copies the job's details into the receipt itself (`job_details`: machine and place, problem, who reported it and when, accepted time, job status, finished time). The app does not send them, so they cannot be changed on the way. The copy never changes later.
+- **Receipt wording:** the app calls this action **Send receipt**.
 - **Rules:** the report must be assigned to this technician and be `in_progress` or `resolved`.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a technician, or the report is assigned to someone else), `NOT_FOUND` (no such report), `JOB_NOT_ACCEPTED`, `INVALID_STATUS_CHANGE` (accepted but not started), `INVALID_INPUT`
 

@@ -133,6 +133,7 @@ const job = (id: string): Expense['report'] => {
 const sentByTariq = (id: string, at: string) => ({
   id,
   technician: person('u-tech-1'),
+  job_details: null,
   limit_at_submit: 1000,
   decided_by: null,
   decided_at: null,
