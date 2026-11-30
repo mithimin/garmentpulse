@@ -68,9 +68,6 @@ export type NewExpense = {
   /** Taka: more than 0, at most 2 decimals. */
   amount: number;
   reason: string;
-  /** The paths `uploadExpensePhoto` gave back. */
-  invoicePath: string;
-  receiptPath: string;
 };
 
 /** Builds the wrappers around a Supabase client (or anything with `rpc`). */
@@ -123,14 +120,12 @@ export function createApi(client: RpcClient) {
     listInviteCodes: () => call<InviteCode[]>('list_invite_codes'),
 
     // 4.8 Expenses and owner approval
-    /** Technician. Upload both photos first (`uploadExpensePhoto`). */
+    /** Technician. No photos are needed. */
     submitExpense: (expense: NewExpense) =>
       call<Expense>('submit_expense', {
         report_id: expense.reportId,
         amount: expense.amount,
         reason: expense.reason,
-        invoice_path: expense.invoicePath,
-        receipt_path: expense.receiptPath,
       }),
     /** Technician: the costs this person sent. */
     listMyExpenses: () => call<Expense[]>('list_my_expenses'),

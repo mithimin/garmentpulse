@@ -117,7 +117,6 @@ export const FAKE_TECHNICIANS: Technician[] = FAKE_PEOPLE.filter(
 //   e-3  under the limit, APPROVED, not recorded yet (the manager can record it)
 //   e-2  over the limit, REJECTED by the owner with a reason
 //   e-1  under the limit, approved and already RECORDED by the manager
-// The photo paths point at no real files: show a placeholder picture for them.
 
 export const FAKE_EXPENSE_LIMIT: ExpenseLimit = {
   amount: 1000,
@@ -134,8 +133,6 @@ const job = (id: string): Expense['report'] => {
 const sentByTariq = (id: string, at: string) => ({
   id,
   technician: person('u-tech-1'),
-  invoice_path: `u-tech-1/${id}-invoice.jpg`,
-  receipt_path: `u-tech-1/${id}-receipt.jpg`,
   limit_at_submit: 1000,
   decided_by: null,
   decided_at: null,

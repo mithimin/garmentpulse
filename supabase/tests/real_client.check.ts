@@ -64,15 +64,7 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  ApiError,
-  createApi,
-  getExpensePhotoUrl,
-  signUpWithCode,
-  uploadExpensePhoto,
-  type Api,
-  type Role,
-} from '@garmentpulse/shared';
+import { ApiError, createApi, signUpWithCode, type Api, type Role } from '@garmentpulse/shared';
 
 const URL = process.env.GP_SUPABASE_URL;
 const ANON_KEY = process.env.GP_SUPABASE_ANON_KEY;
@@ -614,16 +606,21 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       return error === null;
     }
 
+    /** Uploads one photo straight into storage, the way the phone does, and returns its path. */
+    async function uploadPhoto(who: PersonName, ownerId: string): Promise<string> {
+      const path = `${ownerId}/${crypto.randomUUID()}.png`;
+      const { error } = await clients[who].storage
+        .from(BUCKET)
+        .upload(path, PNG, { contentType: 'image/png' });
+      if (error) throw new Error(`Photo upload failed: ${error.message}`);
+      return path;
+    }
+
     /** True when this person can get a link to the photo AND the link really opens. */
     async function canOpen(client: SupabaseClient, path: string): Promise<boolean> {
-      let url: string;
-      try {
-        url = await getExpensePhotoUrl(client, path);
-      } catch (error) {
-        if (error instanceof ApiError && error.code === 'NOT_FOUND') return false;
-        throw error;
-      }
-      return (await fetch(url)).ok;
+      const { data, error } = await client.storage.from(BUCKET).createSignedUrl(path, 300);
+      if (error || !data) return false;
+      return (await fetch(data.signedUrl)).ok;
     }
 
     beforeAll(async () => {
@@ -652,14 +649,12 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       );
     });
 
-    it('a technician uploads real invoice and receipt photos into his own folder', async () => {
-      const photo = { technicianId: folder.hasan, data: PNG, contentType: 'image/png' as const };
-      paths.invoice = await uploadExpensePhoto(clients.hasan, photo);
-      paths.receipt = await uploadExpensePhoto(clients.hasan, photo);
+    it('a technician uploads real photos into his own folder (kept as proof with the cost)', async () => {
+      paths.invoice = await uploadPhoto('hasan', folder.hasan);
+      paths.receipt = await uploadPhoto('hasan', folder.hasan);
       expect(paths.invoice).not.toBe(paths.receipt);
-      // The real storage refusal becomes our own error code.
-      const other = { ...photo, technicianId: folder.tariq };
-      expect(await codeOf(uploadExpensePhoto(clients.hasan, other))).toBe('NOT_ALLOWED');
+      // Storage refuses a photo in someone else's folder.
+      expect(await uploads('hasan', `${folder.tariq}/${crypto.randomUUID()}.png`)).toBe(false);
     });
 
     it('wrong uploads are refused: type, size, folder, person and overwriting', async () => {
@@ -702,8 +697,6 @@ describe.skipIf(missing.length > 0)('real client check', () => {
         reportId: jobId,
         amount: 500,
         reason: 'Real client check part',
-        invoicePath: paths.invoice,
-        receiptPath: paths.receipt,
       });
       expenseId = expense.id;
       expect(expense.status).toBe('waiting');
