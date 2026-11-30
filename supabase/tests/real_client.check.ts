@@ -55,7 +55,7 @@
 //   delete them. Sign-up must be switched ON in the Supabase dashboard
 //   (Authentication, Email, with email confirmation OFF) for this part.
 //
-//   The expense part leaves one expense, two photos and the owner's limit (100)
+//   The expense part leaves one expense, two photos and two Needles limits
 //   behind. supabase/reset_demo_data.sql removes the first and the last; delete
 //   the photos in the dashboard under Storage > expense-photos. Run the reset
 //   BEFORE any line that deletes reports: a report with an expense is protected.
@@ -607,6 +607,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     const paths = { invoice: '', receipt: '' };
     let jobId = '';
     let expenseId = '';
+    let partId = '';
 
     /** Try an upload and say whether the storage service accepted it. */
     async function uploads(who: PersonName, path: string, body = PNG, contentType = 'image/png') {
@@ -647,7 +648,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       // Finish the job so Hasan is free again.
       if (jobId) await apis.hasan.updateJobStatus(jobId, 'resolved').catch(() => undefined);
       console.log(
-        `\nThis run left an expense, two photos and an expense limit behind.\n` +
+        `\nThis run left an expense, two photos and part limits behind.\n` +
           `  Run supabase/reset_demo_data.sql, then delete the photos under Storage > ${BUCKET}.\n`,
       );
     });
@@ -677,7 +678,14 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     });
 
     it('a cost over the limit waits, and the manager hears about it within 5 seconds', async () => {
-      expect((await apis.owner.setExpenseLimit(100)).amount).toBe(100);
+      // The limit of ONE part decides. The owner can change it as often as needed.
+      const parts = await apis.hasan.listPartTypes();
+      partId = parts.find((p) => p.name === 'Needles')!.id;
+      await apis.owner.setPartLimit(partId, 900);
+      expect((await apis.owner.setPartLimit(partId, 100)).limit?.amount).toBe(100);
+      const history = await apis.owner.getPartLimitHistory(partId);
+      expect(history.slice(0, 2).map((row) => row.amount)).toEqual([100, 900]);
+      expect(await codeOf(apis.farhan.setPartLimit(partId, 5))).toBe('NOT_ALLOWED');
 
       const { data } = await clients.farhan.auth.getSession();
       await clients.farhan.realtime.setAuth(data.session!.access_token);
@@ -700,6 +708,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       const sentAt = Date.now();
       const expense = await apis.hasan.submitExpense({
         reportId: jobId,
+        partTypeId: partId,
         amount: 500,
         reason: 'Real client check part',
         invoicePath: paths.invoice,

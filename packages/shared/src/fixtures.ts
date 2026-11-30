@@ -12,7 +12,15 @@
 //   - Mou is the only free technician.
 // Owned by Sakib.
 
-import type { Expense, ExpenseLimit, Machine, Profile, Report, Technician } from './types';
+import type {
+  Expense,
+  ExpenseLimit,
+  Machine,
+  PartType,
+  Profile,
+  Report,
+  Technician,
+} from './types';
 import { computeAvailability } from './helpers';
 
 export const FAKE_MACHINES: Machine[] = [
@@ -119,10 +127,32 @@ export const FAKE_TECHNICIANS: Technician[] = FAKE_PEOPLE.filter(
 //   e-1  under the limit, approved and already RECORDED by the manager
 // The photo paths point at no real files: show a placeholder picture for them.
 
+/** The single limit used before part types existed. Kept for old screens; costs no longer use it. */
 export const FAKE_EXPENSE_LIMIT: ExpenseLimit = {
   amount: 1000,
   updated_at: '2026-10-14T06:00:00Z',
 };
+
+/**
+ * The part types with their current limits (added 2026-11-30). A cost is decided by
+ * the limit of ITS part: at or under it is approved, over it or with no limit waits.
+ */
+const fakeLimitSetBy = { id: 'u-owner-1', display_name: 'Mr. Rahman' };
+export const FAKE_PART_TYPES: PartType[] = [
+  {
+    id: 'pt-needles',
+    name: 'Needles',
+    limit: { amount: 1000, set_at: '2026-10-14T06:00:00Z', set_by: fakeLimitSetBy },
+  },
+  { id: 'pt-motor-belt', name: 'Motor belt', limit: null },
+  {
+    id: 'pt-heating-plate',
+    name: 'Heating plate',
+    limit: { amount: 1000, set_at: '2026-10-14T06:00:00Z', set_by: fakeLimitSetBy },
+  },
+  { id: 'pt-heating-wire', name: 'Heating wire', limit: null },
+  { id: 'pt-other', name: 'Other parts', limit: null },
+];
 
 const job = (id: string): Expense['report'] => {
   const r = FAKE_REPORTS.find((x) => x.id === id);
@@ -151,6 +181,7 @@ export const FAKE_EXPENSES: Expense[] = [
   {
     ...sentByTariq('e-4', '2026-10-16T09:00:00Z'),
     report: job('r-100'),
+    part_type: { id: 'pt-needles', name: 'Needles' },
     amount: 2500,
     reason: 'New needle bar for the sewing machine.',
     status: 'waiting',
@@ -158,6 +189,7 @@ export const FAKE_EXPENSES: Expense[] = [
   {
     ...sentByTariq('e-3', '2026-10-16T08:45:00Z'),
     report: job('r-100'),
+    part_type: { id: 'pt-needles', name: 'Needles' },
     amount: 450,
     reason: 'A packet of needles.',
     status: 'approved',
@@ -165,6 +197,7 @@ export const FAKE_EXPENSES: Expense[] = [
   {
     ...sentByTariq('e-2', '2026-10-15T11:30:00Z'),
     report: job('r-099'),
+    part_type: { id: 'pt-heating-plate', name: 'Heating plate' },
     amount: 6000,
     reason: 'A new heating plate.',
     status: 'rejected',
@@ -176,6 +209,7 @@ export const FAKE_EXPENSES: Expense[] = [
   {
     ...sentByTariq('e-1', '2026-10-15T11:00:00Z'),
     report: job('r-099'),
+    part_type: { id: 'pt-heating-plate', name: 'Heating plate' },
     amount: 800,
     reason: 'Heating wire and tape.',
     status: 'approved',

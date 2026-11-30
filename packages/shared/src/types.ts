@@ -142,10 +142,29 @@ export type ExpenseDecision = Extract<ExpenseStatus, 'approved' | 'rejected'>;
 /** A person as they appear inside an expense. */
 export type Person = { id: string; display_name: string; display_name_bn?: BanglaName };
 
+/** A kind of part a repair cost can be for, with its current limit (`null` = none set yet). */
+export type PartType = {
+  id: string;
+  name: string;
+  limit: PartLimit | null;
+};
+
+/** The limit of one part. Every change is kept as a new row (see `getPartLimitHistory`). */
+export type PartLimit = {
+  amount: number;
+  set_at: string;
+  set_by: Person;
+};
+
+/** One row of a part's limit history, newest first. */
+export type PartLimitChange = PartLimit;
+
 export type Expense = {
   id: string;
   /** The repair job the money was spent on. */
   report: { id: string; description: string; machine: Report['machine'] };
+  /** The part the cost is for. `null` only for costs sent before part types existed. */
+  part_type: { id: string; name: string } | null;
   /** Taka: more than 0, at most 2 decimals. */
   amount: number;
   /** What the money was for. */

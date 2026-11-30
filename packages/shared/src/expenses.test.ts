@@ -15,7 +15,7 @@ import {
   uploadExpensePhoto,
   type PhotoClient,
 } from './expenses';
-import { FAKE_EXPENSE_LIMIT, FAKE_EXPENSES, FAKE_REPORTS } from './fixtures';
+import { FAKE_EXPENSES, FAKE_PART_TYPES, FAKE_REPORTS } from './fixtures';
 import { canDecideExpense, canRecordExpense, expenseStatusFor } from './helpers';
 import { EXPENSE_STATUS_LABELS, LANGUAGES } from './labels';
 import { EXPENSE_STATUSES } from './types';
@@ -73,6 +73,7 @@ describe('expense calls match the contract', () => {
 
     await api.submitExpense({
       reportId: 'r1',
+      partTypeId: 'pt-needles',
       amount: 450.5,
       reason: 'Needles',
       invoicePath: 't/i.jpg',
@@ -87,12 +88,18 @@ describe('expense calls match the contract', () => {
     await api.recordExpense('e1');
     await api.getExpenseLimit();
     await api.setExpenseLimit(1000);
+    await api.listPartTypes();
+    await api.addPartType('Thread');
+    await api.setPartLimit('pt-needles', 500);
+    await api.setPartLimit('pt-needles', 800);
+    await api.getPartLimitHistory('pt-needles');
 
     expect(calls).toEqual([
       {
         name: 'submit_expense',
         args: {
           report_id: 'r1',
+          part_type_id: 'pt-needles',
           amount: 450.5,
           reason: 'Needles',
           invoice_path: 't/i.jpg',
@@ -111,6 +118,11 @@ describe('expense calls match the contract', () => {
       { name: 'record_expense', args: { expense_id: 'e1' } },
       { name: 'get_expense_limit', args: undefined },
       { name: 'set_expense_limit', args: { amount: 1000 } },
+      { name: 'list_part_types', args: undefined },
+      { name: 'add_part_type', args: { name: 'Thread' } },
+      { name: 'set_part_limit', args: { part_type_id: 'pt-needles', amount: 500 } },
+      { name: 'set_part_limit', args: { part_type_id: 'pt-needles', amount: 800 } },
+      { name: 'get_part_limit_history', args: { part_type_id: 'pt-needles' } },
     ]);
   });
 
@@ -197,9 +209,10 @@ describe('expense rules and fake data', () => {
       expect(report.status).not.toBe('waiting');
       expect(e.status === 'rejected').toBe(e.rejection_reason !== null);
       if (e.recorded_at !== null) expect(e.status).toBe('approved');
-      // A status the limit alone would give, unless the owner decided it.
+      // A status the limit of ITS part gives, unless the owner decided it.
       if (e.decided_at === null) {
-        expect(e.status).toBe(expenseStatusFor(e.amount, FAKE_EXPENSE_LIMIT.amount));
+        const part = FAKE_PART_TYPES.find((p) => p.id === e.part_type?.id);
+        expect(e.status).toBe(expenseStatusFor(e.amount, part?.limit?.amount ?? null));
       }
     }
   });

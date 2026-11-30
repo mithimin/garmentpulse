@@ -2,7 +2,7 @@
 
 **Status:** v1 confirmed by Sakib and **built**. The first 12 functions below exist in the backend (`supabase/migrations/`) and passed the rules check (`supabase/tests/api_rules_check.sql`). **Section 4.7 (sign-up with invite codes) is also BUILT and proven on the real project (decided and built on 2026-10-19; 12 real sign-up checks passed).** Rubaiya and Mithi still review it (plan step ★2).
 **Owner:** Sakib (backend). Changes need Sakib's review.
-**Expenses and owner approval (sections 3, 4.8, 6 and 7): BUILT and tested on the real project (2026-11-26).** The database, the ready-made calls and the fake data are in place; the phone and website screens are being built.
+**Expenses and owner approval (sections 3, 4.8, 6 and 7): BUILT and tested on the real project (2026-11-26).** On 2026-11-30 the limit became **one limit for each part type** (needles, motor belt, ...), changed as often as the owner wants, with full history. Built and proven on the real project the same day (255 database checks and 38 real client checks passed). See section 4.8 below. The database, the ready-made calls and the fake data are in place; the phone and website screens are being built.
 **Last updated:** 2026-11-26
 **Source of truth for product rules:** [`prd.md`](./prd.md) and [`mvp.md`](./mvp.md). **For how things are built:** [`architecture.md`](./architecture.md).
 
@@ -149,16 +149,20 @@ type OwnerSummary = { waiting: number; in_progress: number; resolved: number };
 // Expenses and owner approval (section 4.8)
 type ExpenseStatus = 'waiting' | 'approved' | 'rejected';
 type Person = { id: string; display_name: string; display_name_bn?: string | null };
+type PartLimit = { amount: number; set_at: string; set_by: Person }; // one limit that was set
+type PartType = { id: string; name: string; limit: PartLimit | null }; // null = no limit yet
+type PartLimitChange = PartLimit; // one row of a part's history
 type Expense = {
   id: string;
   report: { id: string; description: string; machine: Machine };
+  part_type: { id: string; name: string } | null; // null only for costs sent before 2026-11-30
   amount: number; // taka, more than 0, at most 2 decimals
   reason: string; // what the money was for
   status: ExpenseStatus;
   technician: Person; // who sent it
   invoice_path: string; // where the invoice photo is stored
   receipt_path: string; // where the receipt photo is stored
-  limit_at_submit: number | null; // the owner's limit when it was sent; null = no limit was set
+  limit_at_submit: number | null; // the part's limit when it was sent; null = no limit was set
   decided_by: Person | null; // the owner; null when nobody had to decide, or not decided yet
   decided_at: string | null;
   rejection_reason: string | null; // set only when rejected
@@ -344,9 +348,9 @@ Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared
 **The flow**
 
 1. The **technician** sends a cost for their own job, with a photo of the **invoice** and a photo of the **receipt**.
-2. The database compares the amount with the **owner's limit** and sets the status:
+2. The database compares the amount with the **limit of the chosen part type** and sets the status:
    - `approved`: the amount is **at or under** the limit;
-   - `waiting`: the amount is **over** the limit, **or the owner has not set a limit yet**.
+   - `waiting`: the amount is **over** the limit, **or the owner has not set a limit for that part yet**.
 3. For a `waiting` expense the **owner** says yes (`approved`) or no (`rejected`, with a short reason).
 4. The **manager** records the expense. Only an `approved` expense can be recorded.
 
@@ -369,12 +373,12 @@ Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared
 - A technician may upload only into their own folder. Nobody may replace or delete a photo.
 - **Who may open a photo:** the technician who uploaded it, the manager, the owner. Apps ask for a short-lived link (`createSignedUrl`) each time and never save the link.
 
-#### `submit_expense(report_id, amount, reason, invoice_path, receipt_path)` — Mobile (technician)
+#### `submit_expense(report_id, part_type_id, amount, reason, invoice_path, receipt_path)` — Mobile (technician)
 
-- **Inputs:** `report_id`; `amount` (number in taka, more than 0, at most 10,000,000, at most 2 decimals); `reason` (text, 1 to 500 characters after trimming); `invoice_path` and `receipt_path` (the uploaded photos)
+- **Inputs:** `report_id`; `part_type_id` (the part the cost is for, from `list_part_types()`); `amount` (number in taka, more than 0, at most 10,000,000, at most 2 decimals); `reason` (text, 1 to 500 characters after trimming); `invoice_path` and `receipt_path` (the uploaded photos)
 - **Returns:** `Expense` (status `approved` or `waiting`)
-- **Rules:** the report must be assigned to this technician and be `in_progress` or `resolved`. The two paths must be different, must be in the technician's own folder, and must not be used by another expense.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a technician, or the report is assigned to someone else), `NOT_FOUND` (no such report), `JOB_NOT_ACCEPTED`, `INVALID_STATUS_CHANGE` (accepted but not started), `RECEIPT_REQUIRED` (a path is empty, or no photo was uploaded there), `INVALID_INPUT`
+- **Rules:** the part type must exist. It is approved by itself when its amount is at or under the **current limit of that part type**; over it, or when that part has no limit yet, it is `waiting`. The report must be assigned to this technician and be `in_progress` or `resolved`. The two paths must be different, must be in the technician's own folder, and must not be used by another expense.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a technician, or the report is assigned to someone else), `NOT_FOUND` (no such report or part type), `JOB_NOT_ACCEPTED`, `INVALID_STATUS_CHANGE` (accepted but not started), `RECEIPT_REQUIRED` (a path is empty, or no photo was uploaded there), `INVALID_INPUT` (for example a part id that is not an id, or no part)
 
 #### `list_my_expenses()` — Mobile (technician)
 
@@ -407,7 +411,40 @@ Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared
 - **Returns:** `Expense` (with `recorded_by` and `recorded_at` set)
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `EXPENSE_NOT_APPROVED` (still waiting, or rejected), `EXPENSE_ALREADY_RECORDED`
 
+#### Part types and their limits (added 2026-11-30)
+
+A **part type** is one kind of part a repair cost can be for (for example Needles). The team starts with five: Needles, Motor belt, Heating plate, Heating wire and Other parts. The owner may add more. Nobody may delete one.
+
+Every limit the owner sets is kept as a new row. Old limits are never changed or deleted, so the full history stays. The newest row is the current limit. A part with no limit yet waits for the owner.
+
+#### `list_part_types()` — Mobile (technician), Web (manager, owner)
+
+- **Inputs:** none
+- **Returns:** `PartType[]` sorted by name. Each part has its current `limit` (or `null` when none was ever set).
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (worker)
+
+#### `add_part_type(name)` — Web (owner)
+
+- **Inputs:** `name` (text, 1 to 40 characters after trimming; the same name ignoring capitals and spaces at the ends cannot be added twice)
+- **Returns:** `PartType` (with `limit` null)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT` (empty, too long, or already on the list)
+
+#### `set_part_limit(part_type_id, amount)` — Web (owner)
+
+- **Inputs:** `part_type_id`; `amount` (number in taka, 0 to 10,000,000, at most 2 decimals). `0` means every cost for this part waits for the owner.
+- **Returns:** `PartType` with the new `limit`. Can be called as many times as the owner needs. Each call adds a row to the history.
+- **Rules:** a cost that was already sent keeps its status. Only costs sent after the change use the new limit.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND` (no such part type), `INVALID_INPUT`
+
+#### `get_part_limit_history(part_type_id)` — Web (owner)
+
+- **Inputs:** `part_type_id`
+- **Returns:** `PartLimitChange[]`, newest first: `{ amount, set_at, set_by }` for every limit ever set on this part. Empty when none was set.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`
+
 #### `get_expense_limit()` — Web (owner)
+
+**Single limit (older, kept so nothing breaks).** Since 2026-11-30 a cost is decided by the limit of its **part type** (see `set_part_limit`), so this single limit is not used for costs any more. The web page should show the part limits instead.
 
 - **Inputs:** none
 - **Returns:** `ExpenseLimit`
@@ -448,7 +485,11 @@ Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared
 | `decide_expense` | no | no | no | yes |
 | `record_expense` | no | no | yes | no |
 | `get_expense_limit` | no | no | no | yes |
-| `set_expense_limit` | no | no | no | yes |
+| `set_expense_limit` | no | no | no | yes (single limit, not used for costs since 2026-11-30) |
+| `list_part_types` | no | yes | yes | yes |
+| `add_part_type` | no | no | no | yes |
+| `set_part_limit` | no | no | no | yes |
+| `get_part_limit_history` | no | no | no | yes |
 
 ---
 
@@ -504,6 +545,12 @@ These codes live in `packages/shared/src/errors.ts`.
 - **Both photos are required** (invoice and receipt).
 - **Before the owner sets a limit, every expense waits for the owner.**
 - **A rejected expense stays**, and the technician may send a new one.
+
+### Decided for part limits (by Sakib, 2026-11-30)
+
+- Each **part type** has its own limit. This replaces the single limit for new costs.
+- The part types are a fixed list that **only the owner** can add to. One cost has **one** part.
+- The owner may change a limit **as often as needed**, and **every change is kept**.
 
 ### Answered (by Sakib, 2026-10-18)
 

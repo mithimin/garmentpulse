@@ -113,7 +113,10 @@ export function OwnerCostList({ role, expenses, onChanged }: OwnerCostListProps)
               >
                 <span className="owner-cost-main">
                   <strong>{machineName(expense.report.machine, language)}</strong>
-                  <span className="owner-cost-reason">{expense.reason}</span>
+                  <span className="owner-cost-reason">
+                    {expense.part_type ? `${expense.part_type.name} · ` : ''}
+                    {expense.reason}
+                  </span>
                   <span className="owner-cost-who">
                     {personName(expense.technician, language)} ·{' '}
                     {formatDateTime(expense.created_at, language)}

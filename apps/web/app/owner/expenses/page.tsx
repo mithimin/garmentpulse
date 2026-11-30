@@ -3,7 +3,7 @@
 // apps/web/app/owner/expenses/page.tsx
 //
 // The owner's "Repair costs" page (FR-05, card GP-49; docs/api-contract.md 4.8).
-// At the top the expense limit, below it every repair cost with its photos. The
+// At the top the limit for each part, below it every repair cost with its photos. The
 // owner approves or rejects the waiting ones. The costs come from
 // app/owner/layout.tsx (data/ExpensesData.tsx) and update live. Owned by Mithi.
 

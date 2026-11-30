@@ -434,6 +434,9 @@ export const ALERT_TEXT = {
  * (the bill from the shop) and the receipt (proof of payment).
  */
 export const COST_TEXT = {
+  partLabel: { en: 'What part was bought?', bn: 'কোন পার্ট কেনা হয়েছে?' },
+  partLoading: { en: 'Loading the parts...', bn: 'পার্টের তালিকা আসছে...' },
+  needPart: { en: 'Please choose the part.', bn: 'অনুগ্রহ করে পার্টটি বেছে নিন।' },
   sendCostButton: { en: 'Send repair cost', bn: 'মেরামতের খরচ পাঠান' },
   backToJob: { en: 'Back to job', bn: 'কাজের পাতায় ফিরুন' },
   costTitle: { en: 'Repair cost', bn: 'মেরামতের খরচ' },

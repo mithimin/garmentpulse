@@ -102,7 +102,7 @@ The MVP flow is built, so the team starts these two features. They are **not** p
 | Feature | PRD reference | What it means |
 |---|---|---|
 | Invoice and receipt for expenses | FR-04 | The technician sends a repair cost with an invoice photo and a receipt photo. The manager records it. No receipt, no expense. |
-| Owner approval for big costs | FR-05 | The owner sets a limit. A cost over the limit waits until the owner approves or rejects it. |
+| Owner approval for big costs | FR-05 | The owner sets a limit **for each part type** and may change it as often as needed (every change is kept). A cost over its part's limit waits until the owner approves or rejects it. |
 
 **Order:** (1) the function names in [api-contract.md](api-contract.md) section 4.8, (2) the database and its checks, (3) the shared toolbox and fake data, (4) the phone and website screens. The apps wait for step 3 before building on fake data, and for the database before using real data.
 
@@ -150,5 +150,5 @@ These are not decided yet. The team should answer them before building the relat
 - **Voice input:** Decided: it waits for a later version.
 - **Chatbot, invoice and receipt, owner approval:** Decided: all three wait for a later version (see section 3). **Changed by Sakib on 2026-11-26:** invoice, receipt and owner approval are now being built as the second step (section 3.1); the chatbot still waits. Earlier history: **confirmed by Sakib on 2026-11-22:** invoice and receipt stay **out of the MVP** (Rubaiya asked). It needs an invoices table, storage for receipt photos, new functions and the owner's expense limit, which is too much new security work before the demo.
 - **Sign-up:** Decided on 2026-10-19: sign-up with invite codes is **in the MVP** (see 2.1). The owner makes manager codes, a manager makes worker and technician codes, a code works once and expires after 7 days, and there is no email confirmation. Owner accounts are still made by hand.
-- **Owner expense limit:** The owner sets it in the app (second step). Until one is set, every expense waits for the owner. The amount itself is the owner's choice.
+- **Owner expense limit:** Changed on 2026-11-30: the owner sets **one limit for each part type** in the app (second step). A part with no limit waits for the owner. The amounts are the owner's choice.
 - **Subscription price:** Still an estimate in [prd.md](prd.md) section 9. Not needed for the MVP.
