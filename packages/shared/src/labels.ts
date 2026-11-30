@@ -33,6 +33,16 @@ export const EXPENSE_STATUS_LABELS: Record<ExpenseStatus, Words> = {
   rejected: { en: 'Rejected', bn: 'প্রত্যাখ্যাত' },
 };
 
+/**
+ * The label for a cost that is still waiting for the owner (GP-53). The same
+ * cost shows "Approved" or "Rejected" once the owner decides. The Bangla is a
+ * draft that a Bangla speaker still needs to check.
+ */
+export const EXPENSE_WAITING_ON_OWNER_LABEL: Words = {
+  en: 'Waiting on owner',
+  bn: 'মালিকের সিদ্ধান্তের অপেক্ষায়',
+};
+
 export const AVAILABILITY_LABELS: Record<TechnicianAvailability, Words> = {
   free: { en: 'Free', bn: 'খালি' },
   busy: { en: 'Busy', bn: 'ব্যস্ত' },
