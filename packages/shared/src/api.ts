@@ -118,8 +118,12 @@ export function createApi(client: RpcClient) {
     // 4.7 Invite codes for sign-up
     /** Works BEFORE login. Fails with INVALID_CODE for a wrong, used or expired code. */
     checkInviteCode: (code: string) => call<CodeCheck>('check_invite_code', { code }),
-    /** Owner: manager codes. Manager: worker and technician codes. */
-    createInviteCode: (role: InviteRole) => call<InviteCode>('create_invite_code', { role }),
+    /** Owner: manager codes. Manager: worker and technician codes. A worker code needs machineCode (such as SM-01). */
+    createInviteCode: (role: InviteRole, machineCode?: string) =>
+      call<InviteCode>(
+        'create_invite_code',
+        machineCode === undefined ? { role } : { role, machine_code: machineCode },
+      ),
     /** The caller's own codes that are not used and not expired. */
     listInviteCodes: () => call<InviteCode[]>('list_invite_codes'),
 

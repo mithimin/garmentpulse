@@ -22,6 +22,8 @@ export type InviteRole = 'worker' | 'technician' | 'manager';
 export type InviteCode = {
   code: string;
   role: InviteRole;
+  /** For a worker code: the machine code it gives (such as SM-01). */
+  machine_code: string | null;
   created_at: string;
   expires_at: string;
 };
@@ -79,12 +81,13 @@ export function listInviteCodes(): InviteCode[] {
 }
 
 /** Makes a new one-time invite code for the given role (valid for 7 days). */
-export function createInviteCode(role: InviteRole): InviteCode {
+export function createInviteCode(role: InviteRole, machineCode?: string): InviteCode {
   const now = new Date();
   const expires = new Date(now.getTime() + CODE_LIFETIME_DAYS * 24 * 60 * 60 * 1000);
   const created: InviteCode = {
     code: randomCodeText(),
     role,
+    machine_code: role === 'worker' ? (machineCode ?? null) : null,
     created_at: now.toISOString(),
     expires_at: expires.toISOString(),
   };

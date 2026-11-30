@@ -67,6 +67,10 @@ const SIGNUP_ERROR_TEXT: Record<string, Words> = {
     en: 'That code is wrong, already used or too old. Ask the owner for a new code.',
     bn: 'কোডটি ভুল, আগেই ব্যবহার করা হয়েছে অথবা মেয়াদ শেষ। মালিকের কাছে নতুন কোড চান।',
   },
+  MACHINE_ALREADY_ASSIGNED: {
+    en: 'This machine already has a worker or a waiting worker code. Pick another machine.',
+    bn: 'এই মেশিনের জন্য আগেই একজন শ্রমিক বা অপেক্ষারত কোড আছে। অন্য মেশিন বেছে নিন।',
+  },
 };
 
 /**

@@ -7,12 +7,19 @@
 // Owned by Mithi.
 
 import type { InviteCode, InviteRole } from '@garmentpulse/shared';
+import type { Machine } from '@garmentpulse/shared';
 import { api } from '../lib/backend';
+import { FAKE_FLOOR_MACHINES } from '../data/fakeMachines';
 import { createInviteCode as fakeCreate, listInviteCodes as fakeList } from './fakeAccounts';
 
-/** Makes a new one-time code for the given role and returns it. */
-export async function makeCode(role: InviteRole): Promise<InviteCode> {
-  return api ? api.createInviteCode(role) : fakeCreate(role);
+/** Makes a new one-time code for the given role and returns it. A worker code needs the machine code (such as SM-01). */
+export async function makeCode(role: InviteRole, machineCode?: string): Promise<InviteCode> {
+  return api ? api.createInviteCode(role, machineCode) : fakeCreate(role, machineCode);
+}
+
+/** The machines a manager can pick for a worker code. */
+export async function machinesForCodes(): Promise<Machine[]> {
+  return api ? api.listMachines() : FAKE_FLOOR_MACHINES;
 }
 
 /** The unused, not-yet-expired codes this person made (newest first). */

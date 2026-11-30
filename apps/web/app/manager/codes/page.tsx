@@ -12,14 +12,16 @@
 // It uses `create_invite_code` and `list_invite_codes` on the real backend, or the
 // fake codes when no backend is connected (auth/inviteCodes.ts). Owned by Mithi.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { InviteCode, InviteRole } from '@garmentpulse/shared';
-import { makeCode, myUnusedCodes } from '../../../auth/inviteCodes';
+import type { Machine } from '@garmentpulse/shared';
+import { machinesForCodes, makeCode, myUnusedCodes } from '../../../auth/inviteCodes';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { errorSentence } from '../../../language/errorText';
 import { useLanguage } from '../../../language/LanguageContext';
 import { formatDateTime } from '../../../language/format';
+import { machineName } from '../../../language/localNames';
 import { screenText } from '../../../language/screenText';
 
 /** The codes a manager may make (and see): never manager codes. */
@@ -32,11 +34,17 @@ export default function ManagerCodesPage() {
   const [codes, setCodes] = useState<InviteCode[]>([]);
   const [errorText, setErrorText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [machines, setMachines] = useState<Machine[]>([]);
+  // The machine code picked for the next WORKER code ('' = none picked yet).
+  const [machineCode, setMachineCode] = useState('');
 
-  // Read the codes once the page is in the browser.
+  // Read the codes and the machines once the page is in the browser.
   useEffect(() => {
     myUnusedCodes()
       .then((list) => setCodes(onlyMine(list)))
+      .catch((error) => setErrorText(errorSentence(error, language)));
+    machinesForCodes()
+      .then(setMachines)
       .catch((error) => setErrorText(errorSentence(error, language)));
   }, [language]);
 
@@ -44,7 +52,7 @@ export default function ManagerCodesPage() {
     setBusy(true);
     setErrorText('');
     try {
-      await makeCode(role);
+      await makeCode(role, role === 'worker' ? machineCode : undefined);
       setCodes(onlyMine(await myUnusedCodes()));
     } catch (error) {
       setErrorText(errorSentence(error, language));
@@ -68,9 +76,28 @@ export default function ManagerCodesPage() {
           title={screenText('workerCodesTitle', language)}
           buttonLabel={screenText('createWorkerCode', language)}
           codes={codes.filter((c) => c.role === 'worker')}
-          busy={busy}
+          busy={busy || machineCode === ''}
           onCreate={() => handleCreate('worker')}
-        />
+        >
+          <label className="field-label" htmlFor="worker-machine">
+            {screenText('workerMachineLabel', language)}
+          </label>
+          <p className="code-note">{screenText('workerMachineHelp', language)}</p>
+          <select
+            id="worker-machine"
+            value={machineCode}
+            onChange={(event) => setMachineCode(event.target.value)}
+          >
+            <option value="">{screenText('workerMachineHint', language)}</option>
+            {machines
+              .filter((m) => m.code)
+              .map((m) => (
+                <option key={m.id} value={m.code ?? ''}>
+                  {`${machineName(m, language)} · ${m.code}`}
+                </option>
+              ))}
+          </select>
+        </CodeCard>
         <CodeCard
           title={screenText('technicianCodesTitle', language)}
           buttonLabel={screenText('createTechnicianCode', language)}
@@ -90,11 +117,14 @@ function CodeCard(props: {
   codes: InviteCode[];
   busy: boolean;
   onCreate: () => void;
+  /** Optional extra fields shown above the button (the machine picker for worker codes). */
+  children?: ReactNode;
 }) {
   const { language } = useLanguage();
   return (
     <Card className="card-list code-card">
       <h2>{props.title}</h2>
+      {props.children}
       <Button kind="main" onClick={props.onCreate} disabled={props.busy}>
         {props.buttonLabel}
       </Button>
@@ -105,6 +135,7 @@ function CodeCard(props: {
           {props.codes.map((item) => (
             <li key={item.code}>
               <span className="code">{item.code}</span>
+              {item.machine_code ? <span className="code-note">{item.machine_code}</span> : null}
               <span className="code-note">
                 {screenText('codeValidUntil', language)} {formatDateTime(item.expires_at, language)}
               </span>

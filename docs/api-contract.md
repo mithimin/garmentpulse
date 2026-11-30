@@ -174,7 +174,7 @@ type ExpenseLimit = { amount: number | null; updated_at: string | null }; // nul
 
 // Sign-up with invite codes (section 4.7)
 type InviteRole = 'worker' | 'technician' | 'manager'; // the owner is never created by sign-up
-type InviteCode = { code: string; role: InviteRole; created_at: string; expires_at: string };
+type InviteCode = { code: string; role: InviteRole; machine_code: string | null; created_at: string; expires_at: string }; // machine_code: the worker's machine for a worker code (added 2026-12-03), null otherwise
 ```
 
 A technician is **busy** when they have at least one assigned report that is not `resolved`, and **free** otherwise. The backend calculates this when reading. It is never stored.
@@ -327,17 +327,17 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 - **Returns:** `{ role: InviteRole }`
 - **Errors:** `INVALID_CODE` (wrong, already used, expired, empty or badly formed)
 
-#### `create_invite_code(role)` — Web (owner, manager)
+#### `create_invite_code(role, machine_code?)` — Web (owner, manager)
 
-- **Inputs:** `role` (`manager`, `worker` or `technician`)
-- **Returns:** `InviteCode`
-- **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles)
+- **Inputs:** `role` (`manager`, `worker` or `technician`); `machine_code` (text, the machine code such as `SM-01`; **required for `worker`**, must be empty for other roles)
+- **Returns:** `InviteCode` (with `machine_code` set for a worker code)
+- **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only. A worker code gives the new worker that machine when they sign up (the machine is set at sign-up, nobody does it by hand). The machine must exist, and it must be free: no worker has it, and no unused, unexpired worker code is already waiting for it.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, a worker code with no machine, or a machine given for a non-worker code), `NOT_FOUND` (no machine with that code), `MACHINE_ALREADY_ASSIGNED` (the machine already belongs to a worker or has a waiting worker code)
 
 #### `list_invite_codes()` — Web (owner, manager)
 
 - **Inputs:** none
-- **Returns:** `InviteCode[]` (only the codes **this person made** that are not yet used and not yet expired, newest first)
+- **Returns:** `InviteCode[]` (only the codes **this person made** that are not yet used and not yet expired, newest first; `machine_code` is set for worker codes)
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
 
 ### 4.8 Expenses and owner approval (FR-04, FR-05)
@@ -502,6 +502,7 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `INVALID_STATUS_CHANGE` | That status move is not allowed (backwards, or the report is already resolved). |
 | `INVALID_CODE` | The invite code is wrong, already used, or expired. |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
+| `MACHINE_ALREADY_ASSIGNED` | The machine already belongs to a worker, or a worker code is already waiting for it. (Section 4.7) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |

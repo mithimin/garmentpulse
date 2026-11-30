@@ -52,7 +52,11 @@ export function getErrorCode(error: unknown): ErrorCode | typeof UNKNOWN_ERROR {
 // already reads them by name. When both apps have their sentences, these two
 // codes move into ERROR_CODES and this list goes away.
 
-export const SIGN_UP_ERROR_CODES = ['INVALID_CODE', 'EMAIL_TAKEN'] as const;
+export const SIGN_UP_ERROR_CODES = [
+  'INVALID_CODE',
+  'EMAIL_TAKEN',
+  'MACHINE_ALREADY_ASSIGNED',
+] as const;
 
 export type SignUpErrorCode = (typeof SIGN_UP_ERROR_CODES)[number];
 
