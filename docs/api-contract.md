@@ -156,8 +156,6 @@ type Expense = {
   reason: string; // what the money was for
   status: ExpenseStatus;
   technician: Person; // who sent it
-  invoice_path: string; // where the invoice photo is stored
-  receipt_path: string; // where the receipt photo is stored
   limit_at_submit: number | null; // the owner's limit when it was sent; null = no limit was set
   decided_by: Person | null; // the owner; null when nobody had to decide, or not decided yet
   decided_at: string | null;
@@ -339,11 +337,11 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 
 ### 4.8 Expenses and owner approval (FR-04, FR-05)
 
-Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared` (`createApi`, `uploadExpensePhoto`, `getExpensePhotoUrl`) and the fake data (`FAKE_EXPENSES`, `FAKE_EXPENSE_LIMIT`).
+Added and built on 2026-11-26. **Changed on 2026-11-30: repair costs no longer need photos.** The photo rules, the storage box and the photo functions were removed (see the migration `20261130100000_expense_no_photos.sql`). Apps use the ready-made call `createApi` in `packages/shared` and the fake data (`FAKE_EXPENSES`, `FAKE_EXPENSE_LIMIT`).
 
 **The flow**
 
-1. The **technician** sends a cost for their own job, with a photo of the **invoice** and a photo of the **receipt**.
+1. The **technician** sends a cost for their own job: the amount and what the money was for.
 2. The database compares the amount with the **owner's limit** and sets the status:
    - `approved`: the amount is **at or under** the limit;
    - `waiting`: the amount is **over** the limit, **or the owner has not set a limit yet**.
@@ -352,29 +350,19 @@ Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared
 
 **Rules**
 
-- Every expense needs both photos. No receipt, no expense.
+- Photos are not needed. Old expenses sent with photos keep them (their paths stay in the list), and new ones have none.
 - The status is decided **when the expense is sent**. Changing the limit later does not change older expenses.
 - `approved` and `rejected` are final. After a rejection the technician may send a **new** expense; the rejected one stays in the list with the owner's reason.
 - One job may have several expenses.
 - Nothing is edited or deleted by any app. Recording is not a status: it sets `recorded_by` and `recorded_at`.
 - Workers see no expenses.
 
-#### The photos (Supabase Storage, no custom function)
+#### `submit_expense(report_id, amount, reason)` — Mobile (technician)
 
-- A **private** storage box (called a bucket) named `expense-photos`.
-- The technician **uploads both photos first**, then calls `submit_expense` with the two paths. (This upload is the only thing an app writes without a function. No app writes a table.)
-- **Path:** `<the technician's own profile id>/<a new random file name>.jpg` (or `.jpeg`, `.png`).
-- **File name:** only the letters A to Z (small or capital), numbers, dashes and underscores, 1 to 100 of them, before the ending. The ending is written in small letters. No spaces, dots or Bangla letters, so do not reuse the phone's own file name. A random id works well.
-- Only JPG and PNG, at most **5 MB** each.
-- A technician may upload only into their own folder. Nobody may replace or delete a photo.
-- **Who may open a photo:** the technician who uploaded it, the manager, the owner. Apps ask for a short-lived link (`createSignedUrl`) each time and never save the link.
-
-#### `submit_expense(report_id, amount, reason, invoice_path, receipt_path)` — Mobile (technician)
-
-- **Inputs:** `report_id`; `amount` (number in taka, more than 0, at most 10,000,000, at most 2 decimals); `reason` (text, 1 to 500 characters after trimming); `invoice_path` and `receipt_path` (the uploaded photos)
+- **Inputs:** `report_id`; `amount` (number in taka, more than 0, at most 10,000,000, at most 2 decimals); `reason` (text, 1 to 500 characters after trimming)
 - **Returns:** `Expense` (status `approved` or `waiting`)
-- **Rules:** the report must be assigned to this technician and be `in_progress` or `resolved`. The two paths must be different, must be in the technician's own folder, and must not be used by another expense.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a technician, or the report is assigned to someone else), `NOT_FOUND` (no such report), `JOB_NOT_ACCEPTED`, `INVALID_STATUS_CHANGE` (accepted but not started), `RECEIPT_REQUIRED` (a path is empty, or no photo was uploaded there), `INVALID_INPUT`
+- **Rules:** the report must be assigned to this technician and be `in_progress` or `resolved`.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a technician, or the report is assigned to someone else), `NOT_FOUND` (no such report), `JOB_NOT_ACCEPTED`, `INVALID_STATUS_CHANGE` (accepted but not started), `INVALID_INPUT`
 
 #### `list_my_expenses()` — Mobile (technician)
 
@@ -468,7 +456,6 @@ Added and built on 2026-11-26. Apps use the ready-made calls in `packages/shared
 | `INVALID_STATUS_CHANGE` | That status move is not allowed (backwards, or the report is already resolved). |
 | `INVALID_CODE` | The invite code is wrong, already used, or expired. |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
-| `RECEIPT_REQUIRED` | An expense needs an uploaded invoice photo and receipt photo. (Section 4.8) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |
@@ -501,7 +488,7 @@ These codes live in `packages/shared/src/errors.ts`.
 ### Decided for expenses (by Sakib, 2026-11-26)
 
 - Expenses and owner approval are the **second step** and start now.
-- **Both photos are required** (invoice and receipt).
+- **Photos are not required** (changed 2026-11-30; they were required on 2026-11-26).
 - **Before the owner sets a limit, every expense waits for the owner.**
 - **A rejected expense stays**, and the technician may send a new one.
 

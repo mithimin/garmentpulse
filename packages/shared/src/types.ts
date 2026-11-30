@@ -153,9 +153,6 @@ export type Expense = {
   status: ExpenseStatus;
   /** The technician who sent it. */
   technician: Person;
-  /** Where the two photos are stored. Open them with `getExpensePhotoUrl`. */
-  invoice_path: string;
-  receipt_path: string;
   /** The owner's limit at the moment it was sent. `null` = no limit was set. */
   limit_at_submit: number | null;
   /** The owner. `null` when nobody had to decide, or nobody has decided yet. */
