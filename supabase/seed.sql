@@ -7,7 +7,7 @@
 --   packages/shared/src/fixtures.ts (the fake data the apps used first).
 --
 -- THE STORY AFTER THIS FILE RUNS
---   Nila (worker) reported 4 problems:
+--   Nila (worker) reported 4 problems, all on HER machine, Sewing machine 14:
 --     * "The needle keeps breaking."   in progress, Tariq is on it (Tariq is BUSY)
 --     * "Thread tension is too tight." waiting, in the queue
 --     * "Strange noise from the motor." waiting, in the queue
@@ -173,7 +173,7 @@ where m.name = 'Sewing machine 14'
 insert into public.reports (machine_id, reported_by, description, created_at)
 select m.id, w.id, 'Thread tension is too tight.', now() - interval '1 hour 30 minutes'
 from public.machines m, public.profiles w
-where m.name = 'Sewing machine 02'
+where m.name = 'Sewing machine 14'
   and w.email = 'nila@example.com'
   and not exists (select 1 from public.reports r where r.description = 'Thread tension is too tight.');
 
@@ -181,7 +181,7 @@ where m.name = 'Sewing machine 02'
 insert into public.reports (machine_id, reported_by, description, created_at)
 select m.id, w.id, 'Strange noise from the motor.', now() - interval '1 hour'
 from public.machines m, public.profiles w
-where m.name = 'Cutting machine 03'
+where m.name = 'Sewing machine 14'
   and w.email = 'nila@example.com'
   and not exists (select 1 from public.reports r where r.description = 'Strange noise from the motor.');
 
@@ -191,7 +191,7 @@ insert into public.reports
 select m.id, w.id, 'The press does not heat up.', 'resolved', t.id,
        now() - interval '1 day 4 hours', now() - interval '1 day 5 hours'
 from public.machines m, public.profiles w, public.profiles t
-where m.name = 'Pressing machine 01'
+where m.name = 'Sewing machine 14'
   and w.email = 'nila@example.com'
   and t.email = 'hasan@example.com'
   and not exists (select 1 from public.reports r where r.description = 'The press does not heat up.');
