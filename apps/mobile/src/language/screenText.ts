@@ -410,3 +410,91 @@ export const TRACK_TEXT = {
   isWorking: { en: 'is working on it', bn: 'কাজ করছেন' },
   openHint: { en: 'Tap to see the report', bn: 'রিপোর্ট দেখতে ট্যাপ করুন' },
 } satisfies Record<string, Words>;
+
+/**
+ * Words for the worker's status alert: a short banner that appears on the
+ * worker's phone when a report changes (the technician accepts it, starts it,
+ * or finishes it). "{machine}" is replaced with the machine's name.
+ */
+export const ALERT_TEXT = {
+  title: { en: 'Update on your report', bn: 'আপনার রিপোর্টের খবর' },
+  accepted: {
+    en: 'A technician accepted the report for {machine}.',
+    bn: '{machine} এর রিপোর্ট একজন টেকনিশিয়ান নিয়েছেন।',
+  },
+  in_progress: { en: 'Work has started on {machine}.', bn: '{machine} এর কাজ শুরু হয়েছে।' },
+  resolved: { en: '{machine} is fixed.', bn: '{machine} মেরামত হয়ে গেছে।' },
+  openButton: { en: 'See details', bn: 'বিস্তারিত দেখুন' },
+  closeButton: { en: 'Close', bn: 'বন্ধ করুন' },
+} satisfies Record<string, Words>;
+
+/**
+ * Words on the "send a repair cost" screen (docs/api-contract.md section 4.8).
+ * A repair cost needs the amount, what it was for, and two photos: the invoice
+ * (the bill from the shop) and the receipt (proof of payment).
+ */
+export const COST_TEXT = {
+  sendCostButton: { en: 'Send repair cost', bn: 'মেরামতের খরচ পাঠান' },
+  backToJob: { en: 'Back to job', bn: 'কাজের পাতায় ফিরুন' },
+  costTitle: { en: 'Repair cost', bn: 'মেরামতের খরচ' },
+  costHint: {
+    en: 'Write the amount and what it was for. Add a photo of the invoice and a photo of the receipt. Both photos are needed.',
+    bn: 'টাকার পরিমাণ আর কিসের জন্য খরচ লিখুন। ইনভয়েসের একটি ছবি আর রসিদের একটি ছবি দিন। দুটি ছবিই লাগবে।',
+  },
+  amountLabel: { en: 'Amount (taka)', bn: 'টাকার পরিমাণ (টাকা)' },
+  amountPlaceholder: { en: 'For example 450', bn: 'যেমন 450' },
+  reasonLabel: { en: 'What was the money for?', bn: 'টাকাটা কিসের জন্য?' },
+  reasonPlaceholder: { en: 'For example: a packet of needles', bn: 'যেমন: একপ্যাকেট সূঁচ' },
+  invoiceLabel: { en: 'Invoice photo', bn: 'ইনভয়েসের ছবি' },
+  receiptLabel: { en: 'Receipt photo', bn: 'রসিদের ছবি' },
+  pickPhoto: { en: 'Choose photo', bn: 'ছবি বাছুন' },
+  photoChosen: { en: 'Photo chosen', bn: 'ছবি বাছা হয়েছে' },
+  photoMissing: { en: 'No photo yet', bn: 'এখনো ছবি নেই' },
+  submitButton: { en: 'Send cost', bn: 'খরচ পাঠান' },
+  sending: { en: 'Sending…', bn: 'পাঠানো হচ্ছে…' },
+  sentApproved: {
+    en: 'The cost was sent and is approved.',
+    bn: 'খরচ পাঠানো হয়েছে এবং অনুমোদিত হয়েছে।',
+  },
+  sentWaiting: {
+    en: 'The cost was sent. It is over the limit, so the owner must approve it.',
+    bn: 'খরচ পাঠানো হয়েছে। সীমার বেশি হওয়ায় মালিককে অনুমোদন দিতে হবে।',
+  },
+  needAmount: {
+    en: 'Please write a valid amount, more than 0.',
+    bn: 'সঠিক টাকার পরিমাণ লিখুন, ০ এর বেশি।',
+  },
+  needReason: { en: 'Please write what the money was for.', bn: 'টাকাটা কিসের জন্য লিখুন।' },
+  needBothPhotos: {
+    en: 'Please choose both photos. No receipt, no cost.',
+    bn: 'দুটি ছবিই বাছুন। রসিদ ছাড়া খরচ পাঠানো যাবে না।',
+  },
+  photoNotAllowed: {
+    en: 'Please choose a JPG or PNG photo that is under 5 MB.',
+    bn: '৫ এমবির কম আকারের JPG বা PNG ছবি বাছুন।',
+  },
+} satisfies Record<string, Words>;
+
+/** Friendly sentences for the repair cost error codes (section 6). */
+export const COST_ERROR_TEXT: Partial<Record<ApiErrorCode, Words>> = {
+  RECEIPT_REQUIRED: {
+    en: 'A photo is missing. Please choose both photos again.',
+    bn: 'একটি ছবি নেই। দুটি ছবি আবার বাছুন।',
+  },
+  JOB_NOT_ACCEPTED: {
+    en: 'Please accept the job first.',
+    bn: 'আগে কাজটি নিন।',
+  },
+  INVALID_STATUS_CHANGE: {
+    en: 'You can send a cost only after you start the work.',
+    bn: 'কাজ শুরু করার পরেই খরচ পাঠানো যাবে।',
+  },
+  NOT_FOUND: {
+    en: 'This job could not be found. Go back and try again.',
+    bn: 'এই কাজটি খুঁজে পাওয়া যায়নি। ফিরে গিয়ে আবার চেষ্টা করুন।',
+  },
+  INVALID_INPUT: {
+    en: 'Some details are not right. Please check the amount, the reason and the photos.',
+    bn: 'কিছু তথ্য ঠিক নেই। টাকার পরিমাণ, কারণ আর ছবিগুলো দেখুন।',
+  },
+};
