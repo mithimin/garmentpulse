@@ -11,7 +11,7 @@ import { createApi, type RpcClient } from './api';
 import { getApiErrorCode, getErrorCode } from './errors';
 import { FAKE_EXPENSE_LIMIT, FAKE_EXPENSES, FAKE_REPORTS } from './fixtures';
 import { canDecideExpense, canRecordExpense, expenseStatusFor } from './helpers';
-import { EXPENSE_STATUS_LABELS, LANGUAGES } from './labels';
+import { EXPENSE_STATUS_LABELS, EXPENSE_WAITING_ON_OWNER_LABEL, LANGUAGES } from './labels';
 import { EXPENSE_STATUSES } from './types';
 
 describe('expense calls match the contract', () => {
@@ -76,6 +76,13 @@ describe('expense rules and fake data', () => {
     for (const status of EXPENSE_STATUSES) {
       for (const lang of LANGUAGES) expect(EXPENSE_STATUS_LABELS[status][lang]).not.toBe('');
     }
+  });
+
+  it('has the "Waiting on owner" words in both languages (GP-53)', () => {
+    for (const lang of LANGUAGES) {
+      expect(EXPENSE_WAITING_ON_OWNER_LABEL[lang]).not.toBe('');
+    }
+    expect(EXPENSE_WAITING_ON_OWNER_LABEL.en).toBe('Waiting on owner');
   });
 
   it('offers the right buttons on the fake costs', () => {

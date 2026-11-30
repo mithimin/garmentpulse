@@ -10,7 +10,12 @@
 // Owned by Mithi.
 
 import type { ExpenseStatus, ReportStatus, TechnicianAvailability } from '@garmentpulse/shared';
-import { AVAILABILITY_LABELS, EXPENSE_STATUS_LABELS, STATUS_LABELS } from '@garmentpulse/shared';
+import {
+  AVAILABILITY_LABELS,
+  EXPENSE_STATUS_LABELS,
+  EXPENSE_WAITING_ON_OWNER_LABEL,
+  STATUS_LABELS,
+} from '@garmentpulse/shared';
 import { useLanguage } from '../language/LanguageContext';
 
 /** Which colours each cost status borrows (design system section 4.2). */
@@ -20,13 +25,12 @@ const EXPENSE_COLOURS: Record<ExpenseStatus, string> = {
   rejected: 'status-rejected',
 };
 
+/** A cost waiting for the owner says so in words (GP-53). Other costs keep their status word. */
 export function ExpenseStatusLabel({ status }: { status: ExpenseStatus }) {
   const { language } = useLanguage();
-  return (
-    <span className={`status ${EXPENSE_COLOURS[status]}`}>
-      {EXPENSE_STATUS_LABELS[status][language]}
-    </span>
-  );
+  const words =
+    status === 'waiting' ? EXPENSE_WAITING_ON_OWNER_LABEL : EXPENSE_STATUS_LABELS[status];
+  return <span className={`status ${EXPENSE_COLOURS[status]}`}>{words[language]}</span>;
 }
 
 export function StatusLabel({ status }: { status: ReportStatus }) {
