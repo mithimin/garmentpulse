@@ -57,6 +57,14 @@
     -- Words starting with $ (like $NILA, or $CODE_WRK that an earlier check
     -- saved) are replaced by the real values below.
     v_tests jsonb := $json$[
+      {"name": "MACHINE IDS: set up, remember Sewing machine 01", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 01'", "check": "$1->>'id' is not null", "save": "MID_01"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 02", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 02'", "check": "$1->>'id' is not null", "save": "MID_02"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 03", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 03'", "check": "$1->>'id' is not null", "save": "MID_03"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 04", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 04'", "check": "$1->>'id' is not null", "save": "MID_04"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 05", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 05'", "check": "$1->>'id' is not null", "save": "MID_05"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 06", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 06'", "check": "$1->>'id' is not null", "save": "MID_06"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 14", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 14'", "check": "$1->>'id' is not null", "save": "MID_14"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 20", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 20'", "check": "$1->>'id' is not null", "save": "MID_20"},
       {"name": "Nobody logged in cannot list reports", "call": "select public.list_reports()", "error": "NOT_AUTHENTICATED"},
       {"name": "Anonymous role cannot call functions at all", "role": "anon", "call": "select public.list_reports()", "error": "permission denied for function list_reports"},
       {"name": "Worker: get my profile", "email": "nila@example.com", "call": "select public.get_my_profile()", "check": "$1->>'role' = 'worker'"},
@@ -98,15 +106,13 @@
       {"name": "Cannot repeat the same status", "email": "hasan@example.com", "call": "select public.update_job_status('$R_THREAD', 'in_progress')", "error": "INVALID_STATUS_CHANGE"},
       {"name": "Technician finishes the job (resolved)", "email": "hasan@example.com", "call": "select public.update_job_status('$R_THREAD', 'resolved')", "check": "$1->>'status' = 'resolved'"},
       {"name": "Resolved is final: cannot go back", "email": "hasan@example.com", "call": "select public.update_job_status('$R_THREAD', 'in_progress')", "error": "INVALID_STATUS_CHANGE"},
-      {"name": "Worker creates a report (waiting, in the queue)", "email": "nila@example.com", "call": "select public.create_report((select id::text from public.machines where name = 'Sewing machine 14'), 'Belt is loose.')", "save": "NEWR", "check": "$1->>'status' = 'waiting' and $1->'technician' = 'null'::jsonb"},
-      {"name": "Empty description is rejected", "email": "nila@example.com", "call": "select public.create_report((select id::text from public.machines where name = 'Sewing machine 14'), '   ')", "error": "INVALID_INPUT"},
-      {"name": "WORKER MACHINE: Nila cannot report for another machine", "email": "nila@example.com", "call": "select public.create_report((select id::text from public.machines where name = 'Sewing machine 01'), 'not my machine')", "error": "NOT_ALLOWED"},
-      {"name": "WORKER MACHINE: a worker code for Nila's machine is refused", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', (select id::text from public.machines where name = 'Sewing machine 14'))", "error": "MACHINE_TAKEN"},
-      {"name": "WORKER MACHINE: a second worker code for a held machine is refused", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', (select id::text from public.machines where name = 'Sewing machine 02'))", "error": "MACHINE_TAKEN"},
+      {"name": "Worker creates a report (waiting, in the queue)", "email": "nila@example.com", "call": "select public.create_report('$MID_14', 'Belt is loose.')", "save": "NEWR", "check": "$1->>'status' = 'waiting' and $1->'technician' = 'null'::jsonb"},
+      {"name": "Empty description is rejected", "email": "nila@example.com", "call": "select public.create_report('$MID_14', '   ')", "error": "INVALID_INPUT"},
+      {"name": "WORKER MACHINE: Nila cannot report for another machine", "email": "nila@example.com", "call": "select public.create_report('$MID_01', 'not my machine')", "error": "NOT_ALLOWED"},
+      {"name": "WORKER MACHINE: a worker code for Nila's machine is refused", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_14')", "error": "MACHINE_TAKEN"},
       {"name": "WORKER MACHINE: a worker code without a machine is refused", "email": "farhan@example.com", "call": "select public.create_invite_code('worker')", "error": "NOT_FOUND"},
-      {"name": "WORKER MACHINE: a technician code with a machine is refused", "email": "farhan@example.com", "call": "select public.create_invite_code('technician', (select id::text from public.machines where name = 'Sewing machine 06'))", "error": "INVALID_INPUT"},
-      {"name": "WORKER MACHINE: the free list has no machine that belongs to a worker or a code", "email": "farhan@example.com", "call": "select public.list_free_machines()", "check": "not exists (select 1 from jsonb_array_elements($1) e where e->>'name' in ('Sewing machine 14', 'Sewing machine 02', 'Sewing machine 03', 'Sewing machine 04', 'Sewing machine 05'))"},
-      {"name": "WORKER MACHINE: a worker code cannot be made by a technician", "email": "tariq@example.com", "call": "select public.create_invite_code('worker', (select id::text from public.machines where name = 'Sewing machine 06'))", "error": "NOT_ALLOWED"},
+      {"name": "WORKER MACHINE: a technician code with a machine is refused", "email": "farhan@example.com", "call": "select public.create_invite_code('technician', '$MID_06')", "error": "INVALID_INPUT"},
+      {"name": "WORKER MACHINE: a worker code cannot be made by a technician", "email": "tariq@example.com", "call": "select public.create_invite_code('worker', '$MID_06')", "error": "NOT_ALLOWED"},
       {"name": "Unknown machine is rejected", "email": "nila@example.com", "call": "select public.create_report('not-an-id', 'Belt is loose.')", "error": "NOT_FOUND"},
       {"name": "Worker can open own new report", "email": "nila@example.com", "call": "select public.get_report('$NEWR')", "check": "$1->>'description' = 'Belt is loose.'"},
       {"name": "Owner: list all reports (5)", "email": "owner@example.com", "call": "select public.list_reports()", "check": "jsonb_array_length($1) = 5"},
@@ -118,10 +124,12 @@
       {"name": "INVITE: nobody can make an OWNER code", "email": "owner@example.com", "call": "select public.create_invite_code('owner')", "error": "INVALID_INPUT"},
       {"name": "INVITE: a made-up role is rejected", "email": "owner@example.com", "call": "select public.create_invite_code('boss')", "error": "INVALID_INPUT"},
       {"name": "INVITE: a missing role is rejected", "email": "owner@example.com", "call": "select public.create_invite_code(null)", "error": "INVALID_INPUT"},
-      {"name": "INVITE: manager makes a worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', (select id::text from public.machines where name = 'Sewing machine 02'))", "save": "CODE_WRK", "check": "$1->>'role' = 'worker'"},
+      {"name": "INVITE: manager makes a worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_02')", "save": "CODE_WRK", "check": "$1->>'role' = 'worker'"},
+      {"name": "WORKER MACHINE: a second worker code for a held machine is refused", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_02')", "error": "MACHINE_TAKEN"},
+      {"name": "WORKER MACHINE: the free list has no machine that belongs to a worker or a code", "email": "farhan@example.com", "call": "select public.list_free_machines()", "check": "not exists (select 1 from jsonb_array_elements($1) e where e->>'name' in ('Sewing machine 14', 'Sewing machine 02'))"},
       {"name": "INVITE: manager makes a technician code", "email": "farhan@example.com", "call": "select public.create_invite_code('technician')", "save": "CODE_TECH", "check": "$1->>'role' = 'technician'"},
-      {"name": "INVITE: manager makes a second worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', (select id::text from public.machines where name = 'Sewing machine 03'))", "save": "CODE_WRK2", "check": "$1->>'role' = 'worker'"},
-      {"name": "INVITE: manager makes a third worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', (select id::text from public.machines where name = 'Sewing machine 04'))", "save": "CODE_WRK3", "check": "$1->>'role' = 'worker'"},
+      {"name": "INVITE: manager makes a second worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_03')", "save": "CODE_WRK2", "check": "$1->>'role' = 'worker'"},
+      {"name": "INVITE: manager makes a third worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_04')", "save": "CODE_WRK3", "check": "$1->>'role' = 'worker'"},
       {"name": "INVITE: manager cannot make a manager code", "email": "farhan@example.com", "call": "select public.create_invite_code('manager')", "error": "NOT_ALLOWED"},
       {"name": "INVITE: worker cannot make a code", "email": "nila@example.com", "call": "select public.create_invite_code('worker')", "error": "NOT_ALLOWED"},
       {"name": "INVITE: technician cannot make a code", "email": "tariq@example.com", "call": "select public.create_invite_code('worker')", "error": "NOT_ALLOWED"},
@@ -184,7 +192,7 @@
       {"name": "BANGLA GUARD: a sign-up with a good Bangla name works", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'bnworker@example.com', jsonb_build_object('invite_code', '$CODE_WRK3', 'display_name', 'Bangla Worker', 'display_name_bn', '  বাংলা কর্মী ')) returning id) select to_jsonb(1)"},
       {"name": "BANGLA GUARD: the new profile saved the Bangla name (trimmed) and the English name", "role": "postgres", "call": "select to_jsonb(p) from public.profiles p where p.email = 'bnworker@example.com'", "check": "$1->>'display_name_bn' = 'বাংলা কর্মী' and $1->>'display_name' = 'Bangla Worker'"},
       {"name": "BANGLA GUARD: the new worker sees the Bangla name in her profile", "email": "bnworker@example.com", "call": "select public.get_my_profile()", "check": "$1->>'display_name_bn' = 'বাংলা কর্মী'"},
-      {"name": "BANGLA GUARD: set up one more worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', (select id::text from public.machines where name = 'Sewing machine 05'))", "check": "$1->>'role' = 'worker'", "save": "CODE_WRK4"},
+      {"name": "BANGLA GUARD: set up one more worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_05')", "check": "$1->>'role' = 'worker'", "save": "CODE_WRK4"},
       {"name": "BANGLA GUARD: a sign-up with a blank Bangla name works", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'bnblank@example.com', jsonb_build_object('invite_code', '$CODE_WRK4', 'display_name', 'Blank Bangla', 'display_name_bn', '   ')) returning id) select to_jsonb(1)"},
       {"name": "BANGLA GUARD: a blank Bangla name saves nothing (null)", "role": "postgres", "call": "select to_jsonb(p) from public.profiles p where p.email = 'bnblank@example.com'", "check": "$1->'display_name_bn' = 'null'::jsonb"},
       {"name": "BANGLA GUARD: set up a pre-approved account with a Bangla name", "role": "postgres", "call": "with x as (insert into public.approved_accounts (email, role, display_name, display_name_bn) values ('bnowner@example.com', 'owner', 'Bangla Owner', 'বাংলা মালিক') returning email) select to_jsonb(1)"},
@@ -238,7 +246,7 @@
       {"name": "MYMACHINE: the machine has all six keys (id, name, name_bn, code, seat, floor)", "email": "nila@example.com", "call": "select public.get_my_profile()", "check": "(select array_agg(k order by k) from jsonb_object_keys($1->'machine') k) = array['code','floor','id','name','name_bn','seat']"},
       {"name": "MYMACHINE: her machine is on floor 3, seat A4", "email": "nila@example.com", "call": "select public.get_my_profile()", "check": "$1->'machine'->>'floor' = '3' and $1->'machine'->>'seat' = 'A4'"},
       {"name": "MYMACHINE: the rest of the profile is unchanged (role worker, name)", "email": "nila@example.com", "call": "select public.get_my_profile()", "check": "$1->>'role' = 'worker' and $1->>'display_name' = 'Nila Akter'"},
-      {"name": "MYMACHINE: a worker with no machine gets machine null (the new sign-up)", "email": "newworker@example.com", "call": "select public.get_my_profile()", "check": "$1->'machine' = 'null'::jsonb"},
+      {"name": "MYMACHINE: a new sign-up gets the machine of the code (Sewing machine 02)", "email": "newworker@example.com", "call": "select public.get_my_profile()", "check": "$1->'machine'->>'name' = 'Sewing machine 02'"},
       {"name": "MYMACHINE: a technician has no machine (null)", "email": "tariq@example.com", "call": "select public.get_my_profile()", "check": "$1->'machine' = 'null'::jsonb"},
       {"name": "MYMACHINE: the manager has no machine (null)", "email": "farhan@example.com", "call": "select public.get_my_profile()", "check": "$1->'machine' = 'null'::jsonb"},
       {"name": "MYMACHINE: a technician cannot be given a machine", "role": "postgres", "call": "with x as (update public.profiles set machine_id = '$M1' where email = 'tariq@example.com' returning 1) select to_jsonb(1)", "error": "new row for relation"},
@@ -362,7 +370,15 @@
       {"name": "EXPENSE: set up, Tariq finishes the job", "role": "postgres", "call": "with x as (update public.reports set status = 'resolved' where id = '$XJOB' returning 1) select to_jsonb(count(*)) from x"},
       {"name": "EXPENSE: the saved job details do not change after the job changes", "email": "farhan@example.com", "call": "select public.get_expense('$EXP_EQ')", "check": "$1->'job_details'->>'job_status' = 'in_progress'"},
       {"name": "EXPENSE: a cost can still be sent after the job is fixed", "email": "tariq@example.com", "call": "select public.submit_expense('$XJOB', '$PT_NEEDLES', 50, 'New needle bar')", "check": "$1->>'status' = 'approved' and $1->'job_details'->>'finished_at' is not null"},
-      {"name": "EXPENSE: a job that has a cost cannot be deleted", "role": "postgres", "call": "with x as (delete from public.reports where id = '$XJOB' returning 1) select to_jsonb(count(*)) from x", "error": "update or delete on table"}
+      {"name": "EXPENSE: a job that has a cost cannot be deleted", "role": "postgres", "call": "with x as (delete from public.reports where id = '$XJOB' returning 1) select to_jsonb(count(*)) from x", "error": "update or delete on table"},
+      {"name": "WORKER MACHINE: set up, a code that holds Sewing machine 20", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_20')", "save": "CODE_OLD", "check": "$1->>'role' = 'worker'"},
+      {"name": "WORKER MACHINE: while the code is good, the machine is held", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_20')", "error": "MACHINE_TAKEN"},
+      {"name": "WORKER MACHINE: set up, that code is now more than 7 days old", "role": "postgres", "call": "with x as (update public.invite_codes set created_at = now() - interval '8 days', expires_at = now() - interval '1 day' where code = '$CODE_OLD' returning 1) select to_jsonb(count(*)) from x", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "WORKER MACHINE: an expired code frees its machine in the free list", "email": "farhan@example.com", "call": "select public.list_free_machines()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'name' = 'Sewing machine 20')"},
+      {"name": "WORKER MACHINE: the manager can give that machine to a new code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_20')", "check": "$1->>'role' = 'worker' and $1->>'machine_id' is not null"},
+      {"name": "WORKER MACHINE: the expired code no longer holds a machine", "role": "postgres", "call": "select to_jsonb(c) from public.invite_codes c where c.code = '$CODE_OLD'", "check": "$1->'machine_id' = 'null'::jsonb"},
+      {"name": "WORKER MACHINE: the new code holds the machine again", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_20')", "error": "MACHINE_TAKEN"},
+      {"name": "WORKER MACHINE: the expired code stays invalid", "role": "anon", "call": "select public.check_invite_code('$CODE_OLD')", "error": "INVALID_CODE"}
     ]$json$;
   
     t         jsonb;
@@ -487,7 +503,9 @@
             execute 'select (' || v_check || ')' into v_ok using v_result;
             v_ok := coalesce(v_ok, false);
             if not v_ok then
-              v_detail := 'the result was not what we expected: ' || left(v_result::text, 200);
+              -- coalesce: a call that returns nothing must not erase the whole report.
+              v_detail := 'the result was not what we expected: '
+                          || coalesce(left(v_result::text, 200), '(no answer at all)');
             end if;
           exception when others then
             v_ok := false;
@@ -503,7 +521,7 @@
       end if;
       v_lines := v_lines || E'\n' || case when v_ok then 'PASS ' else 'FAIL ' end
                  || lpad(v_n::text, 3, '0') || '  ' || (t ->> 'name')
-                 || case when v_ok then '' else '   <-- ' || v_detail end;
+                 || case when v_ok then '' else '   <-- ' || coalesce(v_detail, '(no detail)') end;
     end loop;
   
     -- Raising an error undoes every test change. The message is the report.

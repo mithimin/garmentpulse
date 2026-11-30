@@ -221,8 +221,8 @@ describe.skipIf(missing.length > 0)('real client check', () => {
 
   describe('live updates and the 5-second rule', () => {
     it('a new report reaches the manager within 5 seconds, and not an unrelated technician', async () => {
-      const machines = await apis.nila.listMachines();
-      const machineId = machines.find((m) => m.name === 'Sewing machine 01')!.id;
+      // A worker may report only for their OWN machine.
+      const machineId = (await apis.nila.getMyProfile()).machine!.id;
 
       let managerHeardAt = 0;
       let technicianHeard = false;
@@ -321,24 +321,25 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       }
     });
 
-    it('a new report changes the live machine state for an unrelated technician within 5 seconds', async () => {
-      const states = await apis.tariq.listMachineStates();
-      const machines = await apis.nila.listMachines();
-      // Use a machine that is calm (ok) now, so a new report really changes its state.
-      const calm = states.find((row) => row.state === 'ok');
-      if (!calm) {
+    it('a finished job changes the live machine state for an unrelated technician within 5 seconds', async () => {
+      // Nila's machine has Tariq's job in progress (the seed) and the new report
+      // from above. When Tariq finishes, the machine turns from in_progress to down.
+      const machineId = (await apis.nila.getMyProfile()).machine!.id;
+      const job = (await apis.tariq.listMyJobs()).find(
+        (r) => r.machine.id === machineId && r.status === 'in_progress',
+      );
+      if (!job) {
         console.log(
-          '  No machine is ok right now (leftovers from an earlier run): skipped. Reset and seed first.',
+          "  Tariq has no job in progress on Nila's machine (leftovers from an earlier run): skipped. Reset and seed first.",
         );
         return;
       }
-      const machine = machines.find((m) => m.id === calm.machine_id)!;
       let heardAt = 0;
 
-      const { data } = await clients.tariq.auth.getSession();
-      await clients.tariq.realtime.setAuth(data.session!.access_token);
+      const { data } = await clients.hasan.auth.getSession();
+      await clients.hasan.realtime.setAuth(data.session!.access_token);
       await new Promise<void>((resolve, reject) => {
-        clients.tariq
+        clients.hasan
           .channel(`check-machine-states-${Math.random().toString(36).slice(2)}`)
           .on(
             'postgres_changes',
@@ -346,7 +347,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
             (payload) => {
               const row = payload.new as { machine_id?: string; state?: string };
               console.log(`  [machine map] ${row.machine_id} is now ${row.state}`);
-              if (row.machine_id === machine.id && row.state === 'down') heardAt = Date.now();
+              if (row.machine_id === machineId && row.state === 'down') heardAt = Date.now();
             },
           )
           .subscribe((status, error) => {
@@ -361,10 +362,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
       const sentAt = Date.now();
-      await apis.nila.createReport(
-        machine.id,
-        `Real client check (machine map) ${new Date().toISOString()}`,
-      );
+      await apis.tariq.updateJobStatus(job.id, 'resolved');
       while (heardAt === 0 && Date.now() - sentAt < 5000) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
@@ -373,7 +371,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       expect(seconds).toBeLessThan(5);
 
       const after = await apis.nila.listMachineStates();
-      expect(after.find((row) => row.machine_id === machine.id)?.state).toBe('down');
+      expect(after.find((row) => row.machine_id === machineId)?.state).toBe('down');
     });
   });
 
@@ -636,9 +634,9 @@ describe.skipIf(missing.length > 0)('real client check', () => {
         folder[name] = (await apis[name].getMyProfile()).id;
       }
       // A job for Hasan: reported, assigned, accepted and started.
-      const machines = await apis.nila.listMachines();
+      const own = (await apis.nila.getMyProfile()).machine!;
       const report = await apis.nila.createReport(
-        machines[0].id,
+        own.id,
         `Real client check (expense) ${new Date().toISOString()}`,
       );
       jobId = report.id;

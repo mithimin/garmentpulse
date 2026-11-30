@@ -18,7 +18,7 @@ This file is the first thing every new Claude Code session reads. It says what G
   - **GarmentPulse Web**: a website dashboard for managers and the owner.
 - The first version is the **MVP** (the smallest version that still solves the main problem). See `docs/mvp.md`. Section 3.1 of that file lists the **second step** (repair costs and owner approval), which is being built now.
 
-**Current status:** the MVP works on the real backend and was tested on real devices. Sign-up with invite codes works on both apps. The second step is built: a limit for each part type, repair costs without photos, and the job details saved with each cost, on the phone and the website. Its combined database file is on the real project and proven (299 database checks and 38 real client checks passed). The whole flow has not been tried on real devices. The Bangla words still need a Bangla speaker to check them. The live task list is in **Insprint**, not in this file.
+**Current status:** the MVP works on the real backend and was tested on real devices. Sign-up with invite codes works on both apps. The second step is built: a limit for each part type, repair costs without photos, and the job details saved with each cost, on the phone and the website. A new worker gets a machine with the invite code, and an expired code frees its machine. All database files are on the real project and proven (322 database checks and 38 real client checks passed). The whole flow has not been tried on real devices. The Bangla words still need a Bangla speaker to check them. The live task list is in **Insprint**, not in this file.
 
 ---
 
