@@ -21,7 +21,10 @@ import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { api } from '../../backend/supabase';
 import { useLanguage } from '../../language/LanguageContext';
-import { COST_ERROR_TEXT, COST_TEXT, ERROR_TEXT } from '../../language/screenText';
+import { formatDateTime } from '../../language/format';
+import { machineName, personName } from '../../language/localNames';
+import { machinePlace } from '../../language/machinePlace';
+import { COST_ERROR_TEXT, COST_TEXT, ERROR_TEXT, TECH_TEXT } from '../../language/screenText';
 import { COLORS as C, SHARED_COLORS as S, SIZES, STATUS_COLORS } from '../../theme';
 
 type Props = {
@@ -87,6 +90,26 @@ export function RepairCostScreen({ job, onDone }: Props) {
 
   return (
     <ScrollView contentContainerStyle={styles.content}>
+      {/* The job's details: these are copied into the receipt the manager sees. */}
+      <Card>
+        <Text style={styles.title}>{COST_TEXT.jobDetailsTitle[language]}</Text>
+        <Text style={styles.machine}>
+          {machineName(job.machine, language)}
+          {job.machine.code ? `  ·  ${job.machine.code}` : ''}
+        </Text>
+        {machinePlace(job.machine, language) ? (
+          <Text style={styles.value}>
+            {TECH_TEXT.whereLabel[language]}: {machinePlace(job.machine, language)}
+          </Text>
+        ) : null}
+        <Text style={styles.label}>{TECH_TEXT.problemLabel[language]}</Text>
+        <Text style={styles.value}>{job.description}</Text>
+        <Text style={styles.label}>{TECH_TEXT.reportedByLabel[language]}</Text>
+        <Text style={styles.value}>{personName(job.reported_by, language)}</Text>
+        <Text style={styles.label}>{TECH_TEXT.reportedAtLabel[language]}</Text>
+        <Text style={styles.value}>{formatDateTime(job.created_at, language)}</Text>
+      </Card>
+
       <Card>
         <Text style={styles.title}>{COST_TEXT.costTitle[language]}</Text>
         <Text style={styles.hint}>{COST_TEXT.costHint[language]}</Text>
@@ -135,6 +158,8 @@ export function RepairCostScreen({ job, onDone }: Props) {
 const styles = StyleSheet.create({
   content: { padding: SIZES.screenPadding, gap: 18 },
   title: { color: C.text, fontSize: 20, fontWeight: '600' },
+  machine: { color: C.text, fontSize: 18, fontWeight: '600', marginTop: 8 },
+  value: { color: C.text, fontSize: 15, lineHeight: 24, marginTop: 2 },
   hint: { color: C.softText, fontSize: 15, lineHeight: 24, marginTop: 6 },
   label: { color: C.softText, fontSize: 13, fontWeight: '600', marginTop: 14 },
   input: {

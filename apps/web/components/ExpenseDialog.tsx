@@ -86,6 +86,28 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
         <dd>{expense.reason}</dd>
         <dt>{screenText('expenseJob', language)}</dt>
         <dd>{expense.report.description}</dd>
+        {expense.job_details ? (
+          <>
+            <dt>{screenText('receiptMachine', language)}</dt>
+            <dd>
+              {machineName(expense.job_details.machine, language)}
+              {expense.job_details.machine.code ? ` · ${expense.job_details.machine.code}` : ''}
+            </dd>
+            <dt>{screenText('receiptProblem', language)}</dt>
+            <dd>{expense.job_details.problem}</dd>
+            <dt>{screenText('receiptReportedBy', language)}</dt>
+            <dd>
+              {personName(expense.job_details.reported_by, language)}
+              {` · ${formatDateTime(expense.job_details.reported_at, language)}`}
+            </dd>
+            <dt>{screenText('receiptFinishedAt', language)}</dt>
+            <dd>
+              {expense.job_details.finished_at
+                ? formatDateTime(expense.job_details.finished_at, language)
+                : screenText('receiptNotFinished', language)}
+            </dd>
+          </>
+        ) : null}
         <dt>{screenText('colTechnician', language)}</dt>
         <dd>{personName(expense.technician, language)}</dd>
         <dt>{screenText('expenseSentOn', language)}</dt>
