@@ -55,7 +55,7 @@
 //   delete them. Sign-up must be switched ON in the Supabase dashboard
 //   (Authentication, Email, with email confirmation OFF) for this part.
 //
-//   The expense part leaves one expense, two photos and the owner's limit (100)
+//   The expense part leaves one expense, two photos and two Needles limits
 //   behind. supabase/reset_demo_data.sql removes the first and the last; delete
 //   the photos in the dashboard under Storage > expense-photos. Run the reset
 //   BEFORE any line that deletes reports: a report with an expense is protected.
@@ -587,7 +587,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
   // ---------------------------------------------------------------------------
   // The database check uses pretend photo rows. This part uploads real files, so
   // it proves the size limit, the file types and who may open a photo. It uses
-  // the shared toolbox (uploadExpensePhoto, createApi), exactly like the apps.
+  // the shared toolbox (createApi), exactly like the apps.
   describe('expenses', () => {
     const BUCKET = 'expense-photos';
     // The smallest possible real PNG picture (one pixel).
@@ -599,6 +599,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     const paths = { invoice: '', receipt: '' };
     let jobId = '';
     let expenseId = '';
+    let partId = '';
 
     /** Try an upload and say whether the storage service accepted it. */
     async function uploads(who: PersonName, path: string, body = PNG, contentType = 'image/png') {
@@ -644,12 +645,12 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       // Finish the job so Hasan is free again.
       if (jobId) await apis.hasan.updateJobStatus(jobId, 'resolved').catch(() => undefined);
       console.log(
-        `\nThis run left an expense, two photos and an expense limit behind.\n` +
+        `\nThis run left an expense, test photos and part limits behind.\n` +
           `  Run supabase/reset_demo_data.sql, then delete the photos under Storage > ${BUCKET}.\n`,
       );
     });
 
-    it('a technician uploads real photos into his own folder (kept as proof with the cost)', async () => {
+    it('a technician uploads real photos into his own folder (the storage rules for old photos still work)', async () => {
       paths.invoice = await uploadPhoto('hasan', folder.hasan);
       paths.receipt = await uploadPhoto('hasan', folder.hasan);
       expect(paths.invoice).not.toBe(paths.receipt);
@@ -672,7 +673,14 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     });
 
     it('a cost over the limit waits, and the manager hears about it within 5 seconds', async () => {
-      expect((await apis.owner.setExpenseLimit(100)).amount).toBe(100);
+      // The limit of ONE part decides. The owner can change it as often as needed.
+      const parts = await apis.hasan.listPartTypes();
+      partId = parts.find((p) => p.name === 'Needles')!.id;
+      await apis.owner.setPartLimit(partId, 900);
+      expect((await apis.owner.setPartLimit(partId, 100)).limit?.amount).toBe(100);
+      const history = await apis.owner.getPartLimitHistory(partId);
+      expect(history.slice(0, 2).map((row) => row.amount)).toEqual([100, 900]);
+      expect(await codeOf(apis.farhan.setPartLimit(partId, 5))).toBe('NOT_ALLOWED');
 
       const { data } = await clients.farhan.auth.getSession();
       await clients.farhan.realtime.setAuth(data.session!.access_token);
@@ -695,6 +703,7 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       const sentAt = Date.now();
       const expense = await apis.hasan.submitExpense({
         reportId: jobId,
+        partTypeId: partId,
         amount: 500,
         reason: 'Real client check part',
       });

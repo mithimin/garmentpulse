@@ -22,7 +22,7 @@ GarmentPulse is an app for garment factories. A factory has many sewing, cutting
 
 1. A **worker** reports a broken machine (by dropdown or voice).
 2. The **manager** sees the report and assigns a free **technician**.
-3. The **technician** accepts the job, repairs the machine, updates the status, and sends an invoice with a receipt.
+3. The **technician** accepts the job, repairs the machine, updates the status, and sends the repair cost as a receipt in the app.
 4. The **owner** approves any expense that is too big, and can see everything happening in the factory.
 5. **Cameras** watch each seat. If no one is at a seat for 10 minutes, the manager gets an alert.
 
@@ -31,7 +31,7 @@ GarmentPulse is an app for garment factories. A factory has many sewing, cutting
 ## 2. Goals
 
 - **Reduce downtime:** Get every machine problem to a technician within minutes.
-- **Make spending traceable:** Every repair cost has an invoice and a receipt.
+- **Make spending traceable:** Every repair cost has a receipt in the app that keeps the job's details.
 - **Control big spending:** Expenses above a limit wait for the owner's decision.
 - **Watch seat presence:** Alert the manager when a seat is empty for 10 minutes.
 
@@ -44,7 +44,7 @@ There are **4 user types**.
 | User | Where they use it | What they do |
 |---|---|---|
 | **Worker** | Mobile app | Reports problems by dropdown or voice. Tracks their report. |
-| **Technician** | Mobile app | Sees assigned jobs, updates status, sends invoices and receipts. |
+| **Technician** | Mobile app | Sees assigned jobs, updates status, sends repair costs. |
 | **Manager** | Web app (dashboard) | Sees all reports, assigns technicians, reviews and records costs. |
 | **Owner** | Web app (dashboard) | Approves high-cost expenses. Sees the overall picture of the factory. |
 
@@ -79,17 +79,17 @@ Every feature below is marked **MUST** (needed for the first version) or **SHOUL
 
 ### 4.4 Invoices and expenses
 
-- **FR-04 (MUST):** When a repair costs money, the technician sends an **invoice with a receipt**. The manager reviews it and records the expense.
-- Every expense needs an invoice and a receipt. No receipt, no expense.
+- **FR-04 (MUST):** When a repair costs money, the technician sends a **receipt** in the app: the part, the amount and what it was for. The app saves the job's details with it. The manager reviews it and records the expense.
+- Photos of an invoice or receipt are **not** required (team decision, 2026-11-30).
 
 ### 4.5 Owner approval
 
-- **FR-05 (MUST):** Any expense **above a limit** must be approved by the **owner** before the manager can go ahead.
-- The owner sees who asked, the amount, the reason, and the receipt before deciding.
+- **FR-05 (MUST):** Any expense **above the limit of its part** must be approved by the **owner** before the manager can go ahead.
+- The owner sees who asked, the part, the amount, the reason and the job's details before deciding.
 - Expenses above the limit are **blocked** until the owner decides.
 - The manager is notified after the owner decides, and can only proceed after approval.
 - If the owner says no, the expense stays in the list with a **Rejected** label and the owner's short reason, so the manager always knows.
-- **The limit is set in the owner's settings.** The owner can change it from the app. No fixed amount is written in this document.
+- **The owner sets one limit for each part type** and can change it from the app as often as needed. Every change is kept. No fixed amount is written in this document.
 
 ### 4.6 Camera presence monitoring (Subscription feature)
 
@@ -165,7 +165,7 @@ To keep the first version small, these are **not** included:
 1. **One maintenance workflow:** report, dispatch, repair and cost in one path.
 2. **Manager-led dispatch:** assign free technicians, with a queue when everyone is busy.
 3. **Owner approval gate:** high costs cannot go ahead without the owner.
-4. **Receipt-backed expenses:** every repair cost needs an invoice and receipt.
+4. **Traceable expenses:** every repair cost is saved with the job's details.
 5. **Camera presence alerts:** alert after 10 minutes with no one at a seat.
 6. **One AI chatbot for all roles:** report helper, troubleshooting and cost answers.
 7. **AI sets up the factory layout:** each factory has its own floors, rows and seats, and an AI agent designs them automatically when the factory joins, so the owner does not draw anything by hand.

@@ -97,7 +97,7 @@ The MVP is the first working version (see [mvp.md](mvp.md)). It uses the same te
 | Manager web dashboard (Next.js) | **Yes** | Live report list, technician free/busy, assign, queue. |
 | Owner web app (Next.js) | **Yes** | A **read-only view** of all reports and their status. Approval comes later. |
 | Backend and database (Supabase, PostgreSQL) | **Yes** | Login, roles, reports, dispatch, queue, job status. |
-| Expenses, invoices and owner approval | Later | Comes after the report-and-repair flow works. |
+| Expenses and owner approval | Second step (built) | A limit for each part type; no photos. See api-contract.md section 4.8. |
 | AI chatbot (Google Gemini) | Later | Still called only from the backend when it is built. |
 | Camera system | Later | Paid feature, not needed to prove the main idea. |
 

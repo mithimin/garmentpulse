@@ -14,13 +14,25 @@ import {
   canRecordExpense,
   FAKE_EXPENSE_LIMIT,
   FAKE_EXPENSES,
+  FAKE_PART_TYPES,
   FAKE_PEOPLE,
   MAX_REJECTION_REASON_LENGTH,
 } from '@garmentpulse/shared';
-import type { Expense, ExpenseDecision, ExpenseLimit, Role } from '@garmentpulse/shared';
+import type {
+  Expense,
+  ExpenseDecision,
+  ExpenseLimit,
+  PartLimitChange,
+  PartType,
+  Role,
+} from '@garmentpulse/shared';
 
 let expenses: Expense[] = FAKE_EXPENSES.map((expense) => ({ ...expense }));
 let limit: ExpenseLimit = { ...FAKE_EXPENSE_LIMIT };
+
+// Part types and their limit history, in memory (reset on reload, like the costs).
+let partTypes: PartType[] = FAKE_PART_TYPES.map((part) => ({ ...part }));
+let partHistory: Record<string, PartLimitChange[]> = {};
 
 /** A short wait, so buttons show "Saving..." like with a real backend. */
 const wait = () => new Promise((resolve) => setTimeout(resolve, 300));
@@ -94,4 +106,50 @@ export async function setFakeExpenseLimit(amount: number): Promise<ExpenseLimit>
   await wait();
   limit = { amount, updated_at: new Date().toISOString() };
   return { ...limit };
+}
+
+// ---- part types and their limits (added 2026-11-30) -------------------------
+
+const owner = (): PartLimitChange['set_by'] => {
+  const person = FAKE_PEOPLE.find((p) => p.role === 'owner');
+  if (!person) throw new ApiError('NOT_FOUND');
+  return { id: person.id, display_name: person.display_name };
+};
+
+export async function getFakePartTypes(): Promise<PartType[]> {
+  return partTypes.map((part) => ({ ...part }));
+}
+
+export async function addFakePartType(name: string): Promise<PartType> {
+  await wait();
+  const clean = name.trim();
+  if (clean.length < 1 || clean.length > 40) throw new ApiError('INVALID_INPUT');
+  if (partTypes.some((p) => p.name.toLowerCase() === clean.toLowerCase())) {
+    throw new ApiError('INVALID_INPUT');
+  }
+  const part: PartType = {
+    id: `pt-${partTypes.length + 1}-${Date.now()}`,
+    name: clean,
+    limit: null,
+  };
+  partTypes = [...partTypes, part];
+  return { ...part };
+}
+
+export async function setFakePartLimit(partId: string, amount: number): Promise<PartType> {
+  await wait();
+  if (!Number.isFinite(amount) || amount < 0 || amount > 10_000_000) {
+    throw new ApiError('INVALID_INPUT');
+  }
+  const part = partTypes.find((p) => p.id === partId);
+  if (!part) throw new ApiError('NOT_FOUND');
+  const change: PartLimitChange = { amount, set_at: new Date().toISOString(), set_by: owner() };
+  partHistory = { ...partHistory, [partId]: [change, ...(partHistory[partId] ?? [])] };
+  part.limit = change;
+  return { ...part };
+}
+
+export async function getFakePartHistory(partId: string): Promise<PartLimitChange[]> {
+  if (!partTypes.some((p) => p.id === partId)) throw new ApiError('NOT_FOUND');
+  return partHistory[partId] ?? [];
 }

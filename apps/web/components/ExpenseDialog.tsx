@@ -82,6 +82,12 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
       <p className="expense-amount">{formatTaka(expense.amount, language)}</p>
 
       <dl className="details">
+        {expense.part_type ? (
+          <>
+            <dt>{screenText('partPick', language)}</dt>
+            <dd>{expense.part_type.name}</dd>
+          </>
+        ) : null}
         <dt>{screenText('colReason', language)}</dt>
         <dd>{expense.reason}</dd>
         <dt>{screenText('expenseJob', language)}</dt>

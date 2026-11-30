@@ -25,6 +25,8 @@ import { PLATFORM_FOR_ROLE } from './types';
 import type {
   CodeCheck,
   Expense,
+  PartLimitChange,
+  PartType,
   ExpenseDecision,
   ExpenseLimit,
   ExpenseStatus,
@@ -65,6 +67,8 @@ export type JobStatusUpdate = Extract<ReportStatus, 'in_progress' | 'resolved'>;
 /** What a technician sends for one repair cost (contract section 4.8). */
 export type NewExpense = {
   reportId: string;
+  /** The part the cost is for (an id from `listPartTypes`). */
+  partTypeId: string;
   /** Taka: more than 0, at most 2 decimals. */
   amount: number;
   reason: string;
@@ -124,6 +128,7 @@ export function createApi(client: RpcClient) {
     submitExpense: (expense: NewExpense) =>
       call<Expense>('submit_expense', {
         report_id: expense.reportId,
+        part_type_id: expense.partTypeId,
         amount: expense.amount,
         reason: expense.reason,
       }),
@@ -145,8 +150,20 @@ export function createApi(client: RpcClient) {
       call<Expense>('record_expense', { expense_id: expenseId }),
     /** Owner. */
     getExpenseLimit: () => call<ExpenseLimit>('get_expense_limit'),
-    /** Owner. 0 means every cost waits for the owner. */
+    /** Owner. The single limit: no longer used for costs (kept so nothing breaks). */
     setExpenseLimit: (amount: number) => call<ExpenseLimit>('set_expense_limit', { amount }),
+
+    // 4.8 Part types and their limits (added 2026-11-30)
+    /** Technician, manager and owner: every part type with its current limit. */
+    listPartTypes: () => call<PartType[]>('list_part_types'),
+    /** Owner. A name can be added once (capitals and spaces at the ends do not count). */
+    addPartType: (name: string) => call<PartType>('add_part_type', { name }),
+    /** Owner. Can be called any number of times; every call is kept in the history. */
+    setPartLimit: (partTypeId: string, amount: number) =>
+      call<PartType>('set_part_limit', { part_type_id: partTypeId, amount }),
+    /** Owner. Every limit ever set on this part, newest first. */
+    getPartLimitHistory: (partTypeId: string) =>
+      call<PartLimitChange[]>('get_part_limit_history', { part_type_id: partTypeId }),
   };
 }
 

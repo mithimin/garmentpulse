@@ -51,6 +51,8 @@ $$;
 -- forget the owner's limit.
 delete from public.expenses;
 delete from public.expense_settings;
+-- Forget the limits set for each part. The five part types themselves stay.
+delete from public.part_limits;
 
 -- Delete every report. People, machines and logins stay.
 delete from public.reports;

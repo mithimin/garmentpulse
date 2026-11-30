@@ -2,129 +2,248 @@
 
 // apps/web/components/PartLimitsCard.tsx
 //
-// The owner's "Limit for each part" box, shown on the Repair costs page in FAKE
-// mode only. It is folded: open it, pick a part from the list, type one new limit
-// and press Save. A part up to its limit is approved by itself, a bigger one waits
-// for the owner, and a part with no limit waits too. The limits are kept in this
-// page's memory only (demo), because the server has one single limit so far. Sakib
-// must add per-part limits before this can be saved for real. Owned by Mithi.
+// The owner's "Limit for each part" box on the Repair costs page. The owner picks
+// a part, sees its limit, types a new one and presses Save. Every change is kept, so
+// the owner can change a limit as many times as needed, and can open the list of
+// all changes. The owner can also add a new part. A part up to its limit is
+// approved by itself, a bigger one (or a part with no limit) waits for the owner
+// (docs/api-contract.md section 4.8). Works with the real backend or the fake
+// data in fakeExpenseStore.ts. Owned by Mithi.
 
 import { useState } from 'react';
 import type { FormEvent } from 'react';
-import { englishDigits, formatTaka } from '../language/format';
+import { ApiError } from '@garmentpulse/shared';
+import type { PartLimitChange, PartType } from '@garmentpulse/shared';
+import { addPartType, partLimitHistory, setPartLimit, usePartTypes } from '../data/useExpenseData';
 import { useLanguage } from '../language/LanguageContext';
+import { errorSentence } from '../language/errorText';
+import { englishDigits, formatDateTime, formatTaka } from '../language/format';
 import { screenText } from '../language/screenText';
 import { Button } from './Button';
 import { Card } from './Card';
-import { Field, TextInput } from './Field';
-
-type PartKey = 'needles' | 'motorBelt' | 'heatingPlate' | 'heatingWire' | 'other';
-type PartLabel =
-  'partNeedles' | 'partMotorBelt' | 'partHeatingPlate' | 'partHeatingWire' | 'partOther';
-
-const PARTS: { key: PartKey; label: PartLabel; start: number }[] = [
-  { key: 'needles', label: 'partNeedles', start: 500 },
-  { key: 'motorBelt', label: 'partMotorBelt', start: 1500 },
-  { key: 'heatingPlate', label: 'partHeatingPlate', start: 3000 },
-  { key: 'heatingWire', label: 'partHeatingWire', start: 800 },
-  { key: 'other', label: 'partOther', start: 0 },
-];
+import { DataGate } from './DataGate';
+import { Field, SelectInput, TextInput } from './Field';
 
 /** The typed text as an amount, or null when it is not a valid limit. */
 function parseLimit(text: string): number | null {
   const plain = englishDigits(text).replace(/[,\s]/g, '');
   if (!/^\d+(\.\d{1,2})?$/.test(plain)) return null;
-  return Number(plain);
+  const value = Number(plain);
+  return value <= 10_000_000 ? value : null;
 }
 
 export function PartLimitsCard() {
   const { language } = useLanguage();
-  const [limits, setLimits] = useState<Record<PartKey, number>>(
-    () => Object.fromEntries(PARTS.map((p) => [p.key, p.start])) as Record<PartKey, number>,
-  );
-  const [chosen, setChosen] = useState<PartKey>('needles');
+  const parts = usePartTypes();
+  const [chosenId, setChosenId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
+  const [problem, setProblem] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
-
-  const current = limits[chosen];
-
-  function save(event: FormEvent) {
-    event.preventDefault();
-    const amount = parseLimit(text);
-    if (amount === null) {
-      setInvalid(true);
-      setSaved(false);
-      return;
-    }
-    setLimits((all) => ({ ...all, [chosen]: amount }));
-    setText('');
-    setInvalid(false);
-    setSaved(true);
-  }
+  const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<PartLimitChange[] | null>(null);
+  const [newName, setNewName] = useState('');
+  const [addedNote, setAddedNote] = useState(false);
+  const [nameRefused, setNameRefused] = useState(false);
 
   return (
-    <Card className="card-list limit-card part-limit-card">
-      <details className="part-limit-fold">
-        <summary>
-          <h2>{screenText('partLimitsTitle', language)}</h2>
-        </summary>
-        <p className="limit-help">{screenText('partLimitsHelp', language)}</p>
-        <p className="limit-help">{screenText('partLimitsDemo', language)}</p>
+    <Card className="card-list limit-card">
+      <h2>{screenText('partLimitsTitle', language)}</h2>
+      <p className="limit-help">{screenText('partLimitsHelpReal', language)}</p>
+      <DataGate state={parts}>
+        {(list) => {
+          const chosen: PartType | undefined = list.find((p) => p.id === chosenId) ?? list[0];
+          const current = chosen?.limit ?? null;
 
-        <form className="part-limit-form" onSubmit={save} noValidate>
-          <label className="field-label" htmlFor="part-limit-choice">
-            {screenText('partChoose', language)}
-          </label>
-          <select
-            id="part-limit-choice"
-            className="input"
-            value={chosen}
-            onChange={(event) => {
-              setChosen(event.target.value as PartKey);
-              setSaved(false);
-            }}
-          >
-            {PARTS.map((part) => (
-              <option key={part.key} value={part.key}>
-                {screenText(part.label, language)}
-              </option>
-            ))}
-          </select>
-          <p className="limit-help">
-            {current === 0
-              ? screenText('limitNone', language)
-              : screenText('limitNow', language).replace('{amount}', formatTaka(current, language))}
-          </p>
+          async function save(event: FormEvent) {
+            event.preventDefault();
+            if (!chosen) return;
+            setSaved(false);
+            setProblem(null);
+            const amount = parseLimit(text);
+            if (amount === null) {
+              setInvalid(true);
+              return;
+            }
+            setBusy(true);
+            try {
+              await setPartLimit(chosen.id, amount);
+              setText('');
+              setSaved(true);
+              parts.reload();
+              if (history !== null) setHistory(await partLimitHistory(chosen.id));
+            } catch (error) {
+              setProblem(error);
+            }
+            setBusy(false);
+          }
 
-          <Field
-            label={screenText('limitInputLabel', language)}
-            error={invalid ? screenText('limitInvalid', language) : undefined}
-          >
-            {(id) => (
-              <TextInput
-                id={id}
-                inputMode="decimal"
-                autoComplete="off"
-                value={text}
-                onChange={(event) => {
-                  setText(event.target.value);
-                  setInvalid(false);
-                  setSaved(false);
-                }}
-              />
-            )}
-          </Field>
-          <Button type="submit" kind="main" disabled={text.trim() === ''}>
-            {screenText('partLimitSave', language)}
-          </Button>
-          {saved ? (
-            <p className="limit-saved" role="status">
-              {screenText('limitSaved', language)}
-            </p>
-          ) : null}
-        </form>
-      </details>
+          async function toggleHistory() {
+            if (!chosen) return;
+            if (history !== null) {
+              setHistory(null);
+              return;
+            }
+            try {
+              setHistory(await partLimitHistory(chosen.id));
+            } catch (error) {
+              setProblem(error);
+            }
+          }
+
+          async function addPart(event: FormEvent) {
+            event.preventDefault();
+            setProblem(null);
+            setAddedNote(false);
+            setNameRefused(false);
+            setSaved(false);
+            setBusy(true);
+            try {
+              const added = await addPartType(newName);
+              setNewName('');
+              setAddedNote(true);
+              setChosenId(added.id);
+              // The list of changes on screen belonged to the part shown before.
+              setHistory(null);
+              parts.reload();
+            } catch (error) {
+              // INVALID_INPUT here means the name is already on the list (or too long).
+              if (error instanceof ApiError && error.code === 'INVALID_INPUT') {
+                setNameRefused(true);
+              } else {
+                setProblem(error);
+              }
+            }
+            setBusy(false);
+          }
+
+          return (
+            <div className="part-limits">
+              <Field label={screenText('partPick', language)}>
+                {(id) => (
+                  <SelectInput
+                    id={id}
+                    value={chosen?.id ?? ''}
+                    onChange={(event) => {
+                      setChosenId(event.target.value);
+                      setHistory(null);
+                      setSaved(false);
+                      setInvalid(false);
+                    }}
+                  >
+                    {list.map((part) => (
+                      <option key={part.id} value={part.id}>
+                        {part.name}
+                      </option>
+                    ))}
+                  </SelectInput>
+                )}
+              </Field>
+
+              <p className="limit-now">
+                {current === null
+                  ? screenText('partLimitNoneYet', language)
+                  : screenText('partLimitCurrent', language).replace(
+                      '{amount}',
+                      formatTaka(current.amount, language),
+                    )}
+              </p>
+
+              <form className="limit-form" onSubmit={(event) => void save(event)} noValidate>
+                <Field
+                  label={screenText('limitInputLabel', language)}
+                  error={invalid ? screenText('limitInvalid', language) : undefined}
+                >
+                  {(fieldId) => (
+                    <TextInput
+                      id={fieldId}
+                      inputMode="decimal"
+                      autoComplete="off"
+                      value={text}
+                      onChange={(event) => {
+                        setText(event.target.value);
+                        setInvalid(false);
+                        setSaved(false);
+                      }}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" kind="main" disabled={busy || !chosen || text.trim() === ''}>
+                  {screenText(busy ? 'saving' : 'limitSave', language)}
+                </Button>
+              </form>
+              {saved ? (
+                <p className="limit-saved" role="status">
+                  {screenText('limitSaved', language)}
+                </p>
+              ) : null}
+
+              <Button
+                type="button"
+                kind="second"
+                onClick={() => void toggleHistory()}
+                disabled={!chosen}
+              >
+                {screenText(
+                  history !== null ? 'partLimitHideHistory' : 'partLimitShowHistory',
+                  language,
+                )}
+              </Button>
+              {history !== null ? (
+                history.length === 0 ? (
+                  <p className="limit-help">{screenText('partLimitHistoryNone', language)}</p>
+                ) : (
+                  <ul className="limit-history">
+                    {history.map((row) => (
+                      <li key={row.set_at + row.amount}>
+                        {screenText('partLimitHistoryRow', language)
+                          .replace('{amount}', formatTaka(row.amount, language))
+                          .replace('{name}', row.set_by.display_name)
+                          .replace('{when}', formatDateTime(row.set_at, language))}
+                      </li>
+                    ))}
+                  </ul>
+                )
+              ) : null}
+
+              <form className="limit-form" onSubmit={(event) => void addPart(event)} noValidate>
+                <Field
+                  label={screenText('partAddLabel', language)}
+                  error={nameRefused ? screenText('partAddRefused', language) : undefined}
+                >
+                  {(fieldId) => (
+                    <TextInput
+                      id={fieldId}
+                      autoComplete="off"
+                      value={newName}
+                      maxLength={40}
+                      onChange={(event) => {
+                        setNewName(event.target.value);
+                        setAddedNote(false);
+                        setNameRefused(false);
+                      }}
+                    />
+                  )}
+                </Field>
+                <Button type="submit" kind="second" disabled={busy || newName.trim() === ''}>
+                  {screenText('partAddSave', language)}
+                </Button>
+              </form>
+              {addedNote ? (
+                <p className="limit-saved" role="status">
+                  {screenText('partAddSaved', language)}
+                </p>
+              ) : null}
+
+              {problem ? (
+                <p className="field-error" role="alert">
+                  {errorSentence(problem, language)}
+                </p>
+              ) : null}
+            </div>
+          );
+        }}
+      </DataGate>
     </Card>
   );
 }

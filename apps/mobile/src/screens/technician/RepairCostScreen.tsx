@@ -1,22 +1,22 @@
 // apps/mobile/src/screens/technician/RepairCostScreen.tsx
 //
 // The form where a technician sends the repair cost of ONE job (docs/api-contract.md 4.8).
-// The technician writes the amount and what the money was for. No photos are
-// needed any more. When the form is sent, the app calls submit_expense
-// (api.submitExpense). The backend decides if the cost is approved now or waits
-// for the owner. Nothing is checked twice here: the server has the final say, and
+// The technician picks the part, writes the amount and what the money was for. No
+// photos are needed any more. When the form is sent, the app calls submit_expense
+// (api.submitExpense). The backend decides if the cost is approved now (at or under
+// the part's limit) or waits for the owner. Nothing is checked twice here: the server has the final say, and
 // a refusal is shown as a friendly sentence.
 // Owned by Rubaiya.
 
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Send } from 'lucide-react-native';
 import {
   MAX_EXPENSE_AMOUNT,
   MAX_EXPENSE_REASON_LENGTH,
   getApiErrorCode,
 } from '@garmentpulse/shared';
-import type { Profile, Report } from '@garmentpulse/shared';
+import type { PartType, Profile, Report } from '@garmentpulse/shared';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { api } from '../../backend/supabase';
@@ -45,16 +45,30 @@ function parseAmount(text: string): number | null {
 
 export function RepairCostScreen({ job, onDone }: Props) {
   const { language } = useLanguage();
+  const [partTypes, setPartTypes] = useState<PartType[] | null>(null);
+  const [partId, setPartId] = useState<string | null>(null);
   const [amountText, setAmountText] = useState('');
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+
+  // The part list, loaded once. The technician must pick one of these.
+  useEffect(() => {
+    api
+      .listPartTypes()
+      .then(setPartTypes)
+      .catch(() => setPartTypes([]));
+  }, []);
 
   /** Checks the form, then sends the cost. */
   async function send() {
     if (saving) return;
     const amount = parseAmount(amountText);
     const cleanReason = reason.trim();
+    if (!partId) {
+      setMessage({ text: COST_TEXT.needPart[language], ok: false });
+      return;
+    }
     if (amount === null) {
       setMessage({ text: COST_TEXT.needAmount[language], ok: false });
       return;
@@ -69,6 +83,7 @@ export function RepairCostScreen({ job, onDone }: Props) {
     try {
       const expense = await api.submitExpense({
         reportId: job.id,
+        partTypeId: partId,
         amount,
         reason: cleanReason,
       });
@@ -114,6 +129,31 @@ export function RepairCostScreen({ job, onDone }: Props) {
         <Text style={styles.title}>{COST_TEXT.costTitle[language]}</Text>
         <Text style={styles.hint}>{COST_TEXT.costHint[language]}</Text>
 
+        <Text style={styles.label}>{COST_TEXT.partLabel[language]}</Text>
+        <View style={styles.partRow}>
+          {partTypes === null ? (
+            <Text style={styles.hint}>{COST_TEXT.partLoading[language]}</Text>
+          ) : (
+            partTypes.map((part) => {
+              const chosen = part.id === partId;
+              return (
+                <Pressable
+                  key={part.id}
+                  disabled={saving}
+                  onPress={() => setPartId(part.id)}
+                  style={[styles.partChip, chosen && styles.partChipChosen]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: chosen }}
+                >
+                  <Text style={[styles.partChipText, chosen && styles.partChipTextChosen]}>
+                    {part.name}
+                  </Text>
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+
         <Text style={styles.label}>{COST_TEXT.amountLabel[language]}</Text>
         <TextInput
           style={styles.input}
@@ -156,6 +196,19 @@ export function RepairCostScreen({ job, onDone }: Props) {
 }
 
 const styles = StyleSheet.create({
+  partRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
+  partChip: {
+    borderWidth: 1,
+    borderColor: S.inputBorder,
+    borderRadius: 20,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  partChipChosen: { backgroundColor: C.mainButton, borderColor: C.mainButton },
+  partChipText: { fontSize: 15, color: C.text },
+  partChipTextChosen: { color: C.mainButtonText, fontWeight: '600' },
   content: { padding: SIZES.screenPadding, gap: 18 },
   title: { color: C.text, fontSize: 20, fontWeight: '600' },
   machine: { color: C.text, fontSize: 18, fontWeight: '600', marginTop: 8 },
