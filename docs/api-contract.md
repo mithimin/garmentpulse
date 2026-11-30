@@ -334,6 +334,14 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 - **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only. A worker code gives the new worker that machine when they sign up (the machine is set at sign-up, nobody does it by hand). The machine must exist, and it must be free: no worker has it, and no unused, unexpired worker code is already waiting for it.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, a worker code with no machine, or a machine given for a non-worker code), `NOT_FOUND` (no machine with that code), `MACHINE_ALREADY_ASSIGNED` (the machine already belongs to a worker or has a waiting worker code)
 
+#### `list_free_worker_machines()` — Web (manager)
+
+Added 2026-12-03 with the worker code machine picker.
+
+- **Inputs:** none
+- **Returns:** `Machine[]` (sorted by name). Only the machines that may still get a **worker** code: no worker has the machine, and no unused, unexpired worker code is waiting for it. Machines with no machine code are left out.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (only a manager)
+
 #### `list_invite_codes()` — Web (owner, manager)
 
 - **Inputs:** none
@@ -470,6 +478,7 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `get_owner_summary` | no | no | no | yes |
 | `check_invite_code` | before login | before login | before login | no (owners never sign up) |
 | `create_invite_code` | no | no | yes (worker and technician codes) | yes (manager codes) |
+| `list_free_worker_machines` | no | no | yes | no |
 | `list_invite_codes` | no | no | yes (own codes) | yes (own codes) |
 | `submit_expense` | no | yes (own jobs) | no | no |
 | `list_my_expenses` | no | yes | no | no |

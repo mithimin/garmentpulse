@@ -90,6 +90,8 @@ export function createApi(client: RpcClient) {
 
     // 4.2 Machines
     listMachines: () => call<Machine[]>('list_machines'),
+    /** Manager: the machines that may still get a worker code (no worker has them, no unused code waits for them). */
+    listFreeWorkerMachines: () => call<Machine[]>('list_free_worker_machines'),
     listMachineStates: () => call<MachineStateRow[]>('list_machine_states'),
 
     // 4.3 Reports

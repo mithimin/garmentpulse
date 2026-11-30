@@ -235,3 +235,49 @@ begin
   return new;
 end;
 $$;
+
+
+-- 5. list_free_worker_machines(): the machines a manager may pick for a WORKER code.
+--    A machine is free when no worker has it AND no unused, unexpired worker code
+--    is waiting for it. The same two rules create_invite_code checks. Only the
+--    machine's details are sent (no names of people, no report text).
+create function public.list_free_worker_machines()
+returns jsonb
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+begin
+  perform public.require_role(array['manager']::public.user_role[]);
+
+  return (
+    select coalesce(
+      jsonb_agg(
+        jsonb_build_object(
+          'id', m.id,
+          'name', m.name,
+          'name_bn', m.name_bn,
+          'code', m.code,
+          'seat', m.seat,
+          'floor', m.floor
+        )
+        order by m.name
+      ),
+      '[]'::jsonb
+    )
+    from public.machines m
+    where m.code is not null
+      and not exists (select 1 from public.profiles p where p.machine_id = m.id)
+      and not exists (
+        select 1 from public.invite_codes c
+        where c.machine_id = m.id
+          and c.used_at is null
+          and c.expires_at > now()
+      )
+  );
+end;
+$$;
+
+revoke all on function public.list_free_worker_machines() from public, anon;
+grant execute on function public.list_free_worker_machines() to authenticated;

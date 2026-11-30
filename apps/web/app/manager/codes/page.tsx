@@ -43,10 +43,15 @@ export default function ManagerCodesPage() {
     myUnusedCodes()
       .then((list) => setCodes(onlyMine(list)))
       .catch((error) => setErrorText(errorSentence(error, language)));
+    loadFreeMachines();
+  }, [language]);
+
+  /** Reads the machines that are still free (a machine drops off after its code is made). */
+  function loadFreeMachines() {
     machinesForCodes()
       .then(setMachines)
       .catch((error) => setErrorText(errorSentence(error, language)));
-  }, [language]);
+  }
 
   async function handleCreate(role: InviteRole) {
     setBusy(true);
@@ -54,6 +59,10 @@ export default function ManagerCodesPage() {
     try {
       await makeCode(role, role === 'worker' ? machineCode : undefined);
       setCodes(onlyMine(await myUnusedCodes()));
+      if (role === 'worker') {
+        setMachineCode('');
+        loadFreeMachines();
+      }
     } catch (error) {
       setErrorText(errorSentence(error, language));
     }

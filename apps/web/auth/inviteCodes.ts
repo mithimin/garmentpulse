@@ -12,14 +12,26 @@ import { api } from '../lib/backend';
 import { FAKE_FLOOR_MACHINES } from '../data/fakeMachines';
 import { createInviteCode as fakeCreate, listInviteCodes as fakeList } from './fakeAccounts';
 
+/** Fake version: hide a machine that has a waiting worker code or that a fake worker already has. */
+function freeFakeMachines(): Machine[] {
+  const taken = new Set<string>([
+    ...fakeList()
+      .filter((c) => c.role === 'worker' && c.machine_code)
+      .map((c) => c.machine_code as string),
+    // Nila works at SM-14 in the fake data, so that machine is already taken.
+    'SM-14',
+  ]);
+  return FAKE_FLOOR_MACHINES.filter((m) => m.code && !taken.has(m.code));
+}
+
 /** Makes a new one-time code for the given role and returns it. A worker code needs the machine code (such as SM-01). */
 export async function makeCode(role: InviteRole, machineCode?: string): Promise<InviteCode> {
   return api ? api.createInviteCode(role, machineCode) : fakeCreate(role, machineCode);
 }
 
-/** The machines a manager can pick for a worker code. */
+/** The machines a manager can still pick for a worker code (taken machines are left out). */
 export async function machinesForCodes(): Promise<Machine[]> {
-  return api ? api.listMachines() : FAKE_FLOOR_MACHINES;
+  return api ? api.listFreeWorkerMachines() : freeFakeMachines();
 }
 
 /** The unused, not-yet-expired codes this person made (newest first). */
