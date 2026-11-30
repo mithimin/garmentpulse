@@ -142,7 +142,16 @@ export function ReportsProvider({ profile, children }: Props) {
   }, [profile.id, refresh]);
 
   const listMyReports = useCallback(
-    (me: Profile) => newestFirst(reports.filter((report) => report.reported_by.id === me.id)),
+    (me: Profile) =>
+      newestFirst(
+        reports.filter(
+          (report) =>
+            report.reported_by.id === me.id &&
+            // A worker sees only reports on her own machine (the manager gave it with her code).
+            me.machine != null &&
+            report.machine.id === me.machine.id,
+        ),
+      ),
     [reports],
   );
 
