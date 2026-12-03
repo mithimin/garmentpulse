@@ -172,6 +172,22 @@ type Expense = {
 };
 type ExpenseLimit = { amount: number | null; updated_at: string | null }; // null = the owner has not set one
 
+// Factory layout (section 4.9)
+type Floor = { number: number; name: string | null; machine_count: number };
+type MachineType = { id: string; name: string; name_bn: string | null; machine_count: number };
+type FactoryMachine = Machine & {
+  type: { id: string; name: string; name_bn: string | null } | null;
+  worker: Person | null; // who has this machine
+  code_waiting: boolean; // an unused worker code holds it
+};
+type FactoryWorker = {
+  id: string;
+  display_name: string;
+  display_name_bn?: string | null;
+  machine: Machine | null;
+};
+type RemovedMachine = FactoryMachine & { removed_at: string; has_history: boolean }; // floor and seat = the old place
+
 // Sign-up with invite codes (section 4.7)
 type InviteRole = 'worker' | 'technician' | 'manager'; // the owner is never created by sign-up
 type InviteCode = { code: string; role: InviteRole; created_at: string; expires_at: string };
@@ -209,7 +225,7 @@ Email and password. After login the app calls `get_my_profile()`. If the person'
 #### `list_machines()` — Mobile (worker), Web (manager)
 
 - **Inputs:** none
-- **Returns:** `Machine[]` (sorted by name). Feeds the worker's dropdown.
+- **Returns:** `Machine[]` (sorted by name). Feeds the worker's dropdown. Removed machines (section 4.9) are not in it, nor in `list_machine_states()` or `list_free_machines()`.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (technician and owner do not need it)
 
 #### `list_machine_states()` — Mobile, Web (every logged-in role)
@@ -240,6 +256,14 @@ Added on 2026-11-14 for the worker's machine map. A worker may not read other pe
 
 - **Inputs:** none
 - **Returns:** `Report[]` (only the worker's own reports **on her own machine**, added 2026-12-05; a worker with no machine gets an empty list)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `list_my_report_history()` — Mobile (worker)
+
+Added 2026-12-06. The worker's **report history**.
+
+- **Inputs:** none
+- **Returns:** `Report[]`: every report this worker ever made, on any machine, newest first.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
 
 #### `list_reports(status?)` — Web (manager, owner)
@@ -334,7 +358,7 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 - **Returns:** `InviteCode` (with `machine_id` set for a worker code, `null` otherwise)
 - **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only.
 - **Worker machine (added 2026-12-03):** a `worker` code must name a machine. The machine must be **free**: no worker has it, and no unused worker code that is still good (not expired) holds it. An expired code frees its machine. When the worker signs up with the code, that machine becomes their own machine. A `manager` or `technician` code takes no machine (giving one is `INVALID_INPUT`).
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, or no such machine), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, no such machine, or a removed one), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it)
 
 #### `list_free_machines()` — Web (manager)
 
@@ -461,6 +485,144 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 
 ---
 
+### 4.9 Factory layout, edited by hand (FR-08)
+
+Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner** may only read the lists. Workers and technicians use none of these. The AI agent that builds a layout by itself is **not** built yet.
+
+**Rules**
+
+- A floor is a number from 1 to 99 with an optional name (1 to 40 characters).
+- A machine type is a name (1 to 40 characters, unique ignoring capitals) with an optional Bangla name.
+- A machine needs a name (1 to 80, unique), a type and a floor. Its code, seat and Bangla name are optional. Codes and seats are saved in capitals. A code is unique; a seat is unique on its floor.
+- **Remove only hides.** Nothing is lost, and the manager can bring it back.
+- **Delete for ever** is a second step: it works only on something already removed (`NOT_REMOVED` otherwise).
+- A machine can be removed only when it has **no unfinished report**, **no worker** and **no unused worker code**. A removed machine leaves every list and the map and frees its seat, but old reports and repair costs still show it. Its name and code stay taken.
+- A brought-back machine returns to its old floor and seat. If another machine has that seat now, it returns with no seat. A removed floor or type that it needs comes back with it.
+- A machine that was **ever reported can never be deleted for ever**.
+- A floor or type can be removed when no shown machine uses it, and deleted for ever when no machine at all (shown or removed) belongs to it. A removed floor number or type name stays taken.
+- A machine belongs to at most one worker. Giving a machine that another worker has, or that an unused worker code holds, is refused. Free it first.
+- The manager and the owner can list both the shown and the removed things.
+
+#### `list_floors()` — Web (manager, owner)
+
+- **Returns:** `Floor[]`, lowest floor first
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `add_floor(floor_number, name?)` — Web (manager)
+
+- **Returns:** `Floor`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `NAME_TAKEN` (that floor number exists)
+
+#### `rename_floor(floor_number, name?)` — Web (manager)
+
+- **Inputs:** an empty `name` clears it
+- **Returns:** `Floor`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `INVALID_INPUT`
+
+#### `remove_floor(floor_number)` — Web (manager)
+
+- **Returns:** `{ number }` (the floor is hidden, not deleted)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `FLOOR_NOT_EMPTY`
+
+#### `list_removed_floors()` — Web (manager, owner)
+
+- **Returns:** `Floor[]` that were removed
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `restore_floor(floor_number)` — Web (manager)
+
+- **Returns:** `Floor`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND` (no removed floor with that number)
+
+#### `delete_floor(floor_number)` — Web (manager)
+
+- **Returns:** `{ number }`. For ever.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `NOT_REMOVED`, `FLOOR_NOT_EMPTY` (a removed machine belongs to it)
+
+#### `list_machine_types()` — Web (manager, owner)
+
+- **Returns:** `MachineType[]` sorted by name
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `add_machine_type(name, name_bn?)` — Web (manager)
+
+- **Returns:** `MachineType`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `NAME_TAKEN`
+
+#### `rename_machine_type(machine_type_id, name, name_bn?)` — Web (manager)
+
+- **Returns:** `MachineType`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `INVALID_INPUT`, `NAME_TAKEN`
+
+#### `remove_machine_type(machine_type_id)` — Web (manager)
+
+- **Returns:** `{ id }` (the type is hidden, not deleted)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `MACHINE_TYPE_IN_USE` (a shown machine has this type)
+
+#### `list_removed_machine_types()` — Web (manager, owner)
+
+- **Returns:** `MachineType[]` that were removed
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `restore_machine_type(machine_type_id)` — Web (manager)
+
+- **Returns:** `MachineType`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND` (no removed type with that id)
+
+#### `delete_machine_type(machine_type_id)` — Web (manager)
+
+- **Returns:** `{ id }`. For ever.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `NOT_REMOVED`, `MACHINE_TYPE_IN_USE` (a removed machine has this type)
+
+#### `list_factory_machines()` — Web (manager, owner)
+
+- **Returns:** `FactoryMachine[]` (not removed), sorted by name
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `add_machine(name, machine_type_id, floor_number, code?, seat?, name_bn?)` — Web (manager)
+
+- **Returns:** `FactoryMachine`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND` (no such type or floor), `INVALID_INPUT`, `NAME_TAKEN` (name or code), `SEAT_TAKEN`
+
+#### `update_machine(machine_id, name, machine_type_id, floor_number, code?, seat?, name_bn?)` — Web (manager)
+
+- **Rules:** every detail is replaced; an optional one left empty is cleared.
+- **Returns:** `FactoryMachine`
+- **Errors:** as `add_machine`; `NOT_FOUND` also for no such machine or a removed one
+
+#### `remove_machine(machine_id)` — Web (manager)
+
+- **Returns:** `{ id }` (the machine is hidden, never deleted by this)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `MACHINE_HAS_OPEN_REPORT`, `MACHINE_TAKEN` (it has a worker or an unused worker code)
+
+#### `list_removed_machines()` — Web (manager, owner)
+
+- **Returns:** `RemovedMachine[]` sorted by name
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `restore_machine(machine_id)` — Web (manager)
+
+- **Returns:** `FactoryMachine` (its `seat` is null when the old seat is taken now)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND` (no removed machine with that id)
+
+#### `delete_machine(machine_id)` — Web (manager)
+
+- **Returns:** `{ id }`. For ever.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `NOT_REMOVED`, `MACHINE_HAS_HISTORY`
+
+#### `list_workers()` — Web (manager, owner)
+
+- **Returns:** `FactoryWorker[]` sorted by name
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `set_worker_machine(worker_id, machine_id?)` — Web (manager)
+
+- **Inputs:** leave `machine_id` empty (null) to take the worker's machine away
+- **Returns:** `FactoryWorker`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND` (not a worker, no such machine, or a removed one), `MACHINE_TAKEN`
+
+---
+
 ## 5. Who Calls What
 
 | Function | Worker (Mobile) | Technician (Mobile) | Manager (Web) | Owner (Web) |
@@ -470,6 +632,7 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `list_machine_states` | yes | yes | yes | yes |
 | `create_report` | yes | no | no | no |
 | `list_my_reports` | yes | no | no | no |
+| `list_my_report_history` | yes | no | no | no |
 | `list_reports` | no | no | yes | yes (read-only) |
 | `get_report` | own | assigned | yes | yes |
 | `list_technicians` | no | no | yes | no |
@@ -494,6 +657,8 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `add_part_type` | no | no | no | yes |
 | `set_part_limit` | no | no | no | yes |
 | `get_part_limit_history` | no | no | no | yes |
+| `list_floors`, `list_machine_types`, `list_factory_machines`, `list_removed_floors`, `list_removed_machine_types`, `list_removed_machines`, `list_workers` | no | no | yes | yes |
+| `add_floor`, `rename_floor`, `remove_floor`, `add_machine_type`, `rename_machine_type`, `remove_machine_type`, `add_machine`, `update_machine`, `remove_machine`, `restore_floor`, `restore_machine_type`, `restore_machine`, `delete_floor`, `delete_machine_type`, `delete_machine`, `set_worker_machine` | no | no | yes | no |
 
 ---
 
@@ -513,6 +678,13 @@ Every limit the owner sets is kept as a new row. Old limits are never changed or
 | `INVALID_STATUS_CHANGE` | That status move is not allowed (backwards, or the report is already resolved). |
 | `MACHINE_TAKEN` | The machine already belongs to a worker, or an unused worker code holds it. (Section 4.7, added 2026-12-03) |
 | `INVALID_CODE` | The invite code is wrong, already used, or expired. |
+| `NAME_TAKEN` | That floor number, name or machine code is already used. (Section 4.9) |
+| `SEAT_TAKEN` | Another machine stands on that seat of that floor. (Section 4.9) |
+| `FLOOR_NOT_EMPTY` | The floor still has machines. (Section 4.9) |
+| `MACHINE_TYPE_IN_USE` | A machine still has that type. (Section 4.9) |
+| `MACHINE_HAS_OPEN_REPORT` | The machine has an unfinished report. (Section 4.9) |
+| `MACHINE_HAS_HISTORY` | The machine was reported before, so it can never be deleted for ever. (Section 4.9) |
+| `NOT_REMOVED` | Only something already removed can be deleted for ever. (Section 4.9) |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |

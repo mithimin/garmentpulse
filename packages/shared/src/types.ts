@@ -209,3 +209,42 @@ export type Expense = {
 
 /** The owner's limit. `amount: null` means the owner has not set one. */
 export type ExpenseLimit = { amount: number | null; updated_at: string | null };
+
+// -----------------------------------------------------------------------------
+// Factory layout, edited by the manager (docs/api-contract.md section 4.9)
+// -----------------------------------------------------------------------------
+
+export type Floor = {
+  /** 1 to 99. */
+  number: number;
+  name: string | null;
+  /** Machines on this floor now (retired ones do not count). */
+  machine_count: number;
+};
+
+export type MachineTypeRef = { id: string; name: string; name_bn: BanglaName };
+
+export type MachineType = MachineTypeRef & { machine_count: number };
+
+/** A machine as the manager and the owner see it on the layout screens. */
+export type FactoryMachine = Machine & {
+  type: MachineTypeRef | null;
+  /** The worker who has this machine, if any. */
+  worker: { id: string; display_name: string; display_name_bn?: BanglaName } | null;
+  /** True while an unused worker invite code holds the machine. */
+  code_waiting: boolean;
+};
+
+export type FactoryWorker = {
+  id: string;
+  display_name: string;
+  display_name_bn?: BanglaName;
+  machine: Machine | null;
+};
+
+/** A removed (hidden) machine. `floor` and `seat` are the place it had. */
+export type RemovedMachine = FactoryMachine & {
+  removed_at: string;
+  /** True when it was ever reported: then it can never be deleted for ever. */
+  has_history: boolean;
+};

@@ -145,6 +145,7 @@ export const WORKER_TEXT = {
 
   myReportsTitle: { en: 'My reports', bn: 'আমার রিপোর্ট' },
   myReportsEmpty: { en: 'You have no reports yet.', bn: 'আপনার এখনো কোনো রিপোর্ট নেই।' },
+  olderReportsTitle: { en: 'Report history', bn: 'আগের রিপোর্ট' },
   detailTitle: { en: 'Report details', bn: 'রিপোর্টের বিবরণ' },
   back: { en: 'Back', bn: 'ফিরে যান' },
   problemLabel: { en: 'Problem', bn: 'সমস্যা' },

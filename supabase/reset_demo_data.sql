@@ -63,6 +63,18 @@ delete from public.reports;
 -- their accounts; they only forget which code they used.)
 delete from public.invite_codes;
 
+-- Nobody keeps a machine (supabase/seed.sql gives Nila hers again).
+update public.profiles set machine_id = null where machine_id is not null;
+
+-- Take back layout changes made while testing: extra machines, types and floors
+-- go, so supabase/seed.sql can put the 45 machines back as they were.
+delete from public.machines
+where name !~ '^(Buttonhole machine 0[1-3]|Cutting machine 0[1-5]|Overlock machine 0[1-8]|Pressing machine 0[1-4]|Sewing machine (0[1-9]|1[0-9]|2[0-5]))$';
+update public.machines
+set seat = null, floor = null, type_id = null, retired_floor = null, retired_seat = null;
+delete from public.machine_types;
+delete from public.factory_floors;
+
 -- Empty the Bangla names again. The rules check expects them empty. After the
 -- checks, supabase/fill_bangla_test_names.sql writes them back for the demo.
 update public.profiles set display_name_bn = null where display_name_bn is not null;

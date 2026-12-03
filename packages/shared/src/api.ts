@@ -21,7 +21,14 @@
 // If a function in the contract changes, change it here too. Owned by Sakib.
 
 import { getApiErrorCode, UNKNOWN_ERROR, type ApiErrorCode } from './errors';
-import { PLATFORM_FOR_ROLE } from './types';
+import {
+  PLATFORM_FOR_ROLE,
+  FactoryMachine,
+  FactoryWorker,
+  Floor,
+  RemovedMachine,
+  MachineType,
+} from './types';
 import type {
   CodeCheck,
   Expense,
@@ -74,6 +81,26 @@ export type NewExpense = {
   reason: string;
 };
 
+/** What the manager sends to add or change a machine (contract section 4.9). */
+export type MachineInput = {
+  name: string;
+  machineTypeId: string;
+  floorNumber: number;
+  /** Left empty (null) means "no code" / "no seat" / "no Bangla name". */
+  code?: string | null;
+  seat?: string | null;
+  nameBn?: string | null;
+};
+
+const machineArgs = (m: MachineInput) => ({
+  name: m.name,
+  machine_type_id: m.machineTypeId,
+  floor_number: m.floorNumber,
+  code: m.code ?? null,
+  seat: m.seat ?? null,
+  name_bn: m.nameBn ?? null,
+});
+
 /** Builds the wrappers around a Supabase client (or anything with `rpc`). */
 export function createApi(client: RpcClient) {
   async function call<T>(name: string, args?: Record<string, unknown>): Promise<T> {
@@ -96,6 +123,8 @@ export function createApi(client: RpcClient) {
     createReport: (machineId: string, description: string) =>
       call<Report>('create_report', { machine_id: machineId, description }),
     listMyReports: () => call<Report[]>('list_my_reports'),
+    /** Worker: every report this person ever made, also on an earlier machine. */
+    listMyReportHistory: () => call<Report[]>('list_my_report_history'),
     listReports: (status?: ReportStatus) =>
       call<Report[]>('list_reports', { status: status ?? null }),
     getReport: (reportId: string) => call<Report>('get_report', { report_id: reportId }),
@@ -168,6 +197,56 @@ export function createApi(client: RpcClient) {
     /** Owner. Every limit ever set on this part, newest first. */
     getPartLimitHistory: (partTypeId: string) =>
       call<PartLimitChange[]>('get_part_limit_history', { part_type_id: partTypeId }),
+
+    // 4.9 Factory layout. The manager changes it; the owner may only read the lists.
+    listFloors: () => call<Floor[]>('list_floors'),
+    addFloor: (floorNumber: number, name?: string | null) =>
+      call<Floor>('add_floor', { floor_number: floorNumber, name: name ?? null }),
+    renameFloor: (floorNumber: number, name?: string | null) =>
+      call<Floor>('rename_floor', { floor_number: floorNumber, name: name ?? null }),
+    /** Remove = hide. It can be brought back; `deleteFloor` then deletes it for ever. */
+    removeFloor: (floorNumber: number) =>
+      call<{ number: number }>('remove_floor', { floor_number: floorNumber }),
+    listRemovedFloors: () => call<Floor[]>('list_removed_floors'),
+    restoreFloor: (floorNumber: number) =>
+      call<Floor>('restore_floor', { floor_number: floorNumber }),
+    deleteFloor: (floorNumber: number) =>
+      call<{ number: number }>('delete_floor', { floor_number: floorNumber }),
+    listMachineTypes: () => call<MachineType[]>('list_machine_types'),
+    addMachineType: (name: string, nameBn?: string | null) =>
+      call<MachineType>('add_machine_type', { name, name_bn: nameBn ?? null }),
+    renameMachineType: (machineTypeId: string, name: string, nameBn?: string | null) =>
+      call<MachineType>('rename_machine_type', {
+        machine_type_id: machineTypeId,
+        name,
+        name_bn: nameBn ?? null,
+      }),
+    removeMachineType: (machineTypeId: string) =>
+      call<{ id: string }>('remove_machine_type', { machine_type_id: machineTypeId }),
+    listRemovedMachineTypes: () => call<MachineType[]>('list_removed_machine_types'),
+    restoreMachineType: (machineTypeId: string) =>
+      call<MachineType>('restore_machine_type', { machine_type_id: machineTypeId }),
+    deleteMachineType: (machineTypeId: string) =>
+      call<{ id: string }>('delete_machine_type', { machine_type_id: machineTypeId }),
+    listFactoryMachines: () => call<FactoryMachine[]>('list_factory_machines'),
+    addMachine: (machine: MachineInput) =>
+      call<FactoryMachine>('add_machine', machineArgs(machine)),
+    /** Replaces every detail: anything left empty is cleared. */
+    updateMachine: (machineId: string, machine: MachineInput) =>
+      call<FactoryMachine>('update_machine', { machine_id: machineId, ...machineArgs(machine) }),
+    /** Remove = hide. Nothing is deleted; `restoreMachine` brings it back. */
+    removeMachine: (machineId: string) =>
+      call<{ id: string }>('remove_machine', { machine_id: machineId }),
+    listRemovedMachines: () => call<RemovedMachine[]>('list_removed_machines'),
+    restoreMachine: (machineId: string) =>
+      call<FactoryMachine>('restore_machine', { machine_id: machineId }),
+    /** For ever. Only a removed machine that was never reported. */
+    deleteMachine: (machineId: string) =>
+      call<{ id: string }>('delete_machine', { machine_id: machineId }),
+    listWorkers: () => call<FactoryWorker[]>('list_workers'),
+    /** `null` takes the worker's machine away. */
+    setWorkerMachine: (workerId: string, machineId: string | null) =>
+      call<FactoryWorker>('set_worker_machine', { worker_id: workerId, machine_id: machineId }),
   };
 }
 

@@ -83,8 +83,31 @@ export function isExpenseErrorCode(value: unknown): value is ExpenseErrorCode {
   return typeof value === 'string' && (EXPENSE_ERROR_CODES as readonly string[]).includes(value);
 }
 
+// -----------------------------------------------------------------------------
+// Factory layout error codes (docs/api-contract.md section 4.9)
+// -----------------------------------------------------------------------------
+// Kept in their OWN list until the website has its sentences for them.
+
+export const FACTORY_ERROR_CODES = [
+  'NAME_TAKEN',
+  'SEAT_TAKEN',
+  'FLOOR_NOT_EMPTY',
+  'MACHINE_TYPE_IN_USE',
+  'MACHINE_HAS_OPEN_REPORT',
+  'MACHINE_HAS_HISTORY',
+  'NOT_REMOVED',
+] as const;
+
+export type FactoryErrorCode = (typeof FACTORY_ERROR_CODES)[number];
+
+/** True when the text is one of the factory layout error codes. */
+export function isFactoryErrorCode(value: unknown): value is FactoryErrorCode {
+  return typeof value === 'string' && (FACTORY_ERROR_CODES as readonly string[]).includes(value);
+}
+
 /** Every code a backend call or a sign-up can fail with. */
-export type ApiErrorCode = ErrorCode | SignUpErrorCode | ExpenseErrorCode | typeof UNKNOWN_ERROR;
+export type ApiErrorCode =
+  ErrorCode | SignUpErrorCode | ExpenseErrorCode | FactoryErrorCode | typeof UNKNOWN_ERROR;
 
 /**
  * Like getErrorCode, but it also recognises the sign-up codes
@@ -96,7 +119,12 @@ export function getApiErrorCode(error: unknown): ApiErrorCode {
     typeof error === 'object' && error !== null && 'message' in error
       ? (error as { message: unknown }).message
       : undefined;
-  if (isErrorCode(message) || isSignUpErrorCode(message) || isExpenseErrorCode(message)) {
+  if (
+    isErrorCode(message) ||
+    isSignUpErrorCode(message) ||
+    isExpenseErrorCode(message) ||
+    isFactoryErrorCode(message)
+  ) {
     return message;
   }
   return UNKNOWN_ERROR;
