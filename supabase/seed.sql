@@ -86,6 +86,14 @@ on conflict (id) do nothing;
 -- being in one place for a moment.
 update public.machines set seat = null where seat is not null;
 
+-- The three floors and the five machine types (migration 20261206100000).
+insert into public.factory_floors (number) values (1), (2), (3)
+on conflict (number) do update set retired_at = null;
+
+insert into public.machine_types (name)
+values ('Buttonhole'), ('Cutting'), ('Overlock'), ('Pressing'), ('Sewing')
+on conflict (lower(btrim(name))) do update set retired_at = null;
+
 insert into public.machines (name, code, seat, floor) values
   ('Buttonhole machine 01', 'BH-01', 'A1', 1),
   ('Buttonhole machine 02', 'BH-02', 'A2', 1),
@@ -135,7 +143,18 @@ insert into public.machines (name, code, seat, floor) values
 on conflict (name) do update set
   code = excluded.code,
   seat = excluded.seat,
-  floor = excluded.floor;
+  floor = excluded.floor,
+  retired_at = null,
+  retired_floor = null,
+  retired_seat = null;
+
+-- Each machine gets its type from its name, and a place on the map.
+update public.machines m
+set type_id = t.id
+from public.machine_types t
+where lower(t.name) = lower(substring(m.name from '^(.*) machine [0-9]+$'));
+
+select public.refresh_machine_state(m.id) from public.machines m where m.retired_at is null;
 
 
 -- -----------------------------------------------------------------------------

@@ -43,6 +43,8 @@ type ReportsValue = {
   refresh: () => Promise<void>;
   /** Newest first, only the reports made by this person. */
   listMyReports: (profile: Profile) => Report[];
+  /** A worker's older reports: the ones on a machine she does not have now. */
+  listMyOlderReports: (profile: Profile) => Report[];
   createReport: (profile: Profile, machineId: string, description: string) => Promise<Report>;
   /** Jobs assigned to this technician, newest first. Resolved ones only when `includePast`. */
   listMyJobs: (profile: Profile, includePast: boolean) => Report[];
@@ -77,6 +79,7 @@ type Props = {
 export function ReportsProvider({ profile, children }: Props) {
   const [machines, setMachines] = useState<Machine[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
+  const [history, setHistory] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -87,6 +90,10 @@ export function ReportsProvider({ profile, children }: Props) {
         profile.role === 'technician' ? await api.listMyJobs(true) : await api.listMyReports();
       setReports(list);
       setLoadFailed(false);
+      if (profile.role === 'worker') {
+        // The history is extra: if it cannot be loaded, the rest still works.
+        setHistory(await api.listMyReportHistory().catch(() => []));
+      }
     } catch {
       setLoadFailed(true);
     } finally {
@@ -155,6 +162,16 @@ export function ReportsProvider({ profile, children }: Props) {
     [reports],
   );
 
+  const listMyOlderReports = useCallback(
+    (me: Profile) =>
+      newestFirst(
+        history.filter(
+          (report) => report.reported_by.id === me.id && report.machine.id !== me.machine?.id,
+        ),
+      ),
+    [history],
+  );
+
   const listMyJobs = useCallback(
     (me: Profile, includePast: boolean) =>
       newestFirst(
@@ -196,6 +213,7 @@ export function ReportsProvider({ profile, children }: Props) {
       loadFailed,
       refresh,
       listMyReports,
+      listMyOlderReports,
       createReport,
       listMyJobs,
       acceptJob,
@@ -207,6 +225,7 @@ export function ReportsProvider({ profile, children }: Props) {
       loadFailed,
       refresh,
       listMyReports,
+      listMyOlderReports,
       createReport,
       listMyJobs,
       acceptJob,

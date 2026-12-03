@@ -41,7 +41,7 @@ type Props = {
 
 export function WorkerApp({ profile, onLogout }: Props) {
   const { language } = useLanguage();
-  const { listMyReports } = useReports();
+  const { listMyReports, listMyOlderReports } = useReports();
   const { alert, dismiss } = useStatusAlerts(profile);
   const [tab, setTab] = useState<Tab>('home');
   const [openReportId, setOpenReportId] = useState<string | null>(null);
@@ -51,7 +51,9 @@ export function WorkerApp({ profile, onLogout }: Props) {
     { key: 'reports', label: WORKER_TEXT.tabMyReports[language], Icon: List },
   ];
 
-  const openReport = listMyReports(profile).find((report) => report.id === openReportId);
+  const openReport = [...listMyReports(profile), ...listMyOlderReports(profile)].find(
+    (report) => report.id === openReportId,
+  );
   const titles: Record<Tab, string> = {
     home: WORKER_TEXT.tabHome[language],
     reports: WORKER_TEXT.myReportsTitle[language],

@@ -93,18 +93,19 @@ These are in the full PRD but are **moved to later versions** to keep the first 
 | 12-month history limit and user limits | Section 6, NFR-04 | Not needed for the first test. |
 | Push notifications to phones | FR-05, FR-06 | Can start with in-app status updates only. |
 | Several factories in one system (an invite code would also decide the factory, and each factory would see only its own machines, reports and people) | Section 6 | The MVP proves the flow for **one** factory. Many factories would add a factory column to every table and rework every security rule and function. The invite code is the natural place to add it later, next to the role. |
-| AI factory layout (an AI agent designs each new factory's floors, rows, seats and machines, so the owner does not build them by hand) | FR-08 | Every factory has a different layout, so this only matters once several factories join. The MVP has one factory, whose layout the team types in as test data. |
+| AI factory layout (an AI agent designs each factory's floors, rows, seats and machines by itself, from information about that factory) | FR-08 | It needs an AI service, a secret key and probably money. Changing the layout **by hand** is being built first (section 3.1), and the AI agent will later use the same database. |
 
 ### 3.1 Second step: being built now (decided 2026-11-26)
 
-The MVP flow is built, so the team starts these two features. They are **not** part of the MVP checklist in section 5, and the MVP must keep working while they are added. Nothing else in the table above has started.
+The MVP flow is built, so the team starts these features. They are **not** part of the MVP checklist in section 5, and the MVP must keep working while they are added. Nothing else in the table above has started.
 
 | Feature | PRD reference | What it means |
 |---|---|---|
 | Repair cost receipt (was: invoice and receipt photos) | FR-04 | The technician sends a repair cost: the part, the amount and what it was for. The database saves the job's details with it. The manager records it. Photos are not needed (changed 2026-11-30). |
 | Owner approval for big costs | FR-05 | The owner sets a limit **for each part type** and may change it as often as needed (every change is kept). A cost over its part's limit waits until the owner approves or rejects it. |
+| Factory layout by hand (added 2026-12-03) | FR-08 (hand editing only) | The **manager** adds, changes and removes floors, machine types and machines, and gives or takes away a worker's machine. The **owner** can look but not change. "Remove" only **hides**, and the manager can bring it back. Deleting for ever is a second step; a machine with any report can never be deleted. The AI agent is **not** part of this. |
 
-**Order:** (1) the function names in [api-contract.md](api-contract.md) section 4.8, (2) the database and its checks, (3) the shared toolbox and fake data, (4) the phone and website screens. The apps wait for step 3 before building on fake data, and for the database before using real data.
+**Order for each feature:** (1) the function names in [api-contract.md](api-contract.md), (2) the database and its checks, (3) the shared toolbox and fake data, (4) the phone and website screens. The apps wait for step 3 before building on fake data, and for the database before using real data.
 
 **Out of scope everywhere (already in PRD section 7):** stock, production planning, payroll, face recognition.
 

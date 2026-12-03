@@ -593,6 +593,45 @@ describe.skipIf(missing.length > 0)('real client check', () => {
   // The database check uses pretend photo rows. This part uploads real files, so
   // it proves the size limit, the file types and who may open a photo. It uses
   // the shared toolbox (createApi), exactly like the apps.
+  describe('factory layout (changes nothing in the end)', () => {
+    it('the manager builds, removes, brings back and deletes a machine', async () => {
+      const stamp = Date.now().toString(36);
+      const used = [
+        ...(await apis.farhan.listFloors()),
+        ...(await apis.farhan.listRemovedFloors()),
+      ].map((f) => f.number);
+      const free = Array.from({ length: 99 }, (_, i) => 99 - i).find((n) => !used.includes(n))!;
+      await apis.farhan.addFloor(free, 'Real check floor');
+      const type = await apis.farhan.addMachineType(`Check ${stamp}`);
+      const machine = await apis.farhan.addMachine({
+        name: `Real check machine ${stamp}`,
+        machineTypeId: type.id,
+        floorNumber: free,
+        seat: 'A1',
+      });
+      expect((await apis.owner.listFactoryMachines()).map((m) => m.id)).toContain(machine.id);
+      expect(await codeOf(apis.owner.removeMachine(machine.id))).toBe('NOT_ALLOWED');
+      expect(await codeOf(apis.farhan.removeFloor(free))).toBe('FLOOR_NOT_EMPTY');
+      expect(await codeOf(apis.farhan.deleteMachine(machine.id))).toBe('NOT_REMOVED');
+      await apis.farhan.removeMachine(machine.id);
+      expect((await apis.owner.listRemovedMachines()).map((m) => m.id)).toContain(machine.id);
+      expect((await apis.farhan.restoreMachine(machine.id)).seat).toBe('A1');
+      await apis.farhan.removeMachine(machine.id);
+      await apis.farhan.deleteMachine(machine.id);
+      await apis.farhan.removeMachineType(type.id);
+      await apis.farhan.deleteMachineType(type.id);
+      await apis.farhan.removeFloor(free);
+      await apis.farhan.deleteFloor(free);
+    });
+
+    it('a worker gets her report history, and only a worker', async () => {
+      const current = await apis.nila.listMyReports();
+      const history = (await apis.nila.listMyReportHistory()).map((report) => report.id);
+      for (const report of current) expect(history).toContain(report.id);
+      expect(await codeOf(apis.farhan.listMyReportHistory())).toBe('NOT_ALLOWED');
+    });
+  });
+
   describe('expenses', () => {
     const BUCKET = 'expense-photos';
     // The smallest possible real PNG picture (one pixel).
