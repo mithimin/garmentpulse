@@ -9,19 +9,25 @@
 import { FAKE_MACHINES } from '@garmentpulse/shared';
 import type { InviteCode, InviteRole, Machine } from '@garmentpulse/shared';
 import { api } from '../lib/backend';
-import { createInviteCode as fakeCreate, listInviteCodes as fakeList } from './fakeAccounts';
+import {
+  createInviteCode as fakeCreate,
+  listInviteCodes as fakeList,
+  takenFakeMachineIds,
+} from './fakeAccounts';
 
 /**
  * Makes a new one-time code for the given role and returns it. A worker code
  * needs the machine the new worker will get.
  */
 export async function makeCode(role: InviteRole, machineId?: string): Promise<InviteCode> {
-  return api ? api.createInviteCode(role, machineId ?? null) : fakeCreate(role);
+  return api ? api.createInviteCode(role, machineId ?? null) : fakeCreate(role, machineId ?? null);
 }
 
-/** The machines a manager may give to a new worker. Fake mode: all of them. */
+/** The machines a manager may give to a new worker (fake mode hides machines already held). */
 export async function freeMachines(): Promise<Machine[]> {
-  return api ? api.listFreeMachines() : FAKE_MACHINES;
+  if (api) return api.listFreeMachines();
+  const taken = takenFakeMachineIds();
+  return FAKE_MACHINES.filter((m) => !taken.has(m.id));
 }
 
 /** The unused, not-yet-expired codes this person made (newest first). */
