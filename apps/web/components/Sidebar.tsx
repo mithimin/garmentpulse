@@ -39,7 +39,7 @@ export function Sidebar({ menu, onLogOut, onNavigate }: SidebarProps) {
   return (
     <aside className="sidebar" aria-label={screenText('menuName', language)}>
       <div className="sidebar-language">
-        <LanguageSwitch />
+        <LanguageSwitch variant="choice" />
       </div>
       <nav className="sidebar-menu">
         {menu.map((item) => (

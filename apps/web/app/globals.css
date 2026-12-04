@@ -1311,6 +1311,31 @@ html[lang='bn'] .filter-tab {
   display: flex;
   justify-content: center;
 }
+/* The sidebar's two-language choice: বাংলা and English side by side. */
+.lang-choice {
+  display: flex;
+  border: 1px solid #94a3b8;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.lang-choice button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-choice button + button {
+  border-left: 1px solid #94a3b8;
+}
+.lang-choice button[aria-pressed='true'] {
+  background: #3b2418;
+  color: #f3e8da;
+}
 /* The sidebar is light, so its switch uses dark text (the top bar one is light on brown). */
 .sidebar-language .lang-switch {
   min-width: 80px;
