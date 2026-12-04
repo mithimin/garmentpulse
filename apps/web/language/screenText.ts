@@ -328,6 +328,12 @@ export const SCREEN_TEXT = {
   },
   alertTitle: { en: 'Report updated', bn: 'রিপোর্ট আপডেট হয়েছে' },
   alertClose: { en: 'Close message', bn: 'বার্তাটি বন্ধ করুন' },
+  // Owner alert when a repair cost waits for approval (GP-62). The Bangla is a draft.
+  ownerAlertTitle: { en: 'Cost waiting for your approval', bn: 'খরচ আপনার অনুমোদনের অপেক্ষায়' },
+  ownerAlertEnable: {
+    en: 'Turn on browser alerts for costs',
+    bn: 'খরচের জন্য ব্রাউজার সতর্কতা চালু করুন',
+  },
 } as const satisfies Record<string, Record<Language, string>>;
 
 export type ScreenTextKey = keyof typeof SCREEN_TEXT;
