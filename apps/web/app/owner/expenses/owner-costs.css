@@ -147,13 +147,15 @@
   gap: 6px;
   min-width: 190px;
   padding: 10px;
-  background: #fbf4ea;
+  /* Slightly see-through, so the cards behind can still be seen. */
+  background: rgba(251, 244, 234, 0.8);
   border: 1px solid rgba(59, 36, 24, 0.14);
   border-radius: 18px;
   box-shadow: 0 6px 16px rgba(59, 36, 24, 0.08);
 }
 
 .owner-filters .owner-filter {
+  color: #1f110a;
   width: 100%;
   height: 40px;
   border: none;
