@@ -11,6 +11,7 @@
 // When the real backend is ready, this whole file is thrown away.
 // Owned by Mithi.
 
+import { ApiError } from '@garmentpulse/shared';
 import type { Profile } from '@garmentpulse/shared';
 
 const ACCOUNTS_KEY = 'garmentpulse-web-fake-accounts';
@@ -78,15 +79,37 @@ export function listInviteCodes(): InviteCode[] {
   return readList<InviteCode>(CODES_KEY).filter((c) => new Date(c.expires_at).getTime() > now);
 }
 
-/** Makes a new one-time invite code for the given role (valid for 7 days). */
-export function createInviteCode(role: InviteRole): InviteCode {
+/** The machine ids that an unused, not-expired worker code already holds. */
+export function takenFakeMachineIds(): Set<string> {
+  const taken = new Set<string>();
+  for (const c of readList<InviteCode & { machine_id?: string | null }>(CODES_KEY)) {
+    if (c.role === 'worker' && c.machine_id && new Date(c.expires_at).getTime() > Date.now()) {
+      taken.add(c.machine_id);
+    }
+  }
+  return taken;
+}
+
+/**
+ * Makes a new one-time invite code for the given role (valid for 7 days).
+ * The same rules as the real backend (docs/api-contract.md 4.7): a worker code
+ * needs a machine that no unused worker code holds; other codes take no machine.
+ */
+export function createInviteCode(role: InviteRole, machineId?: string | null): InviteCode {
+  if (role === 'worker') {
+    if (!machineId) throw new ApiError('NOT_FOUND');
+    if (takenFakeMachineIds().has(machineId)) throw new ApiError('MACHINE_TAKEN');
+  } else if (machineId) {
+    throw new ApiError('INVALID_INPUT');
+  }
   const now = new Date();
   const expires = new Date(now.getTime() + CODE_LIFETIME_DAYS * 24 * 60 * 60 * 1000);
-  const created: InviteCode = {
+  const created: InviteCode & { machine_id?: string | null } = {
     code: randomCodeText(),
     role,
     created_at: now.toISOString(),
     expires_at: expires.toISOString(),
+    machine_id: role === 'worker' ? machineId : null,
   };
   writeList(CODES_KEY, [created, ...listInviteCodes()]);
   return created;
