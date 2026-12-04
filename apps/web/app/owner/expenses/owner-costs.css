@@ -107,6 +107,7 @@
 /* The filter bar sits at the RIGHT edge, above the cost cards. The funnel button opens
    the filter choices under it. */
 .owner-filter-bar {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -133,7 +134,14 @@
 }
 
 /* All the filter choices sit INSIDE one card. Pressing a choice only changes its colour. */
+/* The filter choices float over the cost list (absolute), so opening them does not push
+   the list down. */
 .owner-filters {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  margin-top: 6px;
   display: flex;
   flex-direction: column;
   gap: 6px;
