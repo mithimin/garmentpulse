@@ -15,6 +15,16 @@
   border: 2px solid rgba(59, 36, 24, 0.35) !important;
 }
 
+/* Tighter spacing on the Repair costs page: the limit box, the filter button and the
+   first cost sit closer together (the page used to leave a large gap under the box). */
+.expense-page.owner-costs-page {
+  gap: 14px;
+}
+
+.owner-costs-page .owner-filter-bar {
+  margin-bottom: 0;
+}
+
 /* The "Limit for each part" box (PartLimitsCard.tsx) is a smaller, tidier box on this page. */
 .owner-costs-page .limit-card {
   width: min(100%, 560px);
