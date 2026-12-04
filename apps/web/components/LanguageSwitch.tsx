@@ -26,7 +26,7 @@ function LanguageChoice() {
       role="group"
       aria-label={screenText('languageSwitchName', language)}
     >
-      {(['bn', 'en'] as Language[]).map((code) => (
+      {(['en', 'bn'] as Language[]).map((code) => (
         <button
           key={code}
           type="button"
