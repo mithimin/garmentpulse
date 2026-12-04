@@ -4,7 +4,7 @@
 //
 // The owner's Dashboard page (docs/mvp.md 2.5). It is READ-ONLY and shows:
 //   - a greeting ("Have a good day, Mr. Rahman") with today's date and a short line,
-//   - a READ-ONLY badge and a month picker,
+//   - a month picker,
 //   - three count boxes: Waiting, In progress, Resolved,
 //   - a Total expense box for the chosen month (approved repair costs),
 //   - a "Materials and parts used" table of those approved costs,
@@ -33,7 +33,6 @@ import './owner-dashboard.css';
 // Words for this page only. They are in both languages, as the rules ask.
 const TEXT = {
   en: {
-    readOnly: 'Read-only',
     totalExpense: 'Total expense',
     purchases: (n: number, m: number) => `${n} purchases in ${m} machines`,
     noPurchases: 'No approved costs this month',
@@ -52,7 +51,6 @@ const TEXT = {
     unknownPart: 'Part not listed',
   },
   bn: {
-    readOnly: 'শুধু দেখার জন্য',
     totalExpense: 'মোট খরচ',
     purchases: (n: number, m: number) => `${n}টি কেনা, ${m}টি মেশিনে`,
     noPurchases: 'এই মাসে কোনো অনুমোদিত খরচ নেই',
@@ -158,7 +156,6 @@ export default function OwnerPage() {
       </div>
 
       <div className="owner-top-row">
-        <span className="owner-badge">{t.readOnly}</span>
         <div className="owner-month">
           <button
             type="button"

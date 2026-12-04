@@ -12,16 +12,6 @@
   margin: 0 0 12px;
 }
 
-.owner-badge {
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: #e9e1d6;
-  color: #5b4a3a;
-}
-
 .owner-month {
   display: flex;
   align-items: center;
