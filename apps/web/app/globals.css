@@ -1304,17 +1304,46 @@ html[lang='bn'] .filter-tab {
 .sidebar-logout:hover {
   background: #ffffff;
 }
-/* The EN / বাং switch sits in the sidebar, just above Log out. */
+/* The EN / বাং switch sits at the top of the sidebar, above the menu links. */
 .sidebar-language {
-  margin-top: auto;
-  padding: 8px 12px 0;
+  margin-top: 0;
+  padding: 8px 12px 4px;
   display: flex;
   justify-content: center;
 }
+/* The sidebar's two-language choice: বাংলা and English side by side. */
+.lang-choice {
+  display: flex;
+  border: 1px solid #94a3b8;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+.lang-choice button {
+  /* Both halves share the width equally. */
+  flex: 1 1 0;
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  background: transparent;
+  color: #1f2937;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.lang-choice button + button {
+  border-left: 1px solid #94a3b8;
+}
+.lang-choice button[aria-pressed='true'] {
+  background: #3b2418;
+  color: #f3e8da;
+}
 /* The sidebar is light, so its switch uses dark text (the top bar one is light on brown). */
 .sidebar-language .lang-switch {
-  min-width: 120px;
-  min-height: 44px;
+  min-width: 80px;
+  min-height: 32px;
+  padding: 0 10px;
+  font-size: 12px;
   color: #1f2937;
   border-color: #94a3b8;
   background: #ffffff;

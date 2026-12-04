@@ -15,6 +15,37 @@
   border: 2px solid rgba(59, 36, 24, 0.35) !important;
 }
 
+/* Tighter spacing on the Repair costs page: the limit box, the filter button and the
+   first cost sit closer together (the page used to leave a large gap under the box). */
+.expense-page.owner-costs-page {
+  gap: 14px;
+}
+
+.owner-costs-page .owner-filter-bar {
+  margin-bottom: 0;
+}
+
+/* The "Limit for each part" box (PartLimitsCard.tsx) is a smaller, tidier box on this page. */
+.owner-costs-page .limit-card {
+  width: min(100%, 560px);
+  padding: 16px 20px;
+  border: 2px solid rgba(59, 36, 24, 0.35) !important;
+}
+
+.owner-costs-page .limit-card h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.owner-costs-page .limit-card .limit-now {
+  font-size: 16px;
+}
+
+.owner-costs-page .limit-card .limit-help {
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+
 .part-limit-fold > summary h2 {
   font-size: 18px;
   margin: 0;
@@ -76,6 +107,7 @@
 /* The filter bar sits at the RIGHT edge, above the cost cards. The funnel button opens
    the filter choices under it. */
 .owner-filter-bar {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -102,19 +134,28 @@
 }
 
 /* All the filter choices sit INSIDE one card. Pressing a choice only changes its colour. */
+/* The filter choices float over the cost list (absolute), so opening them does not push
+   the list down. */
 .owner-filters {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  margin-top: 6px;
   display: flex;
   flex-direction: column;
   gap: 6px;
   min-width: 190px;
   padding: 10px;
-  background: #fbf4ea;
+  /* Slightly see-through, so the cards behind can still be seen. */
+  background: rgba(251, 244, 234, 0.8);
   border: 1px solid rgba(59, 36, 24, 0.14);
   border-radius: 18px;
   box-shadow: 0 6px 16px rgba(59, 36, 24, 0.08);
 }
 
 .owner-filters .owner-filter {
+  color: #1f110a;
   width: 100%;
   height: 40px;
   border: none;
