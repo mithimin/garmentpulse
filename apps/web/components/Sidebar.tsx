@@ -38,6 +38,9 @@ export function Sidebar({ menu, onLogOut, onNavigate }: SidebarProps) {
   const { language } = useLanguage();
   return (
     <aside className="sidebar" aria-label={screenText('menuName', language)}>
+      <div className="sidebar-language">
+        <LanguageSwitch />
+      </div>
       <nav className="sidebar-menu">
         {menu.map((item) => (
           <Link
@@ -55,9 +58,6 @@ export function Sidebar({ menu, onLogOut, onNavigate }: SidebarProps) {
           </Link>
         ))}
       </nav>
-      <div className="sidebar-language">
-        <LanguageSwitch />
-      </div>
       <button type="button" className="sidebar-logout" onClick={onLogOut}>
         <LogOut size={18} strokeWidth={1.8} aria-hidden="true" />
         {screenText('logOut', language)}
