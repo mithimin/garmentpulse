@@ -15,6 +15,26 @@
   border: 2px solid rgba(59, 36, 24, 0.35) !important;
 }
 
+/* The "Limit for each part" box (PartLimitsCard.tsx) is a smaller, tidier box on this page. */
+.owner-costs-page .limit-card {
+  width: min(100%, 560px);
+  padding: 16px 20px;
+}
+
+.owner-costs-page .limit-card h2 {
+  font-size: 20px;
+  margin: 0;
+}
+
+.owner-costs-page .limit-card .limit-now {
+  font-size: 16px;
+}
+
+.owner-costs-page .limit-card .limit-help {
+  margin: 10px 0 14px;
+  font-size: 14px;
+}
+
 .part-limit-fold > summary h2 {
   font-size: 18px;
   margin: 0;
