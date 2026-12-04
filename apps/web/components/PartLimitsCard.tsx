@@ -12,6 +12,7 @@
 
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { ApiError } from '@garmentpulse/shared';
 import type { PartLimitChange, PartType } from '@garmentpulse/shared';
 import { addPartType, partLimitHistory, setPartLimit, usePartTypes } from '../data/useExpenseData';
@@ -45,205 +46,243 @@ export function PartLimitsCard() {
   const [newName, setNewName] = useState('');
   const [addedNote, setAddedNote] = useState(false);
   const [nameRefused, setNameRefused] = useState(false);
+  // The box starts folded. Clicking the header opens or folds the whole box.
+  const [open, setOpen] = useState(false);
 
   return (
     <Card className="card-list limit-card">
-      <h2>{screenText('partLimitsTitle', language)}</h2>
-      <p className="limit-help">{screenText('partLimitsHelpReal', language)}</p>
-      <DataGate state={parts}>
-        {(list) => {
-          const chosen: PartType | undefined = list.find((p) => p.id === chosenId) ?? list[0];
-          const current = chosen?.limit ?? null;
+      <h2>
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={() => setOpen((value) => !value)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            width: '100%',
+            padding: 0,
+            border: 'none',
+            background: 'none',
+            color: 'inherit',
+            font: 'inherit',
+            textAlign: 'left',
+            cursor: 'pointer',
+          }}
+        >
+          {screenText('partLimitsTitle', language)}
+          <ChevronDown
+            size={20}
+            strokeWidth={1.8}
+            aria-hidden="true"
+            style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}
+          />
+        </button>
+      </h2>
+      {open ? (
+        <>
+          <p className="limit-help">{screenText('partLimitsHelpReal', language)}</p>
+          <DataGate state={parts}>
+            {(list) => {
+              const chosen: PartType | undefined = list.find((p) => p.id === chosenId) ?? list[0];
+              const current = chosen?.limit ?? null;
 
-          async function save(event: FormEvent) {
-            event.preventDefault();
-            if (!chosen) return;
-            setSaved(false);
-            setProblem(null);
-            const amount = parseLimit(text);
-            if (amount === null) {
-              setInvalid(true);
-              return;
-            }
-            setBusy(true);
-            try {
-              await setPartLimit(chosen.id, amount);
-              setText('');
-              setSaved(true);
-              parts.reload();
-              if (history !== null) setHistory(await partLimitHistory(chosen.id));
-            } catch (error) {
-              setProblem(error);
-            }
-            setBusy(false);
-          }
-
-          async function toggleHistory() {
-            if (!chosen) return;
-            if (history !== null) {
-              setHistory(null);
-              return;
-            }
-            try {
-              setHistory(await partLimitHistory(chosen.id));
-            } catch (error) {
-              setProblem(error);
-            }
-          }
-
-          async function addPart(event: FormEvent) {
-            event.preventDefault();
-            setProblem(null);
-            setAddedNote(false);
-            setNameRefused(false);
-            setSaved(false);
-            setBusy(true);
-            try {
-              const added = await addPartType(newName);
-              setNewName('');
-              setAddedNote(true);
-              setChosenId(added.id);
-              // The list of changes on screen belonged to the part shown before.
-              setHistory(null);
-              parts.reload();
-            } catch (error) {
-              // INVALID_INPUT here means the name is already on the list (or too long).
-              if (error instanceof ApiError && error.code === 'INVALID_INPUT') {
-                setNameRefused(true);
-              } else {
-                setProblem(error);
+              async function save(event: FormEvent) {
+                event.preventDefault();
+                if (!chosen) return;
+                setSaved(false);
+                setProblem(null);
+                const amount = parseLimit(text);
+                if (amount === null) {
+                  setInvalid(true);
+                  return;
+                }
+                setBusy(true);
+                try {
+                  await setPartLimit(chosen.id, amount);
+                  setText('');
+                  setSaved(true);
+                  parts.reload();
+                  if (history !== null) setHistory(await partLimitHistory(chosen.id));
+                } catch (error) {
+                  setProblem(error);
+                }
+                setBusy(false);
               }
-            }
-            setBusy(false);
-          }
 
-          return (
-            <div className="part-limits">
-              <Field label={screenText('partPick', language)}>
-                {(id) => (
-                  <SelectInput
-                    id={id}
-                    value={chosen?.id ?? ''}
-                    onChange={(event) => {
-                      setChosenId(event.target.value);
-                      setHistory(null);
-                      setSaved(false);
-                      setInvalid(false);
-                    }}
-                  >
-                    {list.map((part) => (
-                      <option key={part.id} value={part.id}>
-                        {part.name}
-                      </option>
-                    ))}
-                  </SelectInput>
-                )}
-              </Field>
+              async function toggleHistory() {
+                if (!chosen) return;
+                if (history !== null) {
+                  setHistory(null);
+                  return;
+                }
+                try {
+                  setHistory(await partLimitHistory(chosen.id));
+                } catch (error) {
+                  setProblem(error);
+                }
+              }
 
-              <p className="limit-now">
-                {current === null
-                  ? screenText('partLimitNoneYet', language)
-                  : screenText('partLimitCurrent', language).replace(
-                      '{amount}',
-                      formatTaka(current.amount, language),
+              async function addPart(event: FormEvent) {
+                event.preventDefault();
+                setProblem(null);
+                setAddedNote(false);
+                setNameRefused(false);
+                setSaved(false);
+                setBusy(true);
+                try {
+                  const added = await addPartType(newName);
+                  setNewName('');
+                  setAddedNote(true);
+                  setChosenId(added.id);
+                  // The list of changes on screen belonged to the part shown before.
+                  setHistory(null);
+                  parts.reload();
+                } catch (error) {
+                  // INVALID_INPUT here means the name is already on the list (or too long).
+                  if (error instanceof ApiError && error.code === 'INVALID_INPUT') {
+                    setNameRefused(true);
+                  } else {
+                    setProblem(error);
+                  }
+                }
+                setBusy(false);
+              }
+
+              return (
+                <div className="part-limits">
+                  <Field label={screenText('partPick', language)}>
+                    {(id) => (
+                      <SelectInput
+                        id={id}
+                        value={chosen?.id ?? ''}
+                        onChange={(event) => {
+                          setChosenId(event.target.value);
+                          setHistory(null);
+                          setSaved(false);
+                          setInvalid(false);
+                        }}
+                      >
+                        {list.map((part) => (
+                          <option key={part.id} value={part.id}>
+                            {part.name}
+                          </option>
+                        ))}
+                      </SelectInput>
                     )}
-              </p>
+                  </Field>
 
-              <form className="limit-form" onSubmit={(event) => void save(event)} noValidate>
-                <Field
-                  label={screenText('limitInputLabel', language)}
-                  error={invalid ? screenText('limitInvalid', language) : undefined}
-                >
-                  {(fieldId) => (
-                    <TextInput
-                      id={fieldId}
-                      inputMode="decimal"
-                      autoComplete="off"
-                      value={text}
-                      onChange={(event) => {
-                        setText(event.target.value);
-                        setInvalid(false);
-                        setSaved(false);
-                      }}
-                    />
-                  )}
-                </Field>
-                <Button type="submit" kind="main" disabled={busy || !chosen || text.trim() === ''}>
-                  {screenText(busy ? 'saving' : 'limitSave', language)}
-                </Button>
-              </form>
-              {saved ? (
-                <p className="limit-saved" role="status">
-                  {screenText('limitSaved', language)}
-                </p>
-              ) : null}
+                  <p className="limit-now">
+                    {current === null
+                      ? screenText('partLimitNoneYet', language)
+                      : screenText('partLimitCurrent', language).replace(
+                          '{amount}',
+                          formatTaka(current.amount, language),
+                        )}
+                  </p>
 
-              <Button
-                type="button"
-                kind="second"
-                onClick={() => void toggleHistory()}
-                disabled={!chosen}
-              >
-                {screenText(
-                  history !== null ? 'partLimitHideHistory' : 'partLimitShowHistory',
-                  language,
-                )}
-              </Button>
-              {history !== null ? (
-                history.length === 0 ? (
-                  <p className="limit-help">{screenText('partLimitHistoryNone', language)}</p>
-                ) : (
-                  <ul className="limit-history">
-                    {history.map((row) => (
-                      <li key={row.set_at + row.amount}>
-                        {screenText('partLimitHistoryRow', language)
-                          .replace('{amount}', formatTaka(row.amount, language))
-                          .replace('{name}', row.set_by.display_name)
-                          .replace('{when}', formatDateTime(row.set_at, language))}
-                      </li>
-                    ))}
-                  </ul>
-                )
-              ) : null}
+                  <form className="limit-form" onSubmit={(event) => void save(event)} noValidate>
+                    <Field
+                      label={screenText('limitInputLabel', language)}
+                      error={invalid ? screenText('limitInvalid', language) : undefined}
+                    >
+                      {(fieldId) => (
+                        <TextInput
+                          id={fieldId}
+                          inputMode="decimal"
+                          autoComplete="off"
+                          value={text}
+                          onChange={(event) => {
+                            setText(event.target.value);
+                            setInvalid(false);
+                            setSaved(false);
+                          }}
+                        />
+                      )}
+                    </Field>
+                    <Button
+                      type="submit"
+                      kind="main"
+                      disabled={busy || !chosen || text.trim() === ''}
+                    >
+                      {screenText(busy ? 'saving' : 'limitSave', language)}
+                    </Button>
+                  </form>
+                  {saved ? (
+                    <p className="limit-saved" role="status">
+                      {screenText('limitSaved', language)}
+                    </p>
+                  ) : null}
 
-              <form className="limit-form" onSubmit={(event) => void addPart(event)} noValidate>
-                <Field
-                  label={screenText('partAddLabel', language)}
-                  error={nameRefused ? screenText('partAddRefused', language) : undefined}
-                >
-                  {(fieldId) => (
-                    <TextInput
-                      id={fieldId}
-                      autoComplete="off"
-                      value={newName}
-                      maxLength={40}
-                      onChange={(event) => {
-                        setNewName(event.target.value);
-                        setAddedNote(false);
-                        setNameRefused(false);
-                      }}
-                    />
-                  )}
-                </Field>
-                <Button type="submit" kind="second" disabled={busy || newName.trim() === ''}>
-                  {screenText('partAddSave', language)}
-                </Button>
-              </form>
-              {addedNote ? (
-                <p className="limit-saved" role="status">
-                  {screenText('partAddSaved', language)}
-                </p>
-              ) : null}
+                  <Button
+                    type="button"
+                    kind="second"
+                    onClick={() => void toggleHistory()}
+                    disabled={!chosen}
+                  >
+                    {screenText(
+                      history !== null ? 'partLimitHideHistory' : 'partLimitShowHistory',
+                      language,
+                    )}
+                  </Button>
+                  {history !== null ? (
+                    history.length === 0 ? (
+                      <p className="limit-help">{screenText('partLimitHistoryNone', language)}</p>
+                    ) : (
+                      <ul className="limit-history">
+                        {history.map((row) => (
+                          <li key={row.set_at + row.amount}>
+                            {screenText('partLimitHistoryRow', language)
+                              .replace('{amount}', formatTaka(row.amount, language))
+                              .replace('{name}', row.set_by.display_name)
+                              .replace('{when}', formatDateTime(row.set_at, language))}
+                          </li>
+                        ))}
+                      </ul>
+                    )
+                  ) : null}
 
-              {problem ? (
-                <p className="field-error" role="alert">
-                  {errorSentence(problem, language)}
-                </p>
-              ) : null}
-            </div>
-          );
-        }}
-      </DataGate>
+                  <form className="limit-form" onSubmit={(event) => void addPart(event)} noValidate>
+                    <Field
+                      label={screenText('partAddLabel', language)}
+                      error={nameRefused ? screenText('partAddRefused', language) : undefined}
+                    >
+                      {(fieldId) => (
+                        <TextInput
+                          id={fieldId}
+                          autoComplete="off"
+                          value={newName}
+                          maxLength={40}
+                          onChange={(event) => {
+                            setNewName(event.target.value);
+                            setAddedNote(false);
+                            setNameRefused(false);
+                          }}
+                        />
+                      )}
+                    </Field>
+                    <Button type="submit" kind="second" disabled={busy || newName.trim() === ''}>
+                      {screenText('partAddSave', language)}
+                    </Button>
+                  </form>
+                  {addedNote ? (
+                    <p className="limit-saved" role="status">
+                      {screenText('partAddSaved', language)}
+                    </p>
+                  ) : null}
+
+                  {problem ? (
+                    <p className="field-error" role="alert">
+                      {errorSentence(problem, language)}
+                    </p>
+                  ) : null}
+                </div>
+              );
+            }}
+          </DataGate>
+        </>
+      ) : null}
     </Card>
   );
 }
