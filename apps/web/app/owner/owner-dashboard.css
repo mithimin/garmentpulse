@@ -177,9 +177,88 @@
   font-size: 14px;
 }
 
+.owner-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.owner-panel-head h2 {
+  margin: 0 0 12px;
+}
+
+.owner-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.owner-filter {
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d9ccb8;
+  background: #fffaf3;
+  color: #5b4a3a;
+  cursor: pointer;
+}
+
+.owner-filter-on {
+  background: #3b2a1f;
+  border-color: #3b2a1f;
+  color: #fffaf3;
+}
+
+.owner-source {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.owner-source-outside {
+  background: #bcd6f7;
+  color: #1d3d66;
+}
+
+.owner-source-stock {
+  background: #ebe4da;
+  color: #5b4a3a;
+}
+
+.owner-panel-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.owner-footnote {
+  font-size: 12px;
+  color: #6b5a4a;
+}
+
+.owner-download {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid #5b4a3a;
+  background: transparent;
+  color: #3b2a1f;
+  cursor: pointer;
+}
+
+.owner-download:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 @media (min-width: 900px) {
   .owner-cost-row {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(4, 1fr);
   }
 
   .owner-panels {

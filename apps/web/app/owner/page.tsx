@@ -2,16 +2,16 @@
 
 // apps/web/app/owner/page.tsx
 //
-// The owner's Dashboard page (docs/mvp.md 2.5). It is READ-ONLY and shows:
+// The owner's Dashboard page (docs/mvp.md 2.5). It is READ-ONLY and shows, like the design picture:
 //   - a greeting ("Have a good day, Mr. Rahman") with today's date and a short line,
 //   - a month picker,
 //   - three count boxes: Waiting, In progress, Resolved,
-//   - a Total expense box for the chosen month (approved repair costs),
-//   - a "Materials and parts used" table of those approved costs,
+//   - four cost boxes: Total expense, Bought from outside, From stock, Outside instruments,
+//   - a "Materials and parts used" table with All / Outside / In stock filters and a Download button,
 //   - a "Cost by machine" panel with a bar for each machine and the total.
 // The side menu comes from app/owner/layout.tsx. The list of reports is on
-// app/owner/reports/page.tsx. Data comes from the real backend when connected
-// (lib/backend.ts), otherwise from the fake data, and updates live.
+// app/owner/reports/page.tsx. With the real backend the costs come from it; with the
+// fake data the costs come from owner-dashboard-demo.ts (the picture's numbers).
 // Owned by Mithi.
 
 import { useState } from 'react';
@@ -23,11 +23,14 @@ import { DataGate } from '../../components/DataGate';
 import { averageFixMs, formatDuration, resolvedToday, startedInLastHour } from '../../data/stats';
 import { useExpenses } from '../../data/useExpenseData';
 import { useOwnerSummary, useReports } from '../../data/useDashboardData';
+import { api } from '../../lib/backend';
 import { formatToday } from '../../language/greeting';
 import { useLanguage } from '../../language/LanguageContext';
 import { localizeDigits } from '../../language/format';
 import { screenText } from '../../language/screenText';
 import { personName } from '../../language/localNames';
+import { DEMO_COSTS } from './owner-dashboard-demo';
+import type { CostKind, CostSource } from './owner-dashboard-demo';
 import './owner-dashboard.css';
 
 // Words for this page only. They are in both languages, as the rules ask.
@@ -36,12 +39,26 @@ const TEXT = {
     totalExpense: 'Total expense',
     purchases: (n: number, m: number) => `${n} purchases in ${m} machines`,
     noPurchases: 'No approved costs this month',
+    boughtOutside: 'Bought from outside',
+    fromStock: 'From stock',
+    outsideInstruments: 'Outside instruments',
+    sourceNotRecorded: 'Not recorded yet',
+    share: (p: number) => `${p}% of total`,
+    purchaseCount: (n: number) => (n === 1 ? '1 purchase' : `${n} purchases`),
+    hiredTool: (n: number) => (n === 1 ? '1 hired tool' : `${n} hired tools`),
     materials: 'Materials and parts used',
+    all: 'All',
+    outside: 'Outside',
+    inStock: 'In stock',
     date: 'Date',
     machine: 'Machine',
     part: 'Material / part',
+    source: 'Source',
+    receipt: 'Receipt',
     cost: 'Cost (BDT)',
     total: 'Total for the month',
+    download: 'Download',
+    footnote: 'Times in Bangladesh time (BST).',
     costByMachine: 'Cost by machine',
     fixes: (n: number) => (n === 1 ? '1 fix' : `${n} fixes`),
     machinesTotal: (amount: string, m: number) => `Total BDT ${amount} across ${m} machines`,
@@ -49,17 +66,33 @@ const TEXT = {
     next: 'Next month',
     none: 'No costs to show',
     unknownPart: 'Part not listed',
+    kind: { part: 'Part', material: 'Material', instrument: 'Instrument' },
+    sourceLabel: { outside: 'Outside', stock: 'In stock' },
   },
   bn: {
     totalExpense: 'মোট খরচ',
     purchases: (n: number, m: number) => `${n}টি কেনা, ${m}টি মেশিনে`,
     noPurchases: 'এই মাসে কোনো অনুমোদিত খরচ নেই',
+    boughtOutside: 'বাইরে থেকে কেনা',
+    fromStock: 'স্টক থেকে',
+    outsideInstruments: 'বাইরের যন্ত্রপাতি',
+    sourceNotRecorded: 'এখনো লেখা হয়নি',
+    share: (p: number) => `মোটের ${p}%`,
+    purchaseCount: (n: number) => `${n}টি কেনা`,
+    hiredTool: (n: number) => `${n}টি ভাড়ার যন্ত্র`,
     materials: 'ব্যবহৃত উপাদান ও যন্ত্রাংশ',
+    all: 'সব',
+    outside: 'বাইরে',
+    inStock: 'স্টকে',
     date: 'তারিখ',
     machine: 'মেশিন',
     part: 'উপাদান / যন্ত্রাংশ',
+    source: 'উৎস',
+    receipt: 'রসিদ',
     cost: 'খরচ (টাকা)',
     total: 'মাসের মোট',
+    download: 'ডাউনলোড',
+    footnote: 'সময় বাংলাদেশ সময় (BST)।',
     costByMachine: 'মেশিন অনুযায়ী খরচ',
     fixes: (n: number) => `${n}টি মেরামত`,
     machinesTotal: (amount: string, m: number) => `মোট ${amount} টাকা, ${m}টি মেশিনে`,
@@ -67,7 +100,24 @@ const TEXT = {
     next: 'পরের মাস',
     none: 'দেখানোর মতো খরচ নেই',
     unknownPart: 'যন্ত্রাংশের নাম নেই',
+    kind: { part: 'যন্ত্রাংশ', material: 'উপাদান', instrument: 'যন্ত্র' },
+    sourceLabel: { outside: 'বাইরে', stock: 'স্টকে' },
   },
+};
+
+type Filter = 'all' | 'outside' | 'stock';
+
+/** One row of the materials table, whether it came from the backend or the demo. */
+type Row = {
+  id: string;
+  date: Date;
+  machine: string;
+  part: string;
+  kind: CostKind | null; // null = not recorded (real backend)
+  source: CostSource | null; // null = not recorded (real backend)
+  receipt: string | null; // null = not recorded (real backend)
+  amount: number;
+  machineKey: string;
 };
 
 /** The money as a number with commas, in the right digits. */
@@ -75,10 +125,39 @@ function money(amount: number, language: Language): string {
   return localizeDigits(amount.toLocaleString('en-US', { maximumFractionDigits: 2 }), language);
 }
 
-/** Whether a cost was sent in the given month. */
-function inMonth(expense: Expense, month: Date): boolean {
-  const sent = new Date(expense.created_at);
-  return sent.getFullYear() === month.getFullYear() && sent.getMonth() === month.getMonth();
+/** Whether a row falls in the given month. */
+function inMonth(date: Date, month: Date): boolean {
+  return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
+}
+
+/** Turns a YYYY-MM-DD demo date into a Date at noon, so the day never shifts. */
+function demoDate(text: string): Date {
+  const [y, m, d] = text.split('-').map(Number);
+  return new Date(y, m - 1, d, 12, 0, 0);
+}
+
+/** Saves the visible rows as a CSV file the owner can open in a spreadsheet. */
+function downloadCsv(rows: Row[], filename: string) {
+  const header = ['Date', 'Machine', 'Material / part', 'Source', 'Receipt', 'Cost (BDT)'];
+  const lines = rows.map((r) =>
+    [
+      r.date.toISOString().slice(0, 10),
+      r.machine,
+      r.part,
+      r.source ?? '',
+      r.receipt ?? '',
+      String(r.amount),
+    ]
+      .map((cell) => `"${cell.replace(/"/g, '""')}"`)
+      .join(','),
+  );
+  const blob = new Blob([[header.join(','), ...lines].join('\n')], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function OwnerPage() {
@@ -89,8 +168,10 @@ export default function OwnerPage() {
   const expenses = useExpenses();
   const t = TEXT[language];
 
-  // The month shown in the picker. 0 = this month, -1 = last month, and so on.
-  const [monthOffset, setMonthOffset] = useState(0);
+  // The demo costs are for November 2026, so the picker starts there in fake mode.
+  // 0 = this month, -1 = last month, and so on.
+  const [monthOffset, setMonthOffset] = useState(api ? 0 : -1);
+  const [filter, setFilter] = useState<Filter>('all');
 
   const now = new Date();
   const list = reports.data ?? [];
@@ -104,28 +185,61 @@ export default function OwnerPage() {
     year: 'numeric',
   });
 
-  // Only approved costs count as money used. Waiting and rejected costs are left out.
-  const approved = (expenses.data ?? [])
-    .filter((e) => e.status === 'approved' && inMonth(e, shownMonth))
-    .sort((a, b) => b.created_at.localeCompare(a.created_at));
-  const totalExpense = approved.reduce((sum, e) => sum + e.amount, 0);
+  // Build one list of rows for the month. Only approved costs count as money used.
+  const monthRows: Row[] = api
+    ? (expenses.data ?? [])
+        .filter((e: Expense) => e.status === 'approved')
+        .map((e: Expense) => ({
+          id: e.id,
+          date: new Date(e.created_at),
+          machine: e.report.machine.name,
+          part: e.part_type ? e.part_type.name : '',
+          kind: 'part' as CostKind,
+          source: null,
+          receipt: null,
+          amount: e.amount,
+          machineKey: e.report.machine.id,
+        }))
+        .filter((r) => inMonth(r.date, shownMonth))
+    : DEMO_COSTS.map((d) => ({
+        id: d.id,
+        date: demoDate(d.date),
+        machine: d.machine,
+        part: d.part,
+        kind: d.kind,
+        source: d.source,
+        receipt: d.receipt,
+        amount: d.amount,
+        machineKey: d.machine,
+      })).filter((r) => inMonth(r.date, shownMonth));
+  monthRows.sort((a, b) => b.date.getTime() - a.date.getTime());
 
-  // Cost by machine: sum and count of costs for each machine, biggest first.
+  const total = monthRows.reduce((sum, r) => sum + r.amount, 0);
+  const outsideRows = monthRows.filter((r) => r.source === 'outside');
+  const stockRows = monthRows.filter((r) => r.source === 'stock');
+  const instrumentRows = monthRows.filter((r) => r.kind === 'instrument');
+  const outsideTotal = outsideRows.reduce((sum, r) => sum + r.amount, 0);
+  const stockTotal = stockRows.reduce((sum, r) => sum + r.amount, 0);
+  const instrumentTotal = instrumentRows.reduce((sum, r) => sum + r.amount, 0);
+  const outsidePercent = total > 0 ? Math.floor((outsideTotal / total) * 100) : 0;
+
+  // The table follows the filter pills.
+  const tableRows =
+    filter === 'all'
+      ? monthRows
+      : monthRows.filter((r) => r.source === (filter === 'outside' ? 'outside' : 'stock'));
+
+  // Cost by machine: sum and count for each machine, biggest first.
   const byMachine = new Map<string, { name: string; amount: number; fixes: number }>();
-  for (const e of approved) {
-    const entry = byMachine.get(e.report.machine.id) ?? {
-      name: e.report.machine.name,
-      amount: 0,
-      fixes: 0,
-    };
-    entry.amount += e.amount;
+  for (const r of monthRows) {
+    const entry = byMachine.get(r.machineKey) ?? { name: r.machine, amount: 0, fixes: 0 };
+    entry.amount += r.amount;
     entry.fixes += 1;
-    byMachine.set(e.report.machine.id, entry);
+    byMachine.set(r.machineKey, entry);
   }
   const machines = [...byMachine.values()].sort((a, b) => b.amount - a.amount);
   const biggest = machines.length > 0 ? machines[0].amount : 0;
   const machineCount = machines.length;
-  const purchaseCount = approved.length;
 
   /** Puts numbers into a sentence like "{n} waiting", in the right digits. */
   const fill = (text: string, values: Record<string, string | number>) =>
@@ -136,6 +250,9 @@ export default function OwnerPage() {
 
   // "Mr. Rahman" is a title and a name, so the owner is greeted by the full name.
   const name = profile ? personName(profile, language) : '';
+
+  // Dash for a value the real backend does not have yet.
+  const notRecorded = t.sourceNotRecorded;
 
   return (
     <>
@@ -219,19 +336,70 @@ export default function OwnerPage() {
       <div className="owner-cost-row">
         <div className="owner-cost-box">
           <div className="owner-cost-label">{t.totalExpense}</div>
-          <div className="owner-cost-number">BDT {money(totalExpense, language)}</div>
+          <div className="owner-cost-number">BDT {money(total, language)}</div>
           <div className="owner-cost-note">
-            {purchaseCount === 0
+            {monthRows.length === 0
               ? t.noPurchases
-              : localizeDigits(t.purchases(purchaseCount, machineCount), language)}
+              : localizeDigits(t.purchases(monthRows.length, machineCount), language)}
+          </div>
+        </div>
+        <div className="owner-cost-box">
+          <div className="owner-cost-label">{t.boughtOutside}</div>
+          <div className="owner-cost-number">
+            {api ? notRecorded : `BDT ${money(outsideTotal, language)}`}
+          </div>
+          <div className="owner-cost-note">
+            {api
+              ? ''
+              : `${localizeDigits(t.purchaseCount(outsideRows.length), language)} · ${localizeDigits(t.share(outsidePercent), language)}`}
+          </div>
+        </div>
+        <div className="owner-cost-box">
+          <div className="owner-cost-label">{t.fromStock}</div>
+          <div className="owner-cost-number">
+            {api ? notRecorded : `BDT ${money(stockTotal, language)}`}
+          </div>
+          <div className="owner-cost-note">
+            {api ? '' : localizeDigits(t.purchaseCount(stockRows.length), language)}
+          </div>
+        </div>
+        <div className="owner-cost-box">
+          <div className="owner-cost-label">{t.outsideInstruments}</div>
+          <div className="owner-cost-number">
+            {api ? notRecorded : `BDT ${money(instrumentTotal, language)}`}
+          </div>
+          <div className="owner-cost-note">
+            {api ? '' : localizeDigits(t.hiredTool(instrumentRows.length), language)}
           </div>
         </div>
       </div>
 
       <div className="owner-panels">
         <section className="owner-panel" aria-labelledby="owner-materials-title">
-          <h2 id="owner-materials-title">{t.materials}</h2>
-          {approved.length === 0 ? (
+          <div className="owner-panel-head">
+            <h2 id="owner-materials-title">{t.materials}</h2>
+            <div className="owner-filters" role="group" aria-label={t.materials}>
+              {(
+                [
+                  ['all', t.all, monthRows.length],
+                  ['outside', t.outside, outsideRows.length],
+                  ['stock', t.inStock, stockRows.length],
+                ] as const
+              ).map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`owner-filter${filter === key ? ' owner-filter-on' : ''}`}
+                  aria-pressed={filter === key}
+                  onClick={() => setFilter(key)}
+                >
+                  {label} {localizeDigits(String(count), language)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {monthRows.length === 0 ? (
             <p className="owner-empty">{t.none}</p>
           ) : (
             <table className="owner-table">
@@ -240,38 +408,66 @@ export default function OwnerPage() {
                   <th scope="col">{t.date}</th>
                   <th scope="col">{t.machine}</th>
                   <th scope="col">{t.part}</th>
+                  <th scope="col">{t.source}</th>
+                  <th scope="col">{t.receipt}</th>
                   <th scope="col" className="num">
                     {t.cost}
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {approved.map((e) => (
-                  <tr key={e.id}>
+                {tableRows.map((r) => (
+                  <tr key={r.id}>
                     <td>
                       {localizeDigits(
-                        new Date(e.created_at).toLocaleDateString(
-                          language === 'bn' ? 'bn-BD' : 'en-GB',
-                          { day: 'numeric', month: 'short' },
-                        ),
+                        r.date.toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-GB', {
+                          day: 'numeric',
+                          month: 'short',
+                        }),
                         language,
                       )}
                     </td>
-                    <td>{e.report.machine.name}</td>
+                    <td>{r.machine}</td>
                     <td>
-                      {e.part_type ? e.part_type.name : t.unknownPart}
-                      <span className="owner-part-kind">{e.reason}</span>
+                      {r.part || t.unknownPart}
+                      {r.kind ? <span className="owner-part-kind">{t.kind[r.kind]}</span> : null}
                     </td>
-                    <td className="num">{money(e.amount, language)}</td>
+                    <td>
+                      {r.source ? (
+                        <span className={`owner-source owner-source-${r.source}`}>
+                          {t.sourceLabel[r.source]}
+                        </span>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td>{r.receipt ?? '—'}</td>
+                    <td className="num">{money(r.amount, language)}</td>
                   </tr>
                 ))}
-                <tr className="owner-table-total">
-                  <td colSpan={3}>{t.total}</td>
-                  <td className="num">{money(totalExpense, language)}</td>
-                </tr>
+                {filter === 'all' ? (
+                  <tr className="owner-table-total">
+                    <td colSpan={5}>{t.total}</td>
+                    <td className="num">{money(total, language)}</td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           )}
+
+          <div className="owner-panel-foot">
+            <span className="owner-footnote">{t.footnote}</span>
+            <button
+              type="button"
+              className="owner-download"
+              disabled={tableRows.length === 0}
+              onClick={() =>
+                downloadCsv(tableRows, `materials-${monthLabel.replace(/\s+/g, '-')}.csv`)
+              }
+            >
+              {t.download}
+            </button>
+          </div>
         </section>
 
         <section className="owner-panel" aria-labelledby="owner-machines-title">
@@ -298,7 +494,7 @@ export default function OwnerPage() {
                 </div>
               ))}
               <div className="owner-machine-total">
-                {t.machinesTotal(money(totalExpense, language), machineCount)}
+                {t.machinesTotal(money(total, language), machineCount)}
               </div>
             </>
           )}
