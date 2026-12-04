@@ -19,6 +19,7 @@
 .owner-costs-page .limit-card {
   width: min(100%, 560px);
   padding: 16px 20px;
+  border: 2px solid rgba(59, 36, 24, 0.35) !important;
 }
 
 .owner-costs-page .limit-card h2 {
