@@ -1,0 +1,272 @@
+/* apps/web/app/owner/owner-dashboard.css
+ * Styles for the owner's Dashboard page (app/owner/page.tsx): the read-only badge,
+ * the month picker, the cost boxes, the materials table and the cost-by-machine panel.
+ * Owned by Mithi. */
+
+.owner-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+}
+
+.owner-month {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.owner-view {
+  display: flex;
+  gap: 6px;
+}
+
+.owner-month-label {
+  min-width: 170px;
+  text-align: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #fffaf3;
+  border: 1px solid #e2d6c6;
+  font-weight: 600;
+}
+
+.owner-month-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #e2d6c6;
+  background: #fffaf3;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.owner-month-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.owner-cost-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.owner-cost-box {
+  border-radius: 18px;
+  padding: 16px 18px;
+  background: #fffaf3;
+  border: 1px solid #e2d6c6;
+}
+
+.owner-cost-label {
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b5a4a;
+}
+
+.owner-cost-number {
+  font-size: 26px;
+  font-weight: 700;
+  margin-top: 4px;
+}
+
+.owner-cost-note {
+  font-size: 13px;
+  color: #6b5a4a;
+  margin-top: 2px;
+}
+
+.owner-panels {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.owner-panel {
+  border-radius: 18px;
+  padding: 18px;
+  background: #fffaf3;
+  border: 1px solid #e2d6c6;
+  overflow-x: auto;
+}
+
+.owner-panel h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.owner-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.owner-table th,
+.owner-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid #ece2d4;
+  text-align: left;
+  vertical-align: top;
+}
+
+.owner-table th {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #6b5a4a;
+}
+
+.owner-table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.owner-table-total td {
+  font-weight: 700;
+  border-top: 2px solid #5b4a3a;
+  border-bottom: none;
+}
+
+.owner-part-kind {
+  display: block;
+  font-size: 12px;
+  color: #6b5a4a;
+}
+
+.owner-machine-row {
+  margin-bottom: 14px;
+}
+
+.owner-machine-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.owner-machine-sub {
+  color: #6b5a4a;
+  font-size: 12px;
+}
+
+.owner-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: #ece2d4;
+  margin-top: 6px;
+  overflow: hidden;
+}
+
+.owner-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #7aa7e8;
+}
+
+.owner-machine-total {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #f1e8da;
+  font-size: 13px;
+}
+
+.owner-empty {
+  color: #6b5a4a;
+  font-size: 14px;
+}
+
+.owner-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.owner-panel-head h2 {
+  margin: 0 0 12px;
+}
+
+.owner-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.owner-filter {
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #d9ccb8;
+  background: #fffaf3;
+  color: #5b4a3a;
+  cursor: pointer;
+}
+
+.owner-filter-on {
+  background: #3b2a1f;
+  border-color: #3b2a1f;
+  color: #fffaf3;
+}
+
+.owner-source {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.owner-source-outside {
+  background: #bcd6f7;
+  color: #1d3d66;
+}
+
+.owner-source-stock {
+  background: #ebe4da;
+  color: #5b4a3a;
+}
+
+.owner-panel-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+.owner-footnote {
+  font-size: 12px;
+  color: #6b5a4a;
+}
+
+.owner-download {
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 1px solid #5b4a3a;
+  background: transparent;
+  color: #3b2a1f;
+  cursor: pointer;
+}
+
+.owner-download:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (min-width: 900px) {
+  .owner-cost-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .owner-panels {
+    grid-template-columns: 2fr 1fr;
+  }
+}
