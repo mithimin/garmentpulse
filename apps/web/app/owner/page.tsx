@@ -57,6 +57,9 @@ const TEXT = {
     receipt: 'Receipt',
     cost: 'Cost (BDT)',
     total: 'Total for the month',
+    totalYear: 'Total for the year',
+    monthView: 'Month',
+    yearView: 'Year',
     download: 'Download',
     footnote: 'Times in Bangladesh time (BST).',
     costByMachine: 'Cost by machine',
@@ -64,6 +67,8 @@ const TEXT = {
     machinesTotal: (amount: string, m: number) => `Total BDT ${amount} across ${m} machines`,
     prev: 'Previous month',
     next: 'Next month',
+    prevYear: 'Previous year',
+    nextYear: 'Next year',
     none: 'No costs to show',
     unknownPart: 'Part not listed',
     kind: { part: 'Part', material: 'Material', instrument: 'Instrument' },
@@ -91,6 +96,9 @@ const TEXT = {
     receipt: 'রসিদ',
     cost: 'খরচ (টাকা)',
     total: 'মাসের মোট',
+    totalYear: 'বছরের মোট',
+    monthView: 'মাস',
+    yearView: 'বছর',
     download: 'ডাউনলোড',
     footnote: 'সময় বাংলাদেশ সময় (BST)।',
     costByMachine: 'মেশিন অনুযায়ী খরচ',
@@ -98,6 +106,8 @@ const TEXT = {
     machinesTotal: (amount: string, m: number) => `মোট ${amount} টাকা, ${m}টি মেশিনে`,
     prev: 'আগের মাস',
     next: 'পরের মাস',
+    prevYear: 'আগের বছর',
+    nextYear: 'পরের বছর',
     none: 'দেখানোর মতো খরচ নেই',
     unknownPart: 'যন্ত্রাংশের নাম নেই',
     kind: { part: 'যন্ত্রাংশ', material: 'উপাদান', instrument: 'যন্ত্র' },
@@ -106,6 +116,7 @@ const TEXT = {
 };
 
 type Filter = 'all' | 'outside' | 'stock';
+type View = 'month' | 'year';
 
 /** One row of the materials table, whether it came from the backend or the demo. */
 type Row = {
@@ -125,9 +136,10 @@ function money(amount: number, language: Language): string {
   return localizeDigits(amount.toLocaleString('en-US', { maximumFractionDigits: 2 }), language);
 }
 
-/** Whether a row falls in the given month. */
-function inMonth(date: Date, month: Date): boolean {
-  return date.getFullYear() === month.getFullYear() && date.getMonth() === month.getMonth();
+/** Whether a row falls in the chosen period: one month, or the whole year. */
+function inPeriod(date: Date, period: Date, view: View): boolean {
+  if (view === 'year') return date.getFullYear() === period.getFullYear();
+  return date.getFullYear() === period.getFullYear() && date.getMonth() === period.getMonth();
 }
 
 /** Turns a YYYY-MM-DD demo date into a Date at noon, so the day never shifts. */
@@ -171,6 +183,9 @@ export default function OwnerPage() {
   // The demo costs are for November 2026, so the picker starts there in fake mode.
   // 0 = this month, -1 = last month, and so on.
   const [monthOffset, setMonthOffset] = useState(api ? 0 : -1);
+  // The year view: 0 = this year, -1 = last year, and so on.
+  const [yearOffset, setYearOffset] = useState(0);
+  const [view, setView] = useState<View>('month');
   const [filter, setFilter] = useState<Filter>('all');
 
   const now = new Date();
@@ -179,13 +194,20 @@ export default function OwnerPage() {
   const averageFix = averageFixMs(resolvedList);
   const queueCount = list.filter(isInQueue).length;
 
+  // The period the costs are shown for: one month, or one whole year.
   const shownMonth = new Date(now.getFullYear(), now.getMonth() + monthOffset, 1);
-  const monthLabel = shownMonth.toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-US', {
-    month: 'long',
-    year: 'numeric',
-  });
+  const shownYear = new Date(now.getFullYear() + yearOffset, 0, 1);
+  const period = view === 'year' ? shownYear : shownMonth;
+  const periodLabel =
+    view === 'year'
+      ? String(shownYear.getFullYear())
+      : shownMonth.toLocaleDateString(language === 'bn' ? 'bn-BD' : 'en-US', {
+          month: 'long',
+          year: 'numeric',
+        });
+  const atLatest = view === 'year' ? yearOffset >= 0 : monthOffset >= 0;
 
-  // Build one list of rows for the month. Only approved costs count as money used.
+  // Build one list of rows for the period. Only approved costs count as money used.
   const monthRows: Row[] = api
     ? (expenses.data ?? [])
         .filter((e: Expense) => e.status === 'approved')
@@ -200,7 +222,7 @@ export default function OwnerPage() {
           amount: e.amount,
           machineKey: e.report.machine.id,
         }))
-        .filter((r) => inMonth(r.date, shownMonth))
+        .filter((r) => inPeriod(r.date, period, view))
     : DEMO_COSTS.map((d) => ({
         id: d.id,
         date: demoDate(d.date),
@@ -211,7 +233,7 @@ export default function OwnerPage() {
         receipt: d.receipt,
         amount: d.amount,
         machineKey: d.machine,
-      })).filter((r) => inMonth(r.date, shownMonth));
+      })).filter((r) => inPeriod(r.date, period, view));
   monthRows.sort((a, b) => b.date.getTime() - a.date.getTime());
 
   const total = monthRows.reduce((sum, r) => sum + r.amount, 0);
@@ -273,22 +295,46 @@ export default function OwnerPage() {
       </div>
 
       <div className="owner-top-row">
+        <div className="owner-view" role="group" aria-label={t.monthView}>
+          {(
+            [
+              ['month', t.monthView],
+              ['year', t.yearView],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              className={`owner-filter${view === key ? ' owner-filter-on' : ''}`}
+              aria-pressed={view === key}
+              onClick={() => setView(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
         <div className="owner-month">
           <button
             type="button"
             className="owner-month-button"
-            aria-label={t.prev}
-            onClick={() => setMonthOffset((m) => m - 1)}
+            aria-label={view === 'year' ? t.prevYear : t.prev}
+            onClick={() =>
+              view === 'year' ? setYearOffset((y) => y - 1) : setMonthOffset((m) => m - 1)
+            }
           >
             ‹
           </button>
-          <span className="owner-month-label">{localizeDigits(monthLabel, language)}</span>
+          <span className="owner-month-label">{localizeDigits(periodLabel, language)}</span>
           <button
             type="button"
             className="owner-month-button"
-            aria-label={t.next}
-            disabled={monthOffset >= 0}
-            onClick={() => setMonthOffset((m) => Math.min(0, m + 1))}
+            aria-label={view === 'year' ? t.nextYear : t.next}
+            disabled={atLatest}
+            onClick={() =>
+              view === 'year'
+                ? setYearOffset((y) => Math.min(0, y + 1))
+                : setMonthOffset((m) => Math.min(0, m + 1))
+            }
           >
             ›
           </button>
@@ -447,7 +493,7 @@ export default function OwnerPage() {
                 ))}
                 {filter === 'all' ? (
                   <tr className="owner-table-total">
-                    <td colSpan={5}>{t.total}</td>
+                    <td colSpan={5}>{view === 'year' ? t.totalYear : t.total}</td>
                     <td className="num">{money(total, language)}</td>
                   </tr>
                 ) : null}
@@ -462,7 +508,7 @@ export default function OwnerPage() {
               className="owner-download"
               disabled={tableRows.length === 0}
               onClick={() =>
-                downloadCsv(tableRows, `materials-${monthLabel.replace(/\s+/g, '-')}.csv`)
+                downloadCsv(tableRows, `materials-${periodLabel.replace(/\s+/g, '-')}.csv`)
               }
             >
               {t.download}

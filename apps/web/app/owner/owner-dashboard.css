@@ -18,6 +18,11 @@
   gap: 8px;
 }
 
+.owner-view {
+  display: flex;
+  gap: 6px;
+}
+
 .owner-month-label {
   min-width: 170px;
   text-align: center;
