@@ -14,9 +14,10 @@
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { House, List } from 'lucide-react-native';
+import { House, List, MessageCircle } from 'lucide-react-native';
 import type { Profile } from '@garmentpulse/shared';
 import { BottomTabBar } from '../../components/BottomTabBar';
+import { ChatPanel } from '../../components/ChatPanel';
 import { FabricBackground } from '../../components/FabricBackground';
 import { FirstTimeGuide } from '../../components/FirstTimeGuide';
 import type { TabItem } from '../../components/BottomTabBar';
@@ -26,13 +27,15 @@ import { StatusAlertBanner } from '../../components/StatusAlertBanner';
 import { useReports } from '../../data/ReportsContext';
 import { useStatusAlerts } from '../../data/useStatusAlerts';
 import { useLanguage } from '../../language/LanguageContext';
+import { CHAT_TEXT } from '../../language/chatText';
 import { WORKER_TEXT } from '../../language/screenText';
 import { COLORS as C } from '../../theme';
 import { MyReportsScreen } from './MyReportsScreen';
 import { ReportDetailScreen } from './ReportDetailScreen';
 import { WorkerHomeScreen } from './WorkerHomeScreen';
 
-type Tab = 'home' | 'reports';
+// 'help' is the chat for workers (GP-54). It is a stand-in until the real chatbot exists.
+type Tab = 'home' | 'reports' | 'help';
 
 type Props = {
   profile: Profile;
@@ -49,6 +52,7 @@ export function WorkerApp({ profile, onLogout }: Props) {
   const tabs: readonly TabItem<Tab>[] = [
     { key: 'home', label: WORKER_TEXT.tabHome[language], Icon: House },
     { key: 'reports', label: WORKER_TEXT.tabMyReports[language], Icon: List },
+    { key: 'help', label: CHAT_TEXT.tabLabel[language], Icon: MessageCircle },
   ];
 
   const openReport = [...listMyReports(profile), ...listMyOlderReports(profile)].find(
@@ -57,6 +61,7 @@ export function WorkerApp({ profile, onLogout }: Props) {
   const titles: Record<Tab, string> = {
     home: WORKER_TEXT.tabHome[language],
     reports: WORKER_TEXT.myReportsTitle[language],
+    help: CHAT_TEXT.title[language],
   };
 
   function changeTab(next: Tab) {
@@ -98,8 +103,10 @@ export function WorkerApp({ profile, onLogout }: Props) {
           <ReportDetailScreen report={openReport} />
         ) : tab === 'home' ? (
           <WorkerHomeScreen profile={profile} onOpenReport={setOpenReportId} onLogout={onLogout} />
-        ) : (
+        ) : tab === 'reports' ? (
           <MyReportsScreen profile={profile} onOpenReport={setOpenReportId} />
+        ) : (
+          <ChatPanel role="worker" />
         )}
       </View>
 

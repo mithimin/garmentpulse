@@ -11,9 +11,10 @@
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { History, Wrench } from 'lucide-react-native';
+import { History, MessageCircle, Wrench } from 'lucide-react-native';
 import type { Profile } from '@garmentpulse/shared';
 import { BottomTabBar } from '../../components/BottomTabBar';
+import { ChatPanel } from '../../components/ChatPanel';
 import { FabricBackground } from '../../components/FabricBackground';
 import { FirstTimeGuide } from '../../components/FirstTimeGuide';
 import type { TabItem } from '../../components/BottomTabBar';
@@ -22,13 +23,15 @@ import { useBackAction } from '../../components/useBackAction';
 import { useReports } from '../../data/ReportsContext';
 import { useNewJobSound } from '../../data/useNewJobSound';
 import { useLanguage } from '../../language/LanguageContext';
+import { CHAT_TEXT } from '../../language/chatText';
 import { TECH_TEXT } from '../../language/screenText';
 import { COLORS as C } from '../../theme';
 import { HistoryScreen } from './HistoryScreen';
 import { JobDetailScreen } from './JobDetailScreen';
 import { JobsScreen } from './JobsScreen';
 
-type Tab = 'jobs' | 'history';
+// 'help' is the chat for technicians (GP-55). It is a stand-in until the real chatbot exists.
+type Tab = 'jobs' | 'history' | 'help';
 
 type Props = {
   profile: Profile;
@@ -45,12 +48,14 @@ export function TechnicianApp({ profile, onLogout }: Props) {
   const tabs: readonly TabItem<Tab>[] = [
     { key: 'jobs', label: TECH_TEXT.tabJobs[language], Icon: Wrench },
     { key: 'history', label: TECH_TEXT.tabHistory[language], Icon: History },
+    { key: 'help', label: CHAT_TEXT.tabLabel[language], Icon: MessageCircle },
   ];
 
   const openJob = listMyJobs(profile, true).find((job) => job.id === openJobId);
   const titles: Record<Tab, string> = {
     jobs: TECH_TEXT.jobsTitle[language],
     history: TECH_TEXT.historyTitle[language],
+    help: CHAT_TEXT.title[language],
   };
 
   function changeTab(next: Tab) {
@@ -78,8 +83,10 @@ export function TechnicianApp({ profile, onLogout }: Props) {
           <JobDetailScreen profile={profile} job={openJob} />
         ) : tab === 'jobs' ? (
           <JobsScreen profile={profile} onOpenJob={setOpenJobId} onLogout={onLogout} />
-        ) : (
+        ) : tab === 'history' ? (
           <HistoryScreen profile={profile} onOpenJob={setOpenJobId} />
+        ) : (
+          <ChatPanel role="technician" />
         )}
       </View>
 
