@@ -220,6 +220,15 @@ export const SCREEN_TEXT = {
   notificationsName: { en: 'Notifications', bn: 'বিজ্ঞপ্তি' },
   notificationsEmpty: { en: 'No notifications yet.', bn: 'এখনও কোনো বিজ্ঞপ্তি নেই।' },
   notificationsClear: { en: 'Clear all', bn: 'সব মুছুন' },
+  noticeNewReport: { en: 'New report', bn: 'নতুন রিপোর্ট' },
+  noticeCostWaitingOwner: {
+    en: 'Repair cost waiting for your approval',
+    bn: 'মেরামতের খরচ আপনার অনুমোদনের অপেক্ষায়',
+  },
+  noticeCostToRecord: {
+    en: 'Approved repair cost, please record it',
+    bn: 'অনুমোদিত মেরামতের খরচ, রেকর্ড করুন',
+  },
   demoProgress: {
     en: 'Demo: pretend a technician starts a job',
     bn: 'ডেমো: টেকনিশিয়ান কাজ শুরু করেছে ধরুন',

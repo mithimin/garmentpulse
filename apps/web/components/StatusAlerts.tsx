@@ -40,7 +40,12 @@ export function StatusAlerts({ reports }: { reports: Report[] | null }) {
     const fresh: Alert[] = [];
     for (const report of reports) {
       const before = previous.get(report.id);
-      if (before === undefined || before === report.status) continue;
+      if (before === undefined) {
+        // A brand-new report: it goes to the bell only, no pop-up.
+        addNotice(`${screenText('noticeNewReport', language)}: ${report.machine.name}`);
+        continue;
+      }
+      if (before === report.status) continue;
       nextIdRef.current += 1;
       const text = `${report.machine.name}: ${STATUS_LABELS[report.status][language]}`;
       fresh.push({ id: nextIdRef.current, text });

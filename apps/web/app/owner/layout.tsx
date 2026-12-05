@@ -18,7 +18,10 @@ import { KeyRound, LayoutDashboard, Receipt, Wrench } from 'lucide-react';
 import { canDecideExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
+import { ExpenseNotices } from '../../components/ExpenseNotices';
 import { OwnerCostAlerts } from '../../components/OwnerCostAlerts';
+import { StatusAlerts } from '../../components/StatusAlerts';
+import { useReports } from '../../data/useDashboardData';
 import { SidebarShell } from '../../components/SidebarShell';
 import { ExpensesProvider, useSharedExpenses } from '../../data/ExpensesData';
 import { useLanguage } from '../../language/LanguageContext';
@@ -38,6 +41,7 @@ function OwnerFrame({ children }: { children: ReactNode }) {
   const { language } = useLanguage();
   const pathname = usePathname();
   const expenses = useSharedExpenses();
+  const reports = useReports();
 
   const menu: MenuItem[] = [
     {
@@ -69,7 +73,9 @@ function OwnerFrame({ children }: { children: ReactNode }) {
 
   return (
     <SidebarShell role="owner" menu={menu}>
+      <StatusAlerts reports={reports.data} />
       <OwnerCostAlerts expenses={expenses.data} />
+      <ExpenseNotices role="owner" expenses={expenses.data} />
       {children}
     </SidebarShell>
   );

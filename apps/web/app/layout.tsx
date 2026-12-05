@@ -9,6 +9,7 @@
 import type { ReactNode } from 'react';
 import { Baloo_Da_2, IBM_Plex_Mono, Lato } from 'next/font/google';
 import { AuthProvider } from '../auth/AuthContext';
+import { NotificationsProvider } from '../data/NotificationsData';
 import { LanguageProvider } from '../language/LanguageContext';
 import './globals.css';
 // The factory look (brown, cream and baby blue) is written last, so it wins over globals.css.
@@ -52,7 +53,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     >
       <body>
         <LanguageProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <NotificationsProvider>{children}</NotificationsProvider>
+          </AuthProvider>
         </LanguageProvider>
       </body>
     </html>
