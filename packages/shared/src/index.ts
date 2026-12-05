@@ -5,6 +5,7 @@
 // Owned by Sakib.
 
 export * from './api';
+export * from './chatbot';
 export * from './errors';
 export * from './expenses';
 export * from './fixtures';
