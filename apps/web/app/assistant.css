@@ -196,12 +196,36 @@
   background: rgba(236, 228, 210, 0.7);
 }
 
-/* Dark text on the see-through panel, so every line is easy to read. */
+/* Dark, heavier text on the see-through panel, so every line is easy to read. */
+.assistant-panel-body {
+  font-weight: 500;
+}
+
+.assistant-panel-body .chat-name {
+  opacity: 1;
+  font-weight: 700;
+  color: #1a0f0a;
+}
+
+.assistant-panel-body .assistant-input {
+  color: #1a0f0a;
+  font-weight: 500;
+}
+
+.assistant-panel-body .assistant-example {
+  font-weight: 600;
+}
+
+.assistant-panel-body .chat-bubble p {
+  font-size: 15px;
+  color: #1a0f0a;
+}
+
 .assistant-panel-body,
 .assistant-panel-body .assistant-note,
 .assistant-panel-body .assistant-hello,
 .assistant-panel-body .assistant-examples h2 {
-  color: var(--text);
+  color: #1a0f0a;
 }
 
 .assistant-panel-body .assistant-example {
