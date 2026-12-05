@@ -105,6 +105,20 @@ export function isFactoryErrorCode(value: unknown): value is FactoryErrorCode {
   return typeof value === 'string' && (FACTORY_ERROR_CODES as readonly string[]).includes(value);
 }
 
+// -----------------------------------------------------------------------------
+// Voice error codes (docs/api-contract.md section 4.10)
+// -----------------------------------------------------------------------------
+// Kept in their OWN list until the worker app has its sentence for them.
+
+export const VOICE_ERROR_CODES = ['TRANSCRIPTION_FAILED'] as const;
+
+export type VoiceErrorCode = (typeof VOICE_ERROR_CODES)[number];
+
+/** True when the text is one of the voice error codes. */
+export function isVoiceErrorCode(value: unknown): value is VoiceErrorCode {
+  return typeof value === 'string' && (VOICE_ERROR_CODES as readonly string[]).includes(value);
+}
+
 /** Every code a backend call or a sign-up can fail with. */
 export type ApiErrorCode =
   ErrorCode | SignUpErrorCode | ExpenseErrorCode | FactoryErrorCode | typeof UNKNOWN_ERROR;

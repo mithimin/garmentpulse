@@ -623,6 +623,26 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 
 ---
 
+### 4.10 Voice input for reports (GP-59)
+
+**Status: approved by Sakib (2026-12-05).** Built as a server function in `supabase/functions/transcribe-voice/`. Speech code in the apps follows this section.
+
+#### `transcribe_voice(audio_base64, language)` — Mobile (worker)
+
+**Type: server function** — this is not a database function (`rpc`). The speech service needs a secret key, and that key must stay on the server, never in an app. So the app calls a server function named `transcribe_voice`. The server function checks the login and the role itself, before it calls the speech service (Google Cloud Speech-to-Text).
+
+- **Inputs:**
+  - `audio_base64` (text): the recording, encoded as text. 1 to 1,000,000 characters (about 700 KB of audio). Accepted formats: **WebM (Opus)** and **WAV (16-bit)** only. Other formats, such as `m4a`, are refused, because the speech service does not read them.
+  - `language` (text): `bn` (Bangla) or `en` (English). The app passes the language the worker chose on the screen.
+- **Returns:** `{ text: string, language: 'bn' | 'en' }`. `text` is the words the service heard. It is **only a suggestion**: the worker reads it and can change it before sending the report. The app must not send it on its own.
+- **Rules:**
+  - Only the worker may use it. Nothing is stored: the audio is not saved after the text comes back, and nothing is written to any table.
+  - Report text is never logged on the server.
+  - Limits of the speech service: about 1 minute of audio or 10 MB per request.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a worker), `INVALID_INPUT` (empty, too long, wrong format, or language not `bn` or `en`), `TRANSCRIPTION_FAILED` (the speech service failed or did not answer in time; the worker types the report instead)
+
+---
+
 ## 5. Who Calls What
 
 | Function | Worker (Mobile) | Technician (Mobile) | Manager (Web) | Owner (Web) |
@@ -657,6 +677,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 | `add_part_type` | no | no | no | yes |
 | `set_part_limit` | no | no | no | yes |
 | `get_part_limit_history` | no | no | no | yes |
+| `transcribe_voice` (server function, section 4.10) | yes | no | no | no |
 | `list_floors`, `list_machine_types`, `list_factory_machines`, `list_removed_floors`, `list_removed_machine_types`, `list_removed_machines`, `list_workers` | no | no | yes | yes |
 | `add_floor`, `rename_floor`, `remove_floor`, `add_machine_type`, `rename_machine_type`, `remove_machine_type`, `add_machine`, `update_machine`, `remove_machine`, `restore_floor`, `restore_machine_type`, `restore_machine`, `delete_floor`, `delete_machine_type`, `delete_machine`, `set_worker_machine` | no | no | yes | no |
 
@@ -689,6 +710,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |
+| `TRANSCRIPTION_FAILED` | The voice service failed or did not answer. The worker types the report instead. (Section 4.10) |
 
 The four expense codes live in their own list, `EXPENSE_ERROR_CODES` (read them with `getApiErrorCode`), until both apps have their sentences.
 
