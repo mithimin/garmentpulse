@@ -1595,6 +1595,27 @@ html[lang='bn'] .sidebar-logout {
 .code-card .code-list {
   width: 100%;
 }
+/* The machine picker on the worker-code card: a normal white dropdown with dark text, so every
+   machine name can be read and chosen (the card's own text is white, which hid the options). */
+.machine-pick {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  font-weight: 600;
+  color: #2d1a10;
+}
+.machine-pick select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border-radius: 12px;
+  border: 1px solid var(--input-border);
+  background: #fff;
+  color: #2d1a10;
+  font-family: var(--font-body);
+  font-size: 16px;
+}
 
 /* A stitch line just inside the edge of each code box (the white box that holds a code). */
 .code-list li {
