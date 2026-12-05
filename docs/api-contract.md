@@ -625,17 +625,22 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 
 ### 4.11 The chatbot (FR-07)
 
-Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. For now only **workers** and **technicians** may use it; manager and owner questions come next.
+Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
 
-#### Edge Function `assistant` — Mobile (worker, technician)
+#### Edge Function `assistant` — Mobile (worker, technician), Web (manager, owner)
 
 Apps use the ready-made call `askAssistant` in `packages/shared`.
 
 - **Inputs:** `message` (text, 1 to 500 characters after trimming); `language` (`en` or `bn`); `history` (optional: up to the last 6 turns, each `{ from: 'user' | 'assistant', text }`)
 - **Returns:** `{ reply: string }`. A suggestion from an AI: it may be wrong.
-- **What the AI sees:** only what the person may already read. A worker: their machine and their latest reports on it. A technician: their open job and earlier problems on that machine that they handled. **Names and email addresses are never sent**, and emails, long numbers and known names are removed from typed text. (Names the server does not know, typed into a message or report, cannot be recognised.)
+- **What the AI sees:** only what the person may already read.
+  - A worker: their machine and their latest reports on it.
+  - A technician: their open jobs, earlier problems on those machines that they handled, their own repair costs and the part limits.
+  - The manager: report counts, machines by floor and type, open and newest resolved reports, which technicians are free or busy, repair costs and part limits.
+  - The owner: the same, but without the free or busy list.
+- **Names:** email addresses and the names of workers, managers and owners are never sent. Technician names are swapped for codes (`TECH-1`) before sending and swapped back in the answer. Emails, long numbers and known names are removed from typed text. (Names the server does not know cannot be recognised.)
 - **Nothing is changed or saved:** the chatbot cannot create a report, change a job or send a cost, and chats are not stored.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (manager or owner, for now), `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)
 
 #### `use_assistant_quota()` — called by the chatbot server
 
@@ -654,7 +659,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `create_report` | yes | no | no | no |
 | `list_my_reports` | yes | no | no | no |
 | `list_my_report_history` | yes | no | no | no |
-| `assistant` (Edge Function) and `use_assistant_quota` | yes | yes | not yet | not yet |
+| `assistant` (Edge Function) and `use_assistant_quota` | yes | yes | yes | yes |
 | `list_reports` | no | no | yes | yes (read-only) |
 | `get_report` | own | assigned | yes | yes |
 | `list_technicians` | no | no | yes | no |

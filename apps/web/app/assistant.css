@@ -235,6 +235,12 @@
   color: #1a0f0a;
 }
 
+/* The person's own bubble is dark brown, so its words must be light. */
+.assistant-panel-body .chat-you p,
+.assistant-panel-body .chat-you .chat-name {
+  color: #fff;
+}
+
 .assistant-panel-body,
 .assistant-panel-body .assistant-note,
 .assistant-panel-body .assistant-hello,

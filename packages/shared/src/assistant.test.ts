@@ -37,6 +37,9 @@ function pretend(role: string, quota: 'ok' | 'full' = 'ok') {
     if (address.endsWith('/list_my_reports') || address.endsWith('/list_my_jobs')) {
       return json([report]);
     }
+    if (address.endsWith('/list_my_expenses') || address.endsWith('/list_part_types')) {
+      return json([]);
+    }
     if (address.endsWith('/use_assistant_quota')) {
       return quota === 'ok'
         ? json({ left_this_hour: 19 })
@@ -72,10 +75,41 @@ describe('chatbot server', () => {
     expect((await handle(ask(question), settings, fetcher)).status).toBe(200);
   });
 
-  it.each(['manager', 'owner'])('refuses the %s for now, without calling the AI', async (role) => {
-    const { fetcher, sentToAi } = pretend(role);
-    const response = await handle(ask(question), settings, fetcher);
-    expect(await response.json()).toEqual({ error: 'NOT_ALLOWED' });
+  it.each(['manager', 'owner'])(
+    'answers the %s with technician codes, and shows the names again',
+    async (role) => {
+      const sent: string[] = [];
+      const calls: string[] = [];
+      const tech = { id: 't1', display_name: 'Tariq Hasan' };
+      const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
+        const name = String(url).split('/').pop()!;
+        const json = (body: unknown) => new Response(JSON.stringify(body));
+        calls.push(name);
+        if (name === 'get_my_profile') return json({ role, display_name: 'Farhan Ali' });
+        if (name === 'list_reports') return json([{ ...report, technician: tech }]);
+        if (name === 'list_technicians') return json([{ ...tech, availability: 'busy' }]);
+        if (name === 'list_factory_machines') return json([{ ...report.machine, worker: null }]);
+        if (name.startsWith('list_')) return json([]);
+        if (name === 'use_assistant_quota') return json({ left_this_hour: 19 });
+        sent.push(String(init?.body));
+        return json({ candidates: [{ content: { parts: [{ text: 'TECH-1 is busy.' }] } }] });
+      }) as typeof fetch;
+      const response = await handle(
+        ask({ message: 'Is Tariq free? Farhan asks.', language: 'en' }),
+        settings,
+        fetcher,
+      );
+      expect(await response.json()).toEqual({ reply: 'Tariq Hasan is busy.' });
+      expect(sent[0]).toContain('Is TECH-1 free?');
+      expect(sent[0]).toContain('2026-12-05');
+      expect(sent[0]).not.toMatch(/Tariq|Hasan|Farhan|Nila|example\.com|01712345678/);
+      expect(calls.includes('list_technicians')).toBe(role === 'manager');
+    },
+  );
+
+  it('refuses a role it does not know', async () => {
+    const { fetcher, sentToAi } = pretend('visitor');
+    expect((await handle(ask(question), settings, fetcher)).status).toBe(403);
     expect(sentToAi).toHaveLength(0);
   });
 

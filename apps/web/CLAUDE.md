@@ -12,7 +12,8 @@ This file is read when a session works inside `apps/web/`. It adds to the root [
 - A worker must not be able to open manager or owner pages, **even by typing the address**. The backend enforces this, and the pages must also redirect or refuse.
 - **Both languages (Bangla and English)** are needed on the main pages. The language switch is a small pill button in the **top-right corner of every page**.
 - Follow [`docs/design-system.md`](../../docs/design-system.md) for colours (manager and owner use the same blue), fonts and status labels.
-- Not built yet: the AI chatbot, voice input, camera alerts, free/paid plans, push notifications, dark mode.
+- The round chat button asks the real chatbot (contract section 4.11).
+- Not built yet: voice input, camera alerts, free/paid plans, push notifications, dark mode.
 
 ## Read before you build
 
