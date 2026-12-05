@@ -12,6 +12,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Send } from 'lucide-react-native';
 import {
+  EXPENSE_WAITING_ON_OWNER_LABEL,
   MAX_EXPENSE_AMOUNT,
   MAX_EXPENSE_REASON_LENGTH,
   getApiErrorCode,
@@ -51,6 +52,8 @@ export function RepairCostScreen({ job, onDone }: Props) {
   const [reason, setReason] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
+  // True after a cost was sent and is still waiting for the owner (GP-53).
+  const [waitingOnOwner, setWaitingOnOwner] = useState(false);
 
   // The part list, loaded once. The technician must pick one of these.
   useEffect(() => {
@@ -80,6 +83,7 @@ export function RepairCostScreen({ job, onDone }: Props) {
 
     setSaving(true);
     setMessage(null);
+    setWaitingOnOwner(false);
     try {
       const expense = await api.submitExpense({
         reportId: job.id,
@@ -87,6 +91,7 @@ export function RepairCostScreen({ job, onDone }: Props) {
         amount,
         reason: cleanReason,
       });
+      setWaitingOnOwner(expense.status === 'waiting');
       setMessage({
         text:
           expense.status === 'approved'
@@ -181,6 +186,9 @@ export function RepairCostScreen({ job, onDone }: Props) {
           accessibilityRole={message.ok ? 'text' : 'alert'}
         >
           <Text style={message.ok ? styles.okText : styles.errorText}>{message.text}</Text>
+          {message.ok && waitingOnOwner ? (
+            <Text style={styles.waitingLabel}>{EXPENSE_WAITING_ON_OWNER_LABEL[language]}</Text>
+          ) : null}
         </View>
       )}
 
@@ -231,6 +239,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   okText: { color: STATUS_COLORS.resolved.text, fontSize: 15, lineHeight: 24 },
+  waitingLabel: { color: C.text, fontSize: 15, fontWeight: '600', marginTop: 6 },
   errorBox: {
     backgroundColor: S.errorBackground,
     borderColor: S.errorBorder,
