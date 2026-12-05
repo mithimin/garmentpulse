@@ -1,0 +1,253 @@
+/* apps/web/app/assistant.css
+ *
+ * Styles for the "Ask a question" chat screen (components/AssistantChat.tsx).
+ * It uses the same colours as the rest of the website (set in globals.css).
+ * Owned by Mithi.
+ */
+
+.assistant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  max-width: 720px;
+}
+
+.assistant-note {
+  margin: 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border: 1px dashed var(--card-border);
+  border-radius: 8px;
+  color: var(--soft-text);
+  font-size: 14px;
+}
+
+.assistant-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  min-height: 240px;
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.assistant-hello {
+  margin: auto;
+  color: var(--soft-text);
+  text-align: center;
+}
+
+.chat-bubble {
+  max-width: 85%;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: 12px;
+}
+
+.chat-bubble p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.chat-you {
+  align-self: flex-end;
+  background: var(--main-button);
+  color: var(--bar-text-chosen);
+}
+
+.chat-helper {
+  align-self: flex-start;
+  background: var(--list-card);
+  color: var(--text);
+}
+
+.chat-name {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.assistant-examples h2 {
+  margin: 0 0 var(--space-2, 8px);
+  font-size: 15px;
+  color: var(--heading);
+}
+
+.assistant-example-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.assistant-example {
+  min-height: 48px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--second-button);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.assistant-example:hover {
+  background: var(--table-row-hover);
+}
+
+.assistant-form {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+
+.assistant-input {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.assistant-send {
+  min-height: 48px;
+  padding: 0 var(--space-4, 16px);
+  border: 1px solid var(--main-button-border);
+  border-radius: 8px;
+  background: var(--main-button);
+  color: var(--bar-text-chosen);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.assistant-send:hover {
+  background: var(--main-button-hover);
+}
+
+/* The floating chat button and its panel (components/AssistantWidget.tsx).
+ * They sit fixed in the bottom-right corner of every manager and owner page. */
+
+.assistant-widget {
+  position: fixed;
+  right: var(--space-4, 16px);
+  bottom: var(--space-4, 16px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3, 12px);
+}
+
+.assistant-fab {
+  width: 60px;
+  height: 60px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--bar-stitch);
+  border-radius: 50%;
+  /* A warm brown-to-gold ring, like the top bar, so the button looks finished. */
+  background: radial-gradient(circle at 30% 25%, #6b4130 0%, var(--bar) 70%);
+  color: #fbf3df;
+  cursor: pointer;
+  box-shadow:
+    0 6px 16px rgba(59, 36, 24, 0.35),
+    0 0 0 4px rgba(217, 185, 138, 0.25);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.assistant-fab:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow:
+    0 10px 22px rgba(59, 36, 24, 0.4),
+    0 0 0 5px rgba(217, 185, 138, 0.35);
+}
+
+.assistant-fab:focus-visible {
+  outline: 3px solid var(--bar-stitch);
+  outline-offset: 3px;
+}
+
+.assistant-panel {
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  /* See-through panel: the page behind shows faintly, with a soft blur so the
+   * text in the panel stays easy to read. */
+  background: rgba(250, 246, 236, 0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.assistant-panel-head {
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: var(--bar);
+  color: var(--bar-text-chosen);
+  font-weight: 600;
+}
+
+.assistant-panel-body {
+  padding: var(--space-3, 12px);
+  overflow-y: auto;
+}
+
+.assistant-panel-body .assistant {
+  max-width: none;
+}
+
+.assistant-panel-body .assistant-chat {
+  min-height: 160px;
+  /* Lighter inside the panel too, but still a soft cream so dark text reads well. */
+  background: rgba(236, 228, 210, 0.7);
+}
+
+/* Dark, heavier text on the see-through panel, so every line is easy to read. */
+.assistant-panel-body {
+  font-weight: 500;
+}
+
+.assistant-panel-body .chat-name {
+  opacity: 1;
+  font-weight: 700;
+  color: #1a0f0a;
+}
+
+.assistant-panel-body .assistant-input {
+  color: #1a0f0a;
+  font-weight: 500;
+}
+
+.assistant-panel-body .assistant-example {
+  font-weight: 600;
+}
+
+.assistant-panel-body .chat-bubble p {
+  font-size: 15px;
+  color: #1a0f0a;
+}
+
+.assistant-panel-body,
+.assistant-panel-body .assistant-note,
+.assistant-panel-body .assistant-hello,
+.assistant-panel-body .assistant-examples h2 {
+  color: #1a0f0a;
+}
+
+.assistant-panel-body .assistant-example {
+  background: #faf6ec;
+  color: var(--text);
+}
+
+.assistant-panel-body .chat-helper {
+  background: #dfe6ea;
+  color: var(--text);
+}

@@ -22,6 +22,7 @@ import { useAuth } from '../auth/AuthContext';
 import { Sidebar } from './Sidebar';
 import type { MenuItem } from './Sidebar';
 import { TopBar } from './TopBar';
+import { AssistantWidget } from './AssistantWidget';
 
 type SidebarShellProps = {
   /** The role shown on the nameplate in the top bar. */
@@ -65,6 +66,7 @@ export function SidebarShell({ role, menu, children }: SidebarShellProps) {
           </>
         ) : null}
         <main className="page">{children}</main>
+        <AssistantWidget />
       </div>
     </>
   );

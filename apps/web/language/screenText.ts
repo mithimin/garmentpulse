@@ -226,6 +226,47 @@ export const SCREEN_TEXT = {
   },
   // Repair costs (invoice and receipt, owner approval). The Bangla is a draft.
   menuExpenses: { en: 'Repair costs', bn: 'মেরামতের খরচ' },
+  assistantClose: { en: 'Close chat', bn: 'চ্যাট বন্ধ করুন' },
+  assistantTitle: { en: 'Ask a question', bn: 'প্রশ্ন করুন' },
+  assistantSub: {
+    en: 'Ask about machines, reports and technicians. You get answers from the factory data you may see.',
+    bn: 'মেশিন, রিপোর্ট আর টেকনিশিয়ান নিয়ে প্রশ্ন করুন। আপনি যে তথ্য দেখতে পারেন, তার উত্তর পাবেন।',
+  },
+  assistantDemoNote: {
+    en: 'Demo only: the answers here are not real yet.',
+    bn: 'শুধু ডেমো: এখানের উত্তরগুলো এখনো আসল নয়।',
+  },
+  assistantPlaceholder: { en: 'Type your question here', bn: 'এখানে আপনার প্রশ্ন লিখুন' },
+  assistantSend: { en: 'Send', bn: 'পাঠান' },
+  assistantSuggestTitle: { en: 'Try asking', bn: 'এভাবে জিজ্ঞেস করুন' },
+  assistantSuggestDown: {
+    en: 'How many machines are down on floor 2?',
+    bn: 'দোতলায় কয়টি মেশিন বন্ধ আছে?',
+  },
+  assistantSuggestFree: { en: 'Which technicians are free?', bn: 'কোন টেকনিশিয়ান এখন ফ্রি?' },
+  assistantSuggestOpen: { en: 'How many reports are waiting?', bn: 'কয়টি রিপোর্ট অপেক্ষায় আছে?' },
+  assistantYou: { en: 'You', bn: 'আপনি' },
+  assistantHelper: { en: 'Helper', bn: 'সহায়ক' },
+  assistantHello: {
+    en: 'Hello! Ask me a question about the factory.',
+    bn: 'হ্যালো! কারখানা নিয়ে একটি প্রশ্ন করুন।',
+  },
+  assistantUnknown: {
+    en: 'Sorry, I do not understand that question yet. Please try one of the examples below.',
+    bn: 'দুঃখিত, এই প্রশ্নটি এখনো বুঝতে পারছি না। নিচের একটি উদাহরণ দিয়ে চেষ্টা করুন।',
+  },
+  assistantDemoDown: {
+    en: 'Demo answer: this is where the number of machines that are down will appear.',
+    bn: 'ডেমো উত্তর: এখানে বন্ধ মেশিনের সংখ্যা দেখাবে।',
+  },
+  assistantDemoFree: {
+    en: 'Demo answer: this is where the free technicians will appear.',
+    bn: 'ডেমো উত্তর: এখানে ফ্রি টেকনিশিয়ানদের নাম দেখাবে।',
+  },
+  assistantDemoOpen: {
+    en: 'Demo answer: this is where the waiting reports will appear.',
+    bn: 'ডেমো উত্তর: এখানে অপেক্ষারত রিপোর্টের সংখ্যা দেখাবে।',
+  },
   expensesSubManager: {
     en: 'Check each cost and its photos, then record the approved ones.',
     bn: 'প্রতিটি খরচ ও তার ছবি দেখুন, তারপর অনুমোদিত খরচগুলো নথিভুক্ত করুন।',
