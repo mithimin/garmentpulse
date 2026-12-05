@@ -85,6 +85,7 @@ export function WorkerApp({ profile, onLogout }: Props) {
       <TopBar
         title={openReport ? WORKER_TEXT.detailTitle[language] : titles[tab]}
         onBack={goBack}
+        onLogout={onLogout}
       />
 
       {alert && (
@@ -102,7 +103,7 @@ export function WorkerApp({ profile, onLogout }: Props) {
         {openReport ? (
           <ReportDetailScreen report={openReport} />
         ) : tab === 'home' ? (
-          <WorkerHomeScreen profile={profile} onOpenReport={setOpenReportId} onLogout={onLogout} />
+          <WorkerHomeScreen profile={profile} onOpenReport={setOpenReportId} />
         ) : tab === 'reports' ? (
           <MyReportsScreen profile={profile} onOpenReport={setOpenReportId} />
         ) : (
