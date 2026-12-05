@@ -48,7 +48,9 @@ export function ChatPanel({ role }: Props) {
             key={message.id}
             style={[styles.bubble, message.from === 'me' ? styles.me : styles.bot]}
           >
-            <Text style={styles.bubbleText}>{message.text}</Text>
+            <Text style={message.from === 'me' ? styles.bubbleTextMe : styles.bubbleText}>
+              {message.text}
+            </Text>
           </View>
         ))}
         <Text style={styles.note}>{CHAT_TEXT.suggestionNote[language]}</Text>
@@ -80,6 +82,8 @@ const styles = StyleSheet.create({
   bot: { backgroundColor: S.inputBorder, alignSelf: 'flex-start' },
   me: { backgroundColor: C.mainButton, alignSelf: 'flex-end' },
   bubbleText: { color: C.text, fontSize: 16, lineHeight: 24 },
+  // The person's own bubbles are dark brown, so their text must be light to be readable.
+  bubbleTextMe: { color: C.mainButtonText, fontSize: 16, lineHeight: 24 },
   note: { color: C.softText, fontSize: 13, marginTop: 4 },
   inputRow: { gap: 8 },
   input: {
