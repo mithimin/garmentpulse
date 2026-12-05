@@ -8,7 +8,7 @@
 // components/AssistantChat.tsx. Answers are demo only for now. Owned by Mithi.
 
 import { useState } from 'react';
-import { MessageCircle, X } from 'lucide-react';
+import { Bot, X } from 'lucide-react';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
 import { AssistantChat } from './AssistantChat';
@@ -41,7 +41,7 @@ export function AssistantWidget() {
         {open ? (
           <X size={24} strokeWidth={1.8} aria-hidden="true" />
         ) : (
-          <MessageCircle size={24} strokeWidth={1.8} aria-hidden="true" />
+          <Bot size={28} strokeWidth={1.8} aria-hidden="true" />
         )}
       </button>
     </div>

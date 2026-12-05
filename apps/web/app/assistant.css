@@ -141,21 +141,35 @@
 }
 
 .assistant-fab {
-  width: 56px;
-  height: 56px;
+  width: 60px;
+  height: 60px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--main-button-border);
+  border: 2px solid var(--bar-stitch);
   border-radius: 50%;
-  background: var(--main-button);
-  color: var(--bar-text-chosen);
+  /* A warm brown-to-gold ring, like the top bar, so the button looks finished. */
+  background: radial-gradient(circle at 30% 25%, #6b4130 0%, var(--bar) 70%);
+  color: #fbf3df;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  box-shadow:
+    0 6px 16px rgba(59, 36, 24, 0.35),
+    0 0 0 4px rgba(217, 185, 138, 0.25);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .assistant-fab:hover {
-  background: var(--main-button-hover);
+  transform: translateY(-2px) scale(1.04);
+  box-shadow:
+    0 10px 22px rgba(59, 36, 24, 0.4),
+    0 0 0 5px rgba(217, 185, 138, 0.35);
+}
+
+.assistant-fab:focus-visible {
+  outline: 3px solid var(--bar-stitch);
+  outline-offset: 3px;
 }
 
 .assistant-panel {
