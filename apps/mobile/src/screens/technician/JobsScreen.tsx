@@ -13,7 +13,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AVAILABILITY_LABELS } from '@garmentpulse/shared';
 import type { Profile } from '@garmentpulse/shared';
-import { Button } from '../../components/Button';
 import { JobCard } from '../../components/JobCard';
 import { FadeIn } from '../../components/FadeIn';
 import { Greeting } from '../../components/Greeting';
@@ -28,10 +27,9 @@ import { machineName, personName } from '../../language/localNames';
 type Props = {
   profile: Profile;
   onOpenJob: (reportId: string) => void;
-  onLogout: () => void;
 };
 
-export function JobsScreen({ profile, onOpenJob, onLogout }: Props) {
+export function JobsScreen({ profile, onOpenJob }: Props) {
   const { language } = useLanguage();
   const { listMyJobs } = useReports();
   // the job that has waited LONGEST comes first (and gets the "Next" mark)
@@ -83,10 +81,6 @@ export function JobsScreen({ profile, onOpenJob, onLogout }: Props) {
           </FadeIn>
         ))
       )}
-
-      <View style={styles.logout}>
-        <Button kind="second" label={TECH_TEXT.logoutButton[language]} onPress={onLogout} />
-      </View>
     </RefreshableScroll>
   );
 }
@@ -107,5 +101,4 @@ const styles = StyleSheet.create({
   currentMachine: { fontSize: 18, fontWeight: '700', marginTop: 2 },
   currentPlace: { fontSize: 15, fontWeight: '600', marginTop: 2 },
   empty: { color: C.softText, fontSize: 15 },
-  logout: { marginTop: 8 },
 });

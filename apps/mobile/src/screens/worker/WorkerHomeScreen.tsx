@@ -38,7 +38,6 @@ import { personName } from '../../language/localNames';
 type Props = {
   profile: Profile;
   onOpenReport: (reportId: string) => void;
-  onLogout: () => void;
 };
 
 /** What the report card should show: a machine that is not OK can not be reported again. */
@@ -62,7 +61,7 @@ function cardMachine(machine: Machine, look: MyMachineLook): MapMachine {
   };
 }
 
-export function WorkerHomeScreen({ profile, onOpenReport, onLogout }: Props) {
+export function WorkerHomeScreen({ profile, onOpenReport }: Props) {
   const { language } = useLanguage();
   const { listMyReports, createReport } = useReports();
   const { machine, look, refresh: refreshMachine } = useMyMachine(profile);
@@ -165,10 +164,6 @@ export function WorkerHomeScreen({ profile, onOpenReport, onLogout }: Props) {
           )}
         </>
       )}
-
-      <View style={styles.logout}>
-        <Button kind="second" label={WORKER_TEXT.logoutButton[language]} onPress={onLogout} />
-      </View>
     </RefreshableScroll>
   );
 }
@@ -184,5 +179,4 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   errorText: { color: S.errorText, fontSize: 14 },
-  logout: { marginTop: 8 },
 });

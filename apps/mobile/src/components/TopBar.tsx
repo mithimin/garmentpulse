@@ -7,12 +7,12 @@
 // The bottom corners are rounded so the bar looks like a soft cloth fold.
 // Owned by Rubaiya.
 
-import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { ChevronLeft } from 'lucide-react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ChevronLeft, LogOut } from 'lucide-react-native';
 import { LanguageSwitch } from './LanguageSwitch';
 import { LogoTile } from './Logo';
 import { useLanguage } from '../language/LanguageContext';
-import { LOGIN_TEXT, WORKER_TEXT } from '../language/screenText';
+import { LOGIN_TEXT, LOGOUT_TEXT, WORKER_TEXT } from '../language/screenText';
 import { COLORS as C, SIZES } from '../theme';
 
 type Props = {
@@ -20,10 +20,21 @@ type Props = {
   title: string;
   /** When given, a back button is shown instead of the logo. */
   onBack?: () => void;
+  /** When given, a log-out icon is shown next to the language switch. */
+  onLogout?: () => void;
 };
 
-export function TopBar({ title, onBack }: Props) {
+export function TopBar({ title, onBack, onLogout }: Props) {
   const { language } = useLanguage();
+
+  // Logging out is not undone, so ask first.
+  function askLogout() {
+    Alert.alert(LOGOUT_TEXT.confirmTitle[language], LOGOUT_TEXT.confirmBody[language], [
+      { text: LOGOUT_TEXT.cancel[language], style: 'cancel' },
+      { text: LOGOUT_TEXT.confirm[language], style: 'destructive', onPress: onLogout },
+    ]);
+  }
+
   return (
     <View style={styles.bar}>
       <View style={styles.row}>
@@ -42,7 +53,19 @@ export function TopBar({ title, onBack }: Props) {
             <Text style={styles.appName}>{LOGIN_TEXT.appName[language]}</Text>
           </View>
         )}
-        <LanguageSwitch />
+        <View style={styles.right}>
+          {onLogout ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={LOGOUT_TEXT.label[language]}
+              onPress={askLogout}
+              style={styles.logoutButton}
+            >
+              <LogOut color={C.mainButtonText} size={22} strokeWidth={1.8} />
+            </Pressable>
+          ) : null}
+          <LanguageSwitch />
+        </View>
       </View>
       <Text style={styles.title} accessibilityRole="header">
         {title}
@@ -73,6 +96,15 @@ const styles = StyleSheet.create({
     minHeight: SIZES.minTap,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  logoutButton: {
+    width: SIZES.minTap,
+    height: SIZES.minTap,
+    borderRadius: 14,
+    backgroundColor: '#6F4C3C',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   appName: { color: C.barText, fontSize: 17, fontWeight: '600' },
   back: {
     width: SIZES.minTap,

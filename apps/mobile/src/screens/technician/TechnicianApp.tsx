@@ -76,13 +76,17 @@ export function TechnicianApp({ profile, onLogout }: Props) {
     <View style={styles.page}>
       <FabricBackground />
       <FirstTimeGuide role="technician" />
-      <TopBar title={openJob ? TECH_TEXT.jobTitle[language] : titles[tab]} onBack={goBack} />
+      <TopBar
+        title={openJob ? TECH_TEXT.jobTitle[language] : titles[tab]}
+        onBack={goBack}
+        onLogout={onLogout}
+      />
 
       <View style={styles.body}>
         {openJob ? (
           <JobDetailScreen profile={profile} job={openJob} />
         ) : tab === 'jobs' ? (
-          <JobsScreen profile={profile} onOpenJob={setOpenJobId} onLogout={onLogout} />
+          <JobsScreen profile={profile} onOpenJob={setOpenJobId} />
         ) : tab === 'history' ? (
           <HistoryScreen profile={profile} onOpenJob={setOpenJobId} />
         ) : (

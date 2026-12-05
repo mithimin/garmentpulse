@@ -358,6 +358,18 @@ export const MY_MACHINE_TEXT = {
  * under a pull-down refresh, and the three-card guide shown the first time.
  * DRAFT: the Bangla words need a Bangla speaker to read them.
  */
+// The log-out icon in the top bar (both apps) and its "are you sure?" question.
+export const LOGOUT_TEXT = {
+  label: { en: 'Log out', bn: 'লগ আউট' },
+  confirmTitle: { en: 'Log out now?', bn: 'এখন লগ আউট করবেন?' },
+  confirmBody: {
+    en: 'You will need to log in again to see your work.',
+    bn: 'আপনার কাজ দেখতে আবার লগ ইন করতে হবে।',
+  },
+  cancel: { en: 'Stay', bn: 'থাকুন' },
+  confirm: { en: 'Log out', bn: 'লগ আউট' },
+};
+
 export const COMMON_TEXT = {
   noInternet: {
     en: 'Could not update. Check your internet, then pull down to try again.',
