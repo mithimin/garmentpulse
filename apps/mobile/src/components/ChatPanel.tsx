@@ -7,7 +7,15 @@
 // gets a button that leads to the report form.
 
 import { useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { Send } from 'lucide-react-native';
 import { MAX_ASSISTANT_MESSAGE_LENGTH, askAssistant, getApiErrorCode } from '@garmentpulse/shared';
 import { supabase } from '../backend/supabase';
@@ -61,8 +69,12 @@ export function ChatPanel({ onGoReport }: Props) {
     }
   }
 
+  // The keyboard moves the box up, so the box you type in stays on screen.
   return (
-    <View style={styles.page}>
+    <KeyboardAvoidingView
+      style={styles.page}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
       <ScrollView
         ref={scroll}
         contentContainerStyle={styles.list}
@@ -111,7 +123,7 @@ export function ChatPanel({ onGoReport }: Props) {
           disabled={waiting || question.trim().length === 0}
         />
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
