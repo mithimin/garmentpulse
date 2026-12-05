@@ -5,18 +5,43 @@
 // The chat screen behind the round chat button (GP-56). With the real backend, a
 // question goes to the chatbot server (askAssistant, docs/api-contract.md section
 // 4.11), which answers with an AI using only what this person may see. Without it
-// (fake mode), fixed DEMO answers are shown. The chat is not saved. The same
+// (fake mode), fixed DEMO answers are shown. The chat is saved in this browser for
+// each person, so old chats stay there. The same
 // screen is used by the manager and the owner. Words come from
 // language/screenText.ts in English and Bangla. Owned by Mithi.
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { MAX_ASSISTANT_MESSAGE_LENGTH, askAssistant, getApiErrorCode } from '@garmentpulse/shared';
+import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText, type ScreenTextKey } from '../language/screenText';
 import { supabase } from '../lib/backend';
 import '../app/assistant.css';
 
 type ChatMessage = { id: number; from: 'you' | 'helper'; text: string };
+
+// The old chat is kept in this browser, one saved chat for each logged-in person.
+function chatKey(personId: string) {
+  return `garmentpulse-helper-chat-${personId}`;
+}
+
+function loadChat(personId: string): ChatMessage[] {
+  try {
+    const saved = window.localStorage.getItem(chatKey(personId));
+    return saved ? (JSON.parse(saved) as ChatMessage[]) : [];
+  } catch {
+    // Storage blocked or broken: start with an empty chat.
+    return [];
+  }
+}
+
+function saveChat(personId: string, messages: ChatMessage[]) {
+  try {
+    window.localStorage.setItem(chatKey(personId), JSON.stringify(messages));
+  } catch {
+    // Not saving is fine: the chat is still there until the page is closed.
+  }
+}
 
 // Each example question has the words that match it and the fake answer to show.
 const EXAMPLES: { question: ScreenTextKey; answer: ScreenTextKey; words: string[] }[] = [
@@ -27,10 +52,25 @@ const EXAMPLES: { question: ScreenTextKey; answer: ScreenTextKey; words: string[
 
 export function AssistantChat() {
   const { language } = useLanguage();
+  const { profile } = useAuth();
+  const personId = profile?.id ?? null;
   const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
   const [waiting, setWaiting] = useState(false);
   const [failure, setFailure] = useState<'assistantBusy' | 'assistantUnavailable' | null>(null);
+
+  // Load the saved chat for this person once they are known (after the page is ready).
+  useEffect(() => {
+    if (personId === null) return;
+    setMessages(loadChat(personId));
+    setLoadedFor(personId);
+  }, [personId]);
+
+  // Save after every change, but only once the saved chat has been loaded.
+  useEffect(() => {
+    if (personId !== null && loadedFor === personId) saveChat(personId, messages);
+  }, [messages, personId, loadedFor]);
 
   // The fixed answer used in fake mode.
   function demoAnswer(text: string) {

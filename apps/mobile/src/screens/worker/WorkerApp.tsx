@@ -107,7 +107,7 @@ export function WorkerApp({ profile, onLogout }: Props) {
         ) : tab === 'reports' ? (
           <MyReportsScreen profile={profile} onOpenReport={setOpenReportId} />
         ) : (
-          <ChatPanel role="worker" onGoReport={() => changeTab('home')} />
+          <ChatPanel role="worker" personId={profile.id} onGoReport={() => changeTab('home')} />
         )}
       </View>
 
