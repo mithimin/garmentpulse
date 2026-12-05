@@ -8,17 +8,9 @@
 // a refusal is shown as a friendly sentence.
 // Owned by Rubaiya.
 
-import { useEffect, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useKeyboardHeight } from '../../components/useKeyboardHeight';
 import { Send } from 'lucide-react-native';
 import {
   EXPENSE_WAITING_ON_OWNER_LABEL,
@@ -55,6 +47,11 @@ function parseAmount(text: string): number | null {
 
 export function RepairCostScreen({ job, onDone }: Props) {
   const { language } = useLanguage();
+  const keyboardHeight = useKeyboardHeight();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // When a box is tapped, scroll the form down so the box is above the keyboard.
+  const scrollToBottom = () =>
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
   const [partTypes, setPartTypes] = useState<PartType[] | null>(null);
   const [partId, setPartId] = useState<string | null>(null);
   const [amountText, setAmountText] = useState('');
@@ -117,104 +114,105 @@ export function RepairCostScreen({ job, onDone }: Props) {
     }
   }
 
-  // The keyboard moves the form up, so the amount and reason boxes stay on screen.
+  // The empty space at the bottom is as tall as the keyboard, so the form can scroll above it.
   return (
-    <KeyboardAvoidingView
-      style={styles.page}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={[styles.content, { paddingBottom: keyboardHeight + 40 }]}
+      keyboardShouldPersistTaps="handled"
     >
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {/* The job's details: these are copied into the receipt the manager sees. */}
-        <Card>
-          <Text style={styles.title}>{COST_TEXT.jobDetailsTitle[language]}</Text>
-          <Text style={styles.machine}>
-            {machineName(job.machine, language)}
-            {job.machine.code ? `  ·  ${job.machine.code}` : ''}
+      {/* The job's details: these are copied into the receipt the manager sees. */}
+      <Card>
+        <Text style={styles.title}>{COST_TEXT.jobDetailsTitle[language]}</Text>
+        <Text style={styles.machine}>
+          {machineName(job.machine, language)}
+          {job.machine.code ? `  ·  ${job.machine.code}` : ''}
+        </Text>
+        {machinePlace(job.machine, language) ? (
+          <Text style={styles.value}>
+            {TECH_TEXT.whereLabel[language]}: {machinePlace(job.machine, language)}
           </Text>
-          {machinePlace(job.machine, language) ? (
-            <Text style={styles.value}>
-              {TECH_TEXT.whereLabel[language]}: {machinePlace(job.machine, language)}
-            </Text>
-          ) : null}
-          <Text style={styles.label}>{TECH_TEXT.problemLabel[language]}</Text>
-          <Text style={styles.value}>{job.description}</Text>
-          <Text style={styles.label}>{TECH_TEXT.reportedByLabel[language]}</Text>
-          <Text style={styles.value}>{personName(job.reported_by, language)}</Text>
-          <Text style={styles.label}>{TECH_TEXT.reportedAtLabel[language]}</Text>
-          <Text style={styles.value}>{formatDateTime(job.created_at, language)}</Text>
-        </Card>
+        ) : null}
+        <Text style={styles.label}>{TECH_TEXT.problemLabel[language]}</Text>
+        <Text style={styles.value}>{job.description}</Text>
+        <Text style={styles.label}>{TECH_TEXT.reportedByLabel[language]}</Text>
+        <Text style={styles.value}>{personName(job.reported_by, language)}</Text>
+        <Text style={styles.label}>{TECH_TEXT.reportedAtLabel[language]}</Text>
+        <Text style={styles.value}>{formatDateTime(job.created_at, language)}</Text>
+      </Card>
 
-        <Card>
-          <Text style={styles.title}>{COST_TEXT.costTitle[language]}</Text>
-          <Text style={styles.hint}>{COST_TEXT.costHint[language]}</Text>
+      <Card>
+        <Text style={styles.title}>{COST_TEXT.costTitle[language]}</Text>
+        <Text style={styles.hint}>{COST_TEXT.costHint[language]}</Text>
 
-          <Text style={styles.label}>{COST_TEXT.partLabel[language]}</Text>
-          <View style={styles.partRow}>
-            {partTypes === null ? (
-              <Text style={styles.hint}>{COST_TEXT.partLoading[language]}</Text>
-            ) : (
-              partTypes.map((part) => {
-                const chosen = part.id === partId;
-                return (
-                  <Pressable
-                    key={part.id}
-                    disabled={saving}
-                    onPress={() => setPartId(part.id)}
-                    style={[styles.partChip, chosen && styles.partChipChosen]}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: chosen }}
-                  >
-                    <Text style={[styles.partChipText, chosen && styles.partChipTextChosen]}>
-                      {part.name}
-                    </Text>
-                  </Pressable>
-                );
-              })
-            )}
-          </View>
+        <Text style={styles.label}>{COST_TEXT.partLabel[language]}</Text>
+        <View style={styles.partRow}>
+          {partTypes === null ? (
+            <Text style={styles.hint}>{COST_TEXT.partLoading[language]}</Text>
+          ) : (
+            partTypes.map((part) => {
+              const chosen = part.id === partId;
+              return (
+                <Pressable
+                  key={part.id}
+                  disabled={saving}
+                  onPress={() => setPartId(part.id)}
+                  style={[styles.partChip, chosen && styles.partChipChosen]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: chosen }}
+                >
+                  <Text style={[styles.partChipText, chosen && styles.partChipTextChosen]}>
+                    {part.name}
+                  </Text>
+                </Pressable>
+              );
+            })
+          )}
+        </View>
 
-          <Text style={styles.label}>{COST_TEXT.amountLabel[language]}</Text>
-          <TextInput
-            style={styles.input}
-            value={amountText}
-            onChangeText={setAmountText}
-            placeholder={COST_TEXT.amountPlaceholder[language]}
-            keyboardType="decimal-pad"
-            editable={!saving}
-          />
-
-          <Text style={styles.label}>{COST_TEXT.reasonLabel[language]}</Text>
-          <TextInput
-            style={styles.input}
-            value={reason}
-            onChangeText={setReason}
-            placeholder={COST_TEXT.reasonPlaceholder[language]}
-            maxLength={MAX_EXPENSE_REASON_LENGTH}
-            editable={!saving}
-          />
-        </Card>
-
-        {message && (
-          <View
-            style={message.ok ? styles.okBox : styles.errorBox}
-            accessibilityRole={message.ok ? 'text' : 'alert'}
-          >
-            <Text style={message.ok ? styles.okText : styles.errorText}>{message.text}</Text>
-            {message.ok && waitingOnOwner ? (
-              <Text style={styles.waitingLabel}>{EXPENSE_WAITING_ON_OWNER_LABEL[language]}</Text>
-            ) : null}
-          </View>
-        )}
-
-        <Button
-          label={saving ? COST_TEXT.sending[language] : COST_TEXT.submitButton[language]}
-          icon={saving ? undefined : <Send color={C.mainButtonText} size={20} strokeWidth={1.8} />}
-          onPress={send}
-          disabled={saving}
+        <Text style={styles.label}>{COST_TEXT.amountLabel[language]}</Text>
+        <TextInput
+          style={styles.input}
+          value={amountText}
+          onChangeText={setAmountText}
+          placeholder={COST_TEXT.amountPlaceholder[language]}
+          keyboardType="decimal-pad"
+          onFocus={scrollToBottom}
+          editable={!saving}
         />
-        <Button label={COST_TEXT.backToJob[language]} kind="second" onPress={onDone} />
-      </ScrollView>
-    </KeyboardAvoidingView>
+
+        <Text style={styles.label}>{COST_TEXT.reasonLabel[language]}</Text>
+        <TextInput
+          style={styles.input}
+          value={reason}
+          onChangeText={setReason}
+          placeholder={COST_TEXT.reasonPlaceholder[language]}
+          maxLength={MAX_EXPENSE_REASON_LENGTH}
+          onFocus={scrollToBottom}
+          editable={!saving}
+        />
+      </Card>
+
+      {message && (
+        <View
+          style={message.ok ? styles.okBox : styles.errorBox}
+          accessibilityRole={message.ok ? 'text' : 'alert'}
+        >
+          <Text style={message.ok ? styles.okText : styles.errorText}>{message.text}</Text>
+          {message.ok && waitingOnOwner ? (
+            <Text style={styles.waitingLabel}>{EXPENSE_WAITING_ON_OWNER_LABEL[language]}</Text>
+          ) : null}
+        </View>
+      )}
+
+      <Button
+        label={saving ? COST_TEXT.sending[language] : COST_TEXT.submitButton[language]}
+        icon={saving ? undefined : <Send color={C.mainButtonText} size={20} strokeWidth={1.8} />}
+        onPress={send}
+        disabled={saving}
+      />
+      <Button label={COST_TEXT.backToJob[language]} kind="second" onPress={onDone} />
+    </ScrollView>
   );
 }
 

@@ -7,19 +7,12 @@
 // gets a button that leads to the report form.
 
 import { useRef, useState, type ComponentRef } from 'react';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Send } from 'lucide-react-native';
 import { MAX_ASSISTANT_MESSAGE_LENGTH, askAssistant, getApiErrorCode } from '@garmentpulse/shared';
 import { supabase } from '../backend/supabase';
 import { Button } from './Button';
+import { useKeyboardHeight } from './useKeyboardHeight';
 import { useLanguage } from '../language/LanguageContext';
 import { CHAT_TEXT } from '../language/chatText';
 import { COLORS as C, SHARED_COLORS as S, SIZES } from '../theme';
@@ -34,6 +27,7 @@ type Props = {
 
 export function ChatPanel({ onGoReport }: Props) {
   const { language } = useLanguage();
+  const keyboardHeight = useKeyboardHeight();
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [waiting, setWaiting] = useState(false);
@@ -69,12 +63,9 @@ export function ChatPanel({ onGoReport }: Props) {
     }
   }
 
-  // The keyboard moves the box up, so the box you type in stays on screen.
+  // The empty space under the page is as tall as the keyboard, so the box stays above it.
   return (
-    <KeyboardAvoidingView
-      style={styles.page}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
+    <View style={[styles.page, { paddingBottom: keyboardHeight + SIZES.screenPadding }]}>
       <ScrollView
         ref={scroll}
         contentContainerStyle={styles.list}
@@ -123,7 +114,7 @@ export function ChatPanel({ onGoReport }: Props) {
           disabled={waiting || question.trim().length === 0}
         />
       </View>
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
