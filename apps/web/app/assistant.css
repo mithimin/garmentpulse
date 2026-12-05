@@ -1,0 +1,127 @@
+/* apps/web/app/assistant.css
+ *
+ * Styles for the "Ask a question" chat screen (components/AssistantChat.tsx).
+ * It uses the same colours as the rest of the website (set in globals.css).
+ * Owned by Mithi.
+ */
+
+.assistant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 16px);
+  max-width: 720px;
+}
+
+.assistant-note {
+  margin: 0;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border: 1px dashed var(--card-border);
+  border-radius: 8px;
+  color: var(--soft-text);
+  font-size: 14px;
+}
+
+.assistant-chat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3, 12px);
+  min-height: 240px;
+  padding: var(--space-4, 16px);
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--card);
+}
+
+.assistant-hello {
+  margin: auto;
+  color: var(--soft-text);
+  text-align: center;
+}
+
+.chat-bubble {
+  max-width: 85%;
+  padding: var(--space-2, 8px) var(--space-3, 12px);
+  border-radius: 12px;
+}
+
+.chat-bubble p {
+  margin: 4px 0 0;
+  line-height: 1.5;
+}
+
+.chat-you {
+  align-self: flex-end;
+  background: var(--main-button);
+  color: var(--bar-text-chosen);
+}
+
+.chat-helper {
+  align-self: flex-start;
+  background: var(--list-card);
+  color: var(--text);
+}
+
+.chat-name {
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.assistant-examples h2 {
+  margin: 0 0 var(--space-2, 8px);
+  font-size: 15px;
+  color: var(--heading);
+}
+
+.assistant-example-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2, 8px);
+}
+
+.assistant-example {
+  min-height: 48px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--card-border);
+  border-radius: 999px;
+  background: var(--second-button);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.assistant-example:hover {
+  background: var(--table-row-hover);
+}
+
+.assistant-form {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+
+.assistant-input {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 var(--space-3, 12px);
+  border: 1px solid var(--input-border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.assistant-send {
+  min-height: 48px;
+  padding: 0 var(--space-4, 16px);
+  border: 1px solid var(--main-button-border);
+  border-radius: 8px;
+  background: var(--main-button);
+  color: var(--bar-text-chosen);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.assistant-send:hover {
+  background: var(--main-button-hover);
+}

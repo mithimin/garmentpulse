@@ -14,7 +14,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { KeyRound, LayoutDashboard, Receipt, Wrench } from 'lucide-react';
+import { KeyRound, LayoutDashboard, MessageSquare, Receipt, Wrench } from 'lucide-react';
 import { canDecideExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
@@ -60,6 +60,12 @@ function OwnerFrame({ children }: { children: ReactNode }) {
       count: expenses.data?.filter(canDecideExpense).length,
     },
   ];
+  menu.push({
+    label: screenText('menuAssistant', language),
+    href: '/owner/assistant',
+    icon: <MessageSquare size={18} strokeWidth={1.8} aria-hidden="true" />,
+    active: pathname.startsWith('/owner/assistant'),
+  });
   menu.push({
     label: screenText('codesTitle', language),
     href: '/owner/codes',

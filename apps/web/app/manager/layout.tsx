@@ -18,7 +18,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { Cog, KeyRound, LayoutDashboard, Receipt, Users } from 'lucide-react';
+import { Cog, KeyRound, LayoutDashboard, MessageSquare, Receipt, Users } from 'lucide-react';
 import { canRecordExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
@@ -76,6 +76,12 @@ function ManagerFrame({ children }: { children: ReactNode }) {
       count: expenses.data?.filter(canRecordExpense).length,
     },
   ];
+  menu.push({
+    label: screenText('menuAssistant', language),
+    href: '/manager/assistant',
+    icon: <MessageSquare size={18} strokeWidth={1.8} aria-hidden="true" />,
+    active: pathname.startsWith('/manager/assistant'),
+  });
   menu.push({
     label: screenText('menuInviteCodes', language),
     href: '/manager/codes',
