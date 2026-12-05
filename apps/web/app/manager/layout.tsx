@@ -25,7 +25,7 @@ import type { MenuItem } from '../../components/Sidebar';
 import { SidebarShell } from '../../components/SidebarShell';
 import { ExpensesProvider, useSharedExpenses } from '../../data/ExpensesData';
 import { ManagerDataProvider, useManagerData } from '../../data/ManagerData';
-import { NotificationsProvider } from '../../data/NotificationsData';
+import { ExpenseNotices } from '../../components/ExpenseNotices';
 import { StatusAlerts } from '../../components/StatusAlerts';
 import { useLanguage } from '../../language/LanguageContext';
 import { screenText } from '../../language/screenText';
@@ -35,9 +35,7 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
     <RoleGate role="manager">
       <ManagerDataProvider>
         <ExpensesProvider>
-          <NotificationsProvider>
-            <ManagerFrame>{children}</ManagerFrame>
-          </NotificationsProvider>
+          <ManagerFrame>{children}</ManagerFrame>
         </ExpensesProvider>
       </ManagerDataProvider>
     </RoleGate>
@@ -86,6 +84,7 @@ function ManagerFrame({ children }: { children: ReactNode }) {
   return (
     <SidebarShell role="manager" menu={menu}>
       <StatusAlerts reports={reports.data} />
+      <ExpenseNotices role="manager" expenses={expenses.data} />
       {children}
     </SidebarShell>
   );
