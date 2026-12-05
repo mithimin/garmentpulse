@@ -2,17 +2,19 @@
 //
 // The chocolate-brown bar at the top of every screen after login, like the
 // website's top bar. First row: the logo tile and app name on the left (or a
-// rounded back button on inner screens) and the language switch in the
-// top-right corner. Second row: the title of the current page.
+// rounded back button on inner screens), and on the right a settings (gear)
+// icon. The gear opens the settings panel, where the language and Log out are.
+// Second row: the title of the current page.
 // The bottom corners are rounded so the bar looks like a soft cloth fold.
 // Owned by Rubaiya.
 
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { ChevronLeft, LogOut } from 'lucide-react-native';
-import { LanguageSwitch } from './LanguageSwitch';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { ChevronLeft, Settings } from 'lucide-react-native';
 import { LogoTile } from './Logo';
+import { SettingsSheet } from './SettingsSheet';
 import { useLanguage } from '../language/LanguageContext';
-import { LOGIN_TEXT, LOGOUT_TEXT, WORKER_TEXT } from '../language/screenText';
+import { LOGIN_TEXT, SETTINGS_TEXT, WORKER_TEXT } from '../language/screenText';
 import { COLORS as C, SIZES } from '../theme';
 
 type Props = {
@@ -20,20 +22,13 @@ type Props = {
   title: string;
   /** When given, a back button is shown instead of the logo. */
   onBack?: () => void;
-  /** When given, a log-out icon is shown next to the language switch. */
+  /** Logs the person out. Used by the settings panel. */
   onLogout?: () => void;
 };
 
 export function TopBar({ title, onBack, onLogout }: Props) {
   const { language } = useLanguage();
-
-  // Logging out is not undone, so ask first.
-  function askLogout() {
-    Alert.alert(LOGOUT_TEXT.confirmTitle[language], LOGOUT_TEXT.confirmBody[language], [
-      { text: LOGOUT_TEXT.cancel[language], style: 'cancel' },
-      { text: LOGOUT_TEXT.confirm[language], style: 'destructive', onPress: onLogout },
-    ]);
-  }
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   return (
     <View style={styles.bar}>
@@ -53,23 +48,27 @@ export function TopBar({ title, onBack, onLogout }: Props) {
             <Text style={styles.appName}>{LOGIN_TEXT.appName[language]}</Text>
           </View>
         )}
-        <View style={styles.right}>
-          {onLogout ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={LOGOUT_TEXT.label[language]}
-              onPress={askLogout}
-              style={styles.logoutButton}
-            >
-              <LogOut color={C.mainButtonText} size={22} strokeWidth={1.8} />
-            </Pressable>
-          ) : null}
-          <LanguageSwitch />
-        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={SETTINGS_TEXT.gearLabel[language]}
+          onPress={() => setSettingsOpen(true)}
+          style={styles.gear}
+        >
+          <Settings color={C.mainButtonText} size={22} strokeWidth={1.8} />
+        </Pressable>
       </View>
       <Text style={styles.title} accessibilityRole="header">
         {title}
       </Text>
+
+      <SettingsSheet
+        visible={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        onLogout={() => {
+          setSettingsOpen(false);
+          onLogout?.();
+        }}
+      />
     </View>
   );
 }
@@ -96,8 +95,8 @@ const styles = StyleSheet.create({
     minHeight: SIZES.minTap,
   },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logoutButton: {
+  appName: { color: C.barText, fontSize: 17, fontWeight: '600' },
+  back: {
     width: SIZES.minTap,
     height: SIZES.minTap,
     borderRadius: 14,
@@ -105,8 +104,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  appName: { color: C.barText, fontSize: 17, fontWeight: '600' },
-  back: {
+  gear: {
     width: SIZES.minTap,
     height: SIZES.minTap,
     borderRadius: 14,
