@@ -19,6 +19,7 @@ import { FabricBackground } from '../../components/FabricBackground';
 import { FirstTimeGuide } from '../../components/FirstTimeGuide';
 import type { TabItem } from '../../components/BottomTabBar';
 import { TopBar } from '../../components/TopBar';
+import { NewJobBanner } from '../../components/NewJobBanner';
 import { useBackAction } from '../../components/useBackAction';
 import { useReports } from '../../data/ReportsContext';
 import { useNewJobSound } from '../../data/useNewJobSound';
@@ -41,7 +42,7 @@ type Props = {
 export function TechnicianApp({ profile, onLogout }: Props) {
   const { language } = useLanguage();
   const { listMyJobs } = useReports();
-  useNewJobSound(profile);
+  const { newJob, dismissNewJob } = useNewJobSound(profile);
   const [tab, setTab] = useState<Tab>('jobs');
   const [openJobId, setOpenJobId] = useState<string | null>(null);
 
@@ -81,6 +82,17 @@ export function TechnicianApp({ profile, onLogout }: Props) {
         onBack={goBack}
         onLogout={onLogout}
       />
+
+      {newJob && (
+        <NewJobBanner
+          job={newJob}
+          onOpen={() => {
+            setOpenJobId(newJob.id);
+            dismissNewJob();
+          }}
+          onClose={dismissNewJob}
+        />
+      )}
 
       <View style={styles.body}>
         {openJob ? (
