@@ -8,8 +8,9 @@
 // a refusal is shown as a friendly sentence.
 // Owned by Rubaiya.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useKeyboardHeight } from '../../components/useKeyboardHeight';
 import { Send } from 'lucide-react-native';
 import {
   EXPENSE_WAITING_ON_OWNER_LABEL,
@@ -46,6 +47,11 @@ function parseAmount(text: string): number | null {
 
 export function RepairCostScreen({ job, onDone }: Props) {
   const { language } = useLanguage();
+  const keyboardHeight = useKeyboardHeight();
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // When a box is tapped, scroll the form down so the box is above the keyboard.
+  const scrollToBottom = () =>
+    setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 150);
   const [partTypes, setPartTypes] = useState<PartType[] | null>(null);
   const [partId, setPartId] = useState<string | null>(null);
   const [amountText, setAmountText] = useState('');
@@ -108,8 +114,13 @@ export function RepairCostScreen({ job, onDone }: Props) {
     }
   }
 
+  // The empty space at the bottom is as tall as the keyboard, so the form can scroll above it.
   return (
-    <ScrollView contentContainerStyle={styles.content}>
+    <ScrollView
+      ref={scrollRef}
+      contentContainerStyle={[styles.content, { paddingBottom: keyboardHeight + 40 }]}
+      keyboardShouldPersistTaps="handled"
+    >
       {/* The job's details: these are copied into the receipt the manager sees. */}
       <Card>
         <Text style={styles.title}>{COST_TEXT.jobDetailsTitle[language]}</Text>
@@ -166,6 +177,7 @@ export function RepairCostScreen({ job, onDone }: Props) {
           onChangeText={setAmountText}
           placeholder={COST_TEXT.amountPlaceholder[language]}
           keyboardType="decimal-pad"
+          onFocus={scrollToBottom}
           editable={!saving}
         />
 
@@ -176,6 +188,7 @@ export function RepairCostScreen({ job, onDone }: Props) {
           onChangeText={setReason}
           placeholder={COST_TEXT.reasonPlaceholder[language]}
           maxLength={MAX_EXPENSE_REASON_LENGTH}
+          onFocus={scrollToBottom}
           editable={!saving}
         />
       </Card>
@@ -204,6 +217,7 @@ export function RepairCostScreen({ job, onDone }: Props) {
 }
 
 const styles = StyleSheet.create({
+  page: { flex: 1 },
   partRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 4 },
   partChip: {
     borderWidth: 1,
