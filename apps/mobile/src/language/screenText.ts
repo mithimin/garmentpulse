@@ -454,6 +454,10 @@ export const ALERT_TEXT = {
   resolved: { en: '{machine} is fixed.', bn: '{machine} মেরামত হয়ে গেছে।' },
   openButton: { en: 'See details', bn: 'বিস্তারিত দেখুন' },
   closeButton: { en: 'Close', bn: 'বন্ধ করুন' },
+  // The technician's banner for a new job (the Bangla is a draft for a Bangla speaker to check).
+  newJobTitle: { en: 'New job assigned', bn: 'নতুন কাজ দেওয়া হয়েছে' },
+  newJob: { en: 'A new job for you: {machine}.', bn: 'আপনার জন্য নতুন কাজ: {machine}।' },
+  seeJobButton: { en: 'See job', bn: 'কাজ দেখুন' },
 } satisfies Record<string, Words>;
 
 /**
