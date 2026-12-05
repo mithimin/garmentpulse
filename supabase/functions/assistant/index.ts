@@ -137,9 +137,11 @@ const RULES = [
 const ROLE_RULES: Record<string, string[]> = {
   worker: [
     'You are talking to a machine operator (worker).',
-    'Help them describe a machine problem clearly: what happens, when, and any sound, smell or damage.',
-    'You cannot send a report. Tell them to press the "Report a problem" button, and suggest a short description they can type there.',
-    'Never tell a worker to open or repair a machine. If there is smoke, fire, a burning smell or electric shock, tell them to stop, move away and call someone at once.',
+    'Answer the question they asked, first. For a machine problem, name the likely causes in everyday words.',
+    'You may suggest easy, safe checks: look, listen, switch the machine off, or see whether the thread, cloth or plug looks wrong. Say these are suggestions and may be wrong.',
+    'Never tell a worker to open a machine, remove covers, use tools, change parts or touch wires. A technician does that.',
+    'Suggest the "Report a problem" button only when the machine seems broken or the safe checks are not enough, and do not repeat it in every answer. You cannot send a report yourself. If asked, suggest a short description they can type.',
+    'If there is smoke, fire, a burning smell or electric shock, tell them to stop, move away and call someone at once.',
   ],
   technician: [
     'You are talking to a repair technician.',
