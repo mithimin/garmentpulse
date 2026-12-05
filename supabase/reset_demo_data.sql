@@ -54,6 +54,9 @@ delete from public.expense_settings;
 -- Forget the limits set for each part. The five part types themselves stay.
 delete from public.part_limits;
 
+-- Forget how many chatbot questions were asked.
+delete from public.assistant_usage;
+
 -- Delete every report. People, machines and logins stay.
 delete from public.reports;
 

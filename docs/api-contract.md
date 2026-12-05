@@ -643,6 +643,27 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 
 ---
 
+### 4.11 The chatbot (FR-07)
+
+Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. For now only **workers** and **technicians** may use it; manager and owner questions come next.
+
+#### Edge Function `assistant` — Mobile (worker, technician)
+
+Apps use the ready-made call `askAssistant` in `packages/shared`.
+
+- **Inputs:** `message` (text, 1 to 500 characters after trimming); `language` (`en` or `bn`); `history` (optional: up to the last 6 turns, each `{ from: 'user' | 'assistant', text }`)
+- **Returns:** `{ reply: string }`. A suggestion from an AI: it may be wrong.
+- **What the AI sees:** only what the person may already read. A worker: their machine and their latest reports on it. A technician: their open job and earlier problems on that machine that they handled. **Names and email addresses are never sent**, and emails, long numbers and known names are removed from typed text. (Names the server does not know, typed into a message or report, cannot be recognised.)
+- **Nothing is changed or saved:** the chatbot cannot create a report, change a job or send a cost, and chats are not stored.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (manager or owner, for now), `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)
+
+#### `use_assistant_quota()` — called by the chatbot server
+
+- **Returns:** `{ left_this_hour: number }`. Counts one question. At most 20 an hour and 60 a day for each person.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `ASSISTANT_BUSY`
+
+---
+
 ## 5. Who Calls What
 
 | Function | Worker (Mobile) | Technician (Mobile) | Manager (Web) | Owner (Web) |
@@ -653,6 +674,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 | `create_report` | yes | no | no | no |
 | `list_my_reports` | yes | no | no | no |
 | `list_my_report_history` | yes | no | no | no |
+| `assistant` (Edge Function) and `use_assistant_quota` | yes | yes | not yet | not yet |
 | `list_reports` | no | no | yes | yes (read-only) |
 | `get_report` | own | assigned | yes | yes |
 | `list_technicians` | no | no | yes | no |
@@ -706,6 +728,8 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 | `MACHINE_HAS_OPEN_REPORT` | The machine has an unfinished report. (Section 4.9) |
 | `MACHINE_HAS_HISTORY` | The machine was reported before, so it can never be deleted for ever. (Section 4.9) |
 | `NOT_REMOVED` | Only something already removed can be deleted for ever. (Section 4.9) |
+| `ASSISTANT_BUSY` | Too many questions to the chatbot. Try again later. (Section 4.11) |
+| `ASSISTANT_UNAVAILABLE` | The chatbot cannot answer right now. (Section 4.11) |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |

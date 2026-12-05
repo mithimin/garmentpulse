@@ -30,7 +30,7 @@ import { HistoryScreen } from './HistoryScreen';
 import { JobDetailScreen } from './JobDetailScreen';
 import { JobsScreen } from './JobsScreen';
 
-// 'help' is the chat for technicians (GP-55). It is a stand-in until the real chatbot exists.
+// 'help' is the chat for technicians (GP-55).
 type Tab = 'jobs' | 'history' | 'help';
 
 type Props = {

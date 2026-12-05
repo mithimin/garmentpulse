@@ -9,7 +9,16 @@ import type { Language } from '@garmentpulse/shared';
 type Words = Record<Language, string>;
 
 export const CHAT_TEXT: Record<
-  'tabLabel' | 'title' | 'greeting' | 'placeholder' | 'send' | 'suggestionNote',
+  | 'tabLabel'
+  | 'title'
+  | 'greeting'
+  | 'placeholder'
+  | 'send'
+  | 'suggestionNote'
+  | 'thinking'
+  | 'busy'
+  | 'unavailable'
+  | 'goReport',
   Words
 > = {
   tabLabel: { en: 'Help', bn: 'সাহায্য' },
@@ -21,7 +30,17 @@ export const CHAT_TEXT: Record<
   placeholder: { en: 'Type your question', bn: 'আপনার প্রশ্ন লিখুন' },
   send: { en: 'Send', bn: 'পাঠান' },
   suggestionNote: {
-    en: 'These are only suggestions. They do not change anything.',
-    bn: 'এগুলো শুধু পরামর্শ। কিছু বদলায় না।',
+    en: 'An AI writes these answers. They can be wrong. Do not type names or phone numbers.',
+    bn: 'উত্তরগুলো এআই লেখে। ভুল হতে পারে। নাম বা ফোন নম্বর লিখবেন না।',
   },
+  thinking: { en: 'Thinking...', bn: 'ভাবছি...' },
+  busy: {
+    en: 'Too many questions. Please try again later.',
+    bn: 'অনেক বেশি প্রশ্ন হয়েছে। পরে আবার চেষ্টা করুন।',
+  },
+  unavailable: {
+    en: 'The helper cannot answer right now. Please try again.',
+    bn: 'এখন উত্তর দেওয়া যাচ্ছে না। আবার চেষ্টা করুন।',
+  },
+  goReport: { en: 'Report a problem', bn: 'সমস্যা রিপোর্ট করুন' },
 };

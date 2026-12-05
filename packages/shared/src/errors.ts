@@ -119,9 +119,27 @@ export function isVoiceErrorCode(value: unknown): value is VoiceErrorCode {
   return typeof value === 'string' && (VOICE_ERROR_CODES as readonly string[]).includes(value);
 }
 
+// -----------------------------------------------------------------------------
+// Chatbot error codes (docs/api-contract.md section 4.11)
+// -----------------------------------------------------------------------------
+
+export const ASSISTANT_ERROR_CODES = ['ASSISTANT_BUSY', 'ASSISTANT_UNAVAILABLE'] as const;
+
+export type AssistantErrorCode = (typeof ASSISTANT_ERROR_CODES)[number];
+
+/** True when the text is one of the chatbot error codes. */
+export function isAssistantErrorCode(value: unknown): value is AssistantErrorCode {
+  return typeof value === 'string' && (ASSISTANT_ERROR_CODES as readonly string[]).includes(value);
+}
+
 /** Every code a backend call or a sign-up can fail with. */
 export type ApiErrorCode =
-  ErrorCode | SignUpErrorCode | ExpenseErrorCode | FactoryErrorCode | typeof UNKNOWN_ERROR;
+  | ErrorCode
+  | SignUpErrorCode
+  | ExpenseErrorCode
+  | FactoryErrorCode
+  | AssistantErrorCode
+  | typeof UNKNOWN_ERROR;
 
 /**
  * Like getErrorCode, but it also recognises the sign-up codes
@@ -137,7 +155,8 @@ export function getApiErrorCode(error: unknown): ApiErrorCode {
     isErrorCode(message) ||
     isSignUpErrorCode(message) ||
     isExpenseErrorCode(message) ||
-    isFactoryErrorCode(message)
+    isFactoryErrorCode(message) ||
+    isAssistantErrorCode(message)
   ) {
     return message;
   }
