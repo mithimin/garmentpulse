@@ -2,12 +2,13 @@
 //
 // The help chat shown on the worker's and the technician's "Help" tab (GP-54, GP-55).
 // The person types a question, and the chatbot server answers with the help of an
-// AI (askAssistant, docs/api-contract.md section 4.11, GP-57). The chat is only
-// kept while this screen is open. It changes no report and no cost. A worker also
+// AI (askAssistant, docs/api-contract.md section 4.11, GP-57). The chat is saved
+// on the phone for each person, so old chats stay there. It changes no report and no cost. A worker also
 // gets a button that leads to the report form.
 
-import { useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Send } from 'lucide-react-native';
 import { MAX_ASSISTANT_MESSAGE_LENGTH, askAssistant, getApiErrorCode } from '@garmentpulse/shared';
 import { supabase } from '../backend/supabase';
@@ -21,18 +22,42 @@ type Message = { id: number; from: 'me' | 'bot'; text: string };
 
 type Props = {
   role: 'worker' | 'technician';
+  /** The logged-in person's id: each person keeps their own saved chat on this phone. */
+  personId: string;
   /** Worker only: opens the place where a problem is reported. */
   onGoReport?: () => void;
 };
 
-export function ChatPanel({ onGoReport }: Props) {
+// The old chat is kept on the phone, one saved chat for each person.
+function chatKey(personId: string) {
+  return `garmentpulse-help-chat-${personId}`;
+}
+
+export function ChatPanel({ personId, onGoReport }: Props) {
   const { language } = useLanguage();
   const keyboardHeight = useKeyboardHeight();
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [failure, setFailure] = useState<'busy' | 'unavailable' | null>(null);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  // Load the saved chat once. If storage fails, the chat simply starts empty.
+  useEffect(() => {
+    AsyncStorage.getItem(chatKey(personId))
+      .then((saved) => {
+        if (saved) setMessages(JSON.parse(saved) as Message[]);
+      })
+      .catch(() => {})
+      .finally(() => setLoaded(true));
+  }, [personId]);
+
+  // Save after every change, but only after the saved chat has been loaded.
+  useEffect(() => {
+    if (!loaded) return;
+    AsyncStorage.setItem(chatKey(personId), JSON.stringify(messages)).catch(() => {});
+  }, [messages, loaded, personId]);
 
   async function send() {
     const clean = question.trim();

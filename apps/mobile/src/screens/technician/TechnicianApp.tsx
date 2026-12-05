@@ -90,7 +90,7 @@ export function TechnicianApp({ profile, onLogout }: Props) {
         ) : tab === 'history' ? (
           <HistoryScreen profile={profile} onOpenJob={setOpenJobId} />
         ) : (
-          <ChatPanel role="technician" />
+          <ChatPanel role="technician" personId={profile.id} />
         )}
       </View>
 
