@@ -236,6 +236,19 @@ export const SCREEN_TEXT = {
     en: 'Demo only: the answers here are not real yet.',
     bn: 'শুধু ডেমো: এখানের উত্তরগুলো এখনো আসল নয়।',
   },
+  assistantAiNote: {
+    en: 'An AI writes these answers. They can be wrong. Do not type names or phone numbers.',
+    bn: 'উত্তরগুলো এআই লেখে। ভুল হতে পারে। নাম বা ফোন নম্বর লিখবেন না।',
+  },
+  assistantThinking: { en: 'Thinking...', bn: 'ভাবছি...' },
+  assistantBusy: {
+    en: 'Too many questions. Please try again later.',
+    bn: 'অনেক বেশি প্রশ্ন হয়েছে। পরে আবার চেষ্টা করুন।',
+  },
+  assistantUnavailable: {
+    en: 'The helper cannot answer right now. Please try again.',
+    bn: 'এখন উত্তর দেওয়া যাচ্ছে না। আবার চেষ্টা করুন।',
+  },
   assistantPlaceholder: { en: 'Type your question here', bn: 'এখানে আপনার প্রশ্ন লিখুন' },
   assistantSend: { en: 'Send', bn: 'পাঠান' },
   assistantSuggestTitle: { en: 'Try asking', bn: 'এভাবে জিজ্ঞেস করুন' },

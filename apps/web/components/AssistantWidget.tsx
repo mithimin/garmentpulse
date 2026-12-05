@@ -5,7 +5,7 @@
 // The round chat button in the bottom-right corner of every manager and owner
 // page (GP-56). A tap opens a chat panel above it, and the same button (now with
 // a close sign) shuts it again. The panel holds the chat screen from
-// components/AssistantChat.tsx. Answers are demo only for now. Owned by Mithi.
+// components/AssistantChat.tsx. Owned by Mithi.
 
 import { useState } from 'react';
 import { Bot, X } from 'lucide-react';

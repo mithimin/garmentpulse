@@ -2,15 +2,18 @@
 
 // apps/web/components/AssistantChat.tsx
 //
-// The chat screen for the "Ask a question" page (GP-56, interface only). A person
-// types a question, it appears in the chat, and a DEMO answer comes back. The
-// answers are fake: no data is read and nothing is sent to a server yet. The
-// same screen is used by the manager and the owner pages. Words come from
+// The chat screen behind the round chat button (GP-56). With the real backend, a
+// question goes to the chatbot server (askAssistant, docs/api-contract.md section
+// 4.11), which answers with an AI using only what this person may see. Without it
+// (fake mode), fixed DEMO answers are shown. The chat is not saved. The same
+// screen is used by the manager and the owner. Words come from
 // language/screenText.ts in English and Bangla. Owned by Mithi.
 
 import { useState, type FormEvent } from 'react';
+import { MAX_ASSISTANT_MESSAGE_LENGTH, askAssistant, getApiErrorCode } from '@garmentpulse/shared';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText, type ScreenTextKey } from '../language/screenText';
+import { supabase } from '../lib/backend';
 import '../app/assistant.css';
 
 type ChatMessage = { id: number; from: 'you' | 'helper'; text: string };
@@ -26,36 +29,62 @@ export function AssistantChat() {
   const { language } = useLanguage();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [draft, setDraft] = useState('');
-  const [nextId, setNextId] = useState(1);
+  const [waiting, setWaiting] = useState(false);
+  const [failure, setFailure] = useState<'assistantBusy' | 'assistantUnavailable' | null>(null);
 
-  // Adds one question from the person and the matching (or polite "unknown") reply.
-  function ask(text: string) {
-    const clean = text.trim();
-    if (clean === '') return;
-    const lower = clean.toLowerCase();
+  // The fixed answer used in fake mode.
+  function demoAnswer(text: string) {
+    const lower = text.toLowerCase();
     const match = EXAMPLES.find((example) =>
       example.words.some((word) => lower.includes(word.toLowerCase())),
     );
-    const reply = match
-      ? screenText(match.answer, language)
-      : screenText('assistantUnknown', language);
-    setMessages((old) => [
-      ...old,
-      { id: nextId, from: 'you', text: clean },
-      { id: nextId + 1, from: 'helper', text: reply },
-    ]);
-    setNextId((id) => id + 2);
+    return screenText(match ? match.answer : 'assistantUnknown', language);
+  }
+
+  // Adds one question from the person and then the reply to it.
+  async function ask(text: string) {
+    const clean = text.trim();
+    if (clean === '' || waiting) return;
+    const before = messages;
+    const mine: ChatMessage = { id: before.length, from: 'you', text: clean };
+    setMessages([...before, mine]);
     setDraft('');
+    setFailure(null);
+    setWaiting(true);
+    try {
+      const reply = supabase
+        ? await askAssistant(supabase, {
+            message: clean,
+            language,
+            history: before.map((m) => ({
+              from: m.from === 'you' ? 'user' : 'assistant',
+              text: m.text,
+            })),
+          })
+        : demoAnswer(clean);
+      setMessages([...before, mine, { id: before.length + 1, from: 'helper', text: reply }]);
+    } catch (error) {
+      // Put the question back so it can be sent again.
+      setMessages(before);
+      setDraft(clean);
+      setFailure(
+        getApiErrorCode(error) === 'ASSISTANT_BUSY' ? 'assistantBusy' : 'assistantUnavailable',
+      );
+    } finally {
+      setWaiting(false);
+    }
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    ask(draft);
+    void ask(draft);
   }
 
   return (
     <section className="assistant" aria-label={screenText('assistantTitle', language)}>
-      <p className="assistant-note">{screenText('assistantDemoNote', language)}</p>
+      <p className="assistant-note">
+        {screenText(supabase ? 'assistantAiNote' : 'assistantDemoNote', language)}
+      </p>
 
       <div className="assistant-chat" aria-live="polite">
         {messages.length === 0 ? (
@@ -79,6 +108,15 @@ export function AssistantChat() {
         )}
       </div>
 
+      {waiting ? (
+        <p className="assistant-note">{screenText('assistantThinking', language)}</p>
+      ) : null}
+      {failure ? (
+        <p className="assistant-note" role="alert">
+          {screenText(failure, language)}
+        </p>
+      ) : null}
+
       <div className="assistant-examples">
         <h2>{screenText('assistantSuggestTitle', language)}</h2>
         <div className="assistant-example-list">
@@ -87,7 +125,8 @@ export function AssistantChat() {
               key={example.question}
               type="button"
               className="assistant-example"
-              onClick={() => ask(screenText(example.question, language))}
+              onClick={() => void ask(screenText(example.question, language))}
+              disabled={waiting}
             >
               {screenText(example.question, language)}
             </button>
@@ -100,11 +139,13 @@ export function AssistantChat() {
           type="text"
           className="assistant-input"
           value={draft}
+          maxLength={MAX_ASSISTANT_MESSAGE_LENGTH}
+          disabled={waiting}
           placeholder={screenText('assistantPlaceholder', language)}
           onChange={(event) => setDraft(event.target.value)}
           aria-label={screenText('assistantPlaceholder', language)}
         />
-        <button type="submit" className="assistant-send">
+        <button type="submit" className="assistant-send" disabled={waiting}>
           {screenText('assistantSend', language)}
         </button>
       </form>
