@@ -165,7 +165,11 @@
   flex-direction: column;
   border: 1px solid var(--card-border);
   border-radius: 12px;
-  background: var(--page);
+  /* See-through panel: the page behind shows faintly, with a soft blur so the
+   * text in the panel stays easy to read. */
+  background: rgba(250, 246, 236, 0.78);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   overflow: hidden;
 }
@@ -188,4 +192,24 @@
 
 .assistant-panel-body .assistant-chat {
   min-height: 160px;
+  /* Lighter inside the panel too, but still a soft cream so dark text reads well. */
+  background: rgba(236, 228, 210, 0.7);
+}
+
+/* Dark text on the see-through panel, so every line is easy to read. */
+.assistant-panel-body,
+.assistant-panel-body .assistant-note,
+.assistant-panel-body .assistant-hello,
+.assistant-panel-body .assistant-examples h2 {
+  color: var(--text);
+}
+
+.assistant-panel-body .assistant-example {
+  background: #faf6ec;
+  color: var(--text);
+}
+
+.assistant-panel-body .chat-helper {
+  background: #dfe6ea;
+  color: var(--text);
 }
