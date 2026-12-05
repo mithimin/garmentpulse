@@ -32,16 +32,7 @@ function readAllFiles(dir, ends) {
 
 // 1. Contract functions must exist in the migrations.
 const contract = readFileSync(join(root, 'docs/api-contract.md'), 'utf8');
-// A section marked "**Type: server function**" is a server function (supabase/functions/),
-// not a database function, so it has no migration and is not counted here.
-const SERVER_FUNCTION_MARK = '**Type: server function**';
-const contractFunctions = [];
-for (const m of contract.matchAll(/^####\s+`([a-z_]+)\(/gm)) {
-  const rest = contract.slice(m.index + m[0].length);
-  const nextHeading = rest.search(/^#{2,4}\s/m);
-  const body = nextHeading === -1 ? rest : rest.slice(0, nextHeading);
-  if (!body.includes(SERVER_FUNCTION_MARK)) contractFunctions.push(m[1]);
-}
+const contractFunctions = [...contract.matchAll(/^####\s+`([a-z_]+)\(/gm)].map((m) => m[1]);
 const migrations = readAllFiles(join(root, 'supabase/migrations'), ['.sql']);
 const dbFunctions = new Set(
   [...migrations.matchAll(/create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z_]+)/gi)].map(
