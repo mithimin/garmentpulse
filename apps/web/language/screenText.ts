@@ -226,7 +226,7 @@ export const SCREEN_TEXT = {
   },
   // Repair costs (invoice and receipt, owner approval). The Bangla is a draft.
   menuExpenses: { en: 'Repair costs', bn: 'মেরামতের খরচ' },
-  menuAssistant: { en: 'Ask a question', bn: 'প্রশ্ন করুন' },
+  assistantClose: { en: 'Close chat', bn: 'চ্যাট বন্ধ করুন' },
   assistantTitle: { en: 'Ask a question', bn: 'প্রশ্ন করুন' },
   assistantSub: {
     en: 'Ask about machines, reports and technicians. You get answers from the factory data you may see.',

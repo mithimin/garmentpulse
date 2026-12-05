@@ -125,3 +125,67 @@
 .assistant-send:hover {
   background: var(--main-button-hover);
 }
+
+/* The floating chat button and its panel (components/AssistantWidget.tsx).
+ * They sit fixed in the bottom-right corner of every manager and owner page. */
+
+.assistant-widget {
+  position: fixed;
+  right: var(--space-4, 16px);
+  bottom: var(--space-4, 16px);
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-3, 12px);
+}
+
+.assistant-fab {
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--main-button-border);
+  border-radius: 50%;
+  background: var(--main-button);
+  color: var(--bar-text-chosen);
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.assistant-fab:hover {
+  background: var(--main-button-hover);
+}
+
+.assistant-panel {
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 120px));
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--card-border);
+  border-radius: 12px;
+  background: var(--page);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  overflow: hidden;
+}
+
+.assistant-panel-head {
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  background: var(--bar);
+  color: var(--bar-text-chosen);
+  font-weight: 600;
+}
+
+.assistant-panel-body {
+  padding: var(--space-3, 12px);
+  overflow-y: auto;
+}
+
+.assistant-panel-body .assistant {
+  max-width: none;
+}
+
+.assistant-panel-body .assistant-chat {
+  min-height: 160px;
+}
