@@ -1,15 +1,16 @@
 // apps/mobile/src/components/ChatPanel.tsx
 //
 // The help chat shown on the worker's and the technician's "Help" tab (GP-54, GP-55).
-// The person types a question, and the answer comes from the stand-in chatbot in
-// packages/shared (chatbotAnswer). Nothing is saved and nothing is sent to the
-// database: when the real chatbot exists, only the answer line changes.
+// The person types a question, and the chatbot server answers with the help of an
+// AI (askAssistant, docs/api-contract.md section 4.11, GP-57). The chat is only
+// kept while this screen is open. It changes no report and no cost. A worker also
+// gets a button that leads to the report form.
 
-import { useState } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Send } from 'lucide-react-native';
-import { chatbotAnswer } from '@garmentpulse/shared';
-import type { ChatRole } from '@garmentpulse/shared';
+import { MAX_ASSISTANT_MESSAGE_LENGTH, askAssistant, getApiErrorCode } from '@garmentpulse/shared';
+import { supabase } from '../backend/supabase';
 import { Button } from './Button';
 import { useLanguage } from '../language/LanguageContext';
 import { CHAT_TEXT } from '../language/chatText';
@@ -17,29 +18,57 @@ import { COLORS as C, SHARED_COLORS as S, SIZES } from '../theme';
 
 type Message = { id: number; from: 'me' | 'bot'; text: string };
 
-type Props = { role: ChatRole };
+type Props = {
+  role: 'worker' | 'technician';
+  /** Worker only: opens the place where a problem is reported. */
+  onGoReport?: () => void;
+};
 
-export function ChatPanel({ role }: Props) {
+export function ChatPanel({ onGoReport }: Props) {
   const { language } = useLanguage();
   const [question, setQuestion] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [waiting, setWaiting] = useState(false);
+  const [failure, setFailure] = useState<'busy' | 'unavailable' | null>(null);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  function send() {
+  async function send() {
     const clean = question.trim();
-    if (clean.length === 0) return;
-    const answer = chatbotAnswer(role, clean)[language];
-    const base = messages.length;
-    setMessages([
-      ...messages,
-      { id: base, from: 'me', text: clean },
-      { id: base + 1, from: 'bot', text: answer },
-    ]);
+    if (clean.length === 0 || waiting) return;
+    const before = messages;
+    const mine: Message = { id: before.length, from: 'me', text: clean };
+    setMessages([...before, mine]);
     setQuestion('');
+    setFailure(null);
+    setWaiting(true);
+    try {
+      const reply = await askAssistant(supabase, {
+        message: clean,
+        language,
+        history: before.map((m) => ({
+          from: m.from === 'me' ? 'user' : 'assistant',
+          text: m.text,
+        })),
+      });
+      setMessages([...before, mine, { id: before.length + 1, from: 'bot', text: reply }]);
+    } catch (error) {
+      // Put the question back so it can be sent again.
+      setMessages(before);
+      setQuestion(clean);
+      setFailure(getApiErrorCode(error) === 'ASSISTANT_BUSY' ? 'busy' : 'unavailable');
+    } finally {
+      setWaiting(false);
+    }
   }
 
   return (
     <View style={styles.page}>
-      <ScrollView contentContainerStyle={styles.list}>
+      <ScrollView
+        ref={scroll}
+        contentContainerStyle={styles.list}
+        keyboardShouldPersistTaps="handled"
+        onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
+      >
         <View style={[styles.bubble, styles.bot]}>
           <Text style={styles.bubbleText}>{CHAT_TEXT.greeting[language]}</Text>
         </View>
@@ -53,6 +82,15 @@ export function ChatPanel({ role }: Props) {
             </Text>
           </View>
         ))}
+        {waiting && <Text style={styles.note}>{CHAT_TEXT.thinking[language]}</Text>}
+        {failure && (
+          <Text style={styles.bubbleText} accessibilityRole="alert">
+            {CHAT_TEXT[failure][language]}
+          </Text>
+        )}
+        {onGoReport && messages.length > 0 && (
+          <Button label={CHAT_TEXT.goReport[language]} kind="second" onPress={onGoReport} />
+        )}
         <Text style={styles.note}>{CHAT_TEXT.suggestionNote[language]}</Text>
       </ScrollView>
 
@@ -63,12 +101,14 @@ export function ChatPanel({ role }: Props) {
           onChangeText={setQuestion}
           placeholder={CHAT_TEXT.placeholder[language]}
           onSubmitEditing={send}
+          maxLength={MAX_ASSISTANT_MESSAGE_LENGTH}
+          editable={!waiting}
         />
         <Button
           label={CHAT_TEXT.send[language]}
           icon={<Send color={C.mainButtonText} size={20} strokeWidth={1.8} />}
           onPress={send}
-          disabled={question.trim().length === 0}
+          disabled={waiting || question.trim().length === 0}
         />
       </View>
     </View>

@@ -18,7 +18,7 @@ The **backend** is the hidden part of GarmentPulse that stores information and e
 | `approve_test_accounts.sql` | Puts the 5 test emails on the approved list, so their logins can be created. |
 | `reset_demo_data.sql` | Deletes expenses, reports and invite codes, and empties the Bangla names, so the checks start clean. It refuses to run if any account is not an `@example.com` test account. |
 | `fill_bangla_test_names.sql` | Writes the reviewed Bangla names of the test people and machines. Run it after the rules check. |
-| `functions/` | Edge Functions (small server programs). Empty on purpose for now. |
+| `functions/` | Edge Functions (small server programs). `assistant/` is the chatbot server (secret `GEMINI_API_KEY`) and `transcribe-voice/` turns speech into text (secret `SPEECH_API_KEY`). Secrets are set in Supabase, never in git. |
 
 ## Backend rules
 

@@ -484,7 +484,24 @@
       {"name": "FACTORY: the manager removes the spare type", "email": "farhan@example.com", "call": "select public.remove_machine_type('$T_SPARE')", "check": "$1->>'id' is not null"},
       {"name": "FACTORY: the manager brings the spare type back", "email": "farhan@example.com", "call": "select public.restore_machine_type('$T_SPARE')", "check": "$1->>'name' = 'Spare'"},
       {"name": "FACTORY: and removes it again too", "email": "farhan@example.com", "call": "select public.remove_machine_type('$T_SPARE')", "check": "$1->>'id' is not null"},
-      {"name": "FACTORY: an unused removed type can be deleted for ever", "email": "farhan@example.com", "call": "select public.delete_machine_type('$T_SPARE')", "check": "$1->>'id' is not null"}
+      {"name": "FACTORY: an unused removed type can be deleted for ever", "email": "farhan@example.com", "call": "select public.delete_machine_type('$T_SPARE')", "check": "$1->>'id' is not null"},
+      {"name": "ASSISTANT: set up, nobody has asked yet", "role": "postgres", "call": "with x as (delete from public.assistant_usage returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: a worker's first question is counted (19 left this hour)", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "check": "($1->>'left_this_hour')::int = 19"},
+      {"name": "ASSISTANT: a technician may ask", "email": "tariq@example.com", "call": "select public.use_assistant_quota()", "check": "($1->>'left_this_hour')::int = 19"},
+      {"name": "ASSISTANT: the manager cannot ask yet", "email": "farhan@example.com", "call": "select public.use_assistant_quota()", "error": "NOT_ALLOWED"},
+      {"name": "ASSISTANT: the owner cannot ask yet", "email": "owner@example.com", "call": "select public.use_assistant_quota()", "error": "NOT_ALLOWED"},
+      {"name": "ASSISTANT: nobody logged in cannot ask", "call": "select public.use_assistant_quota()", "error": "NOT_AUTHENTICATED"},
+      {"name": "ASSISTANT: a worker cannot read the usage table", "email": "nila@example.com", "call": "select to_jsonb(count(*)) from public.assistant_usage", "error": "permission denied for table assistant_usage"},
+      {"name": "ASSISTANT: a worker cannot clear her own count", "email": "nila@example.com", "call": "with x as (delete from public.assistant_usage returning 1) select to_jsonb(count(*)) from x", "error": "permission denied for table assistant_usage"},
+      {"name": "ASSISTANT: set up, 19 more questions this hour", "role": "postgres", "call": "with x as (insert into public.assistant_usage (profile_id, asked_at) select '$NILA', clock_timestamp() - interval '1 minute' from generate_series(1, 19) returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: the 21st question in an hour is refused", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "error": "ASSISTANT_BUSY"},
+      {"name": "ASSISTANT: another person is not affected", "email": "tariq@example.com", "call": "select public.use_assistant_quota()", "check": "($1->>'left_this_hour')::int = 18"},
+      {"name": "ASSISTANT: set up, start again", "role": "postgres", "call": "with x as (delete from public.assistant_usage returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: set up, 60 questions earlier today", "role": "postgres", "call": "with x as (insert into public.assistant_usage (profile_id, asked_at) select '$NILA', clock_timestamp() - interval '3 hours' from generate_series(1, 60) returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: the 61st question in a day is refused", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "error": "ASSISTANT_BUSY"},
+      {"name": "ASSISTANT: set up, start again with day old questions", "role": "postgres", "call": "with x as (delete from public.assistant_usage returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: set up, 60 questions two days ago", "role": "postgres", "call": "with x as (insert into public.assistant_usage (profile_id, asked_at) select '$NILA', clock_timestamp() - interval '2 days' from generate_series(1, 60) returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: old questions do not count", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "check": "($1->>'left_this_hour')::int = 19"}
     ]$json$;
   
     t         jsonb;

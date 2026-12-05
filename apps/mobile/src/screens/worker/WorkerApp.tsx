@@ -34,7 +34,7 @@ import { MyReportsScreen } from './MyReportsScreen';
 import { ReportDetailScreen } from './ReportDetailScreen';
 import { WorkerHomeScreen } from './WorkerHomeScreen';
 
-// 'help' is the chat for workers (GP-54). It is a stand-in until the real chatbot exists.
+// 'help' is the chat for workers (GP-54).
 type Tab = 'home' | 'reports' | 'help';
 
 type Props = {
@@ -106,7 +106,7 @@ export function WorkerApp({ profile, onLogout }: Props) {
         ) : tab === 'reports' ? (
           <MyReportsScreen profile={profile} onOpenReport={setOpenReportId} />
         ) : (
-          <ChatPanel role="worker" />
+          <ChatPanel role="worker" onGoReport={() => changeTab('home')} />
         )}
       </View>
 
