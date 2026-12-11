@@ -1,0 +1,3454 @@
+{
+  "info": {
+    "name": "GarmentPulse backend",
+    "description": "Every backend call of GarmentPulse (docs/api-contract.md), ready to try by hand. Made by scripts/make-postman.mjs: do not edit by hand. See supabase/postman/README.md.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 Log in and sign up",
+      "description": "Start here. Run \"Log in\" with the email and password of the person you want to be. It saves the login in {{access_token}}, and every other request uses it.",
+      "item": [
+        {
+          "name": "Log in (email and password)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logged in', function () { pm.expect(pm.response.code).to.equal(200); });",
+                  "if (pm.response.code === 200) { pm.environment.set(\"access_token\", pm.response.json().access_token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/auth/v1/token?grant_type=password",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "token"
+              ],
+              "query": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                }
+              ]
+            },
+            "description": "Fill the \"email\" and \"password\" variables of your environment first. Saves access_token."
+          }
+        },
+        {
+          "name": "Sign up with an invite code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Signed up', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "try { const t = pm.response.json().access_token; if (t) pm.environment.set(\"access_token\", t); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"new.person@example.com\",\n  \"password\": \"a-password-of-6-or-more\",\n  \"data\": {\n    \"display_name\": \"New Person\",\n    \"invite_code\": \"{{code}}\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/auth/v1/signup",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "signup"
+              ]
+            },
+            "description": "First run check_invite_code. The code decides the role; nobody chooses their own. Saves the login."
+          }
+        },
+        {
+          "name": "Register a new factory (its first person becomes the owner)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Registered', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "try { const t = pm.response.json().access_token; if (t) pm.environment.set(\"access_token\", t); } catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"founder@example.com\",\n  \"password\": \"a-password-of-6-or-more\",\n  \"data\": {\n    \"factory_name\": \"My test factory\",\n    \"display_name\": \"Founder\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/auth/v1/signup",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "signup"
+              ]
+            },
+            "description": "No invite code is sent. Contract section 4.10."
+          }
+        },
+        {
+          "name": "Log out",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logged out', function () { pm.expect(pm.response.code).to.be.within(200, 299); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{url}}/auth/v1/logout",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "auth",
+                "v1",
+                "logout"
+              ]
+            },
+            "description": "Ends the login on the server."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.1 Account and login",
+      "item": [
+        {
+          "name": "get_my_profile()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/get_my_profile",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_my_profile"
+              ]
+            },
+            "description": "Who may call it: Mobile, Web.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.2 Machines",
+      "item": [
+        {
+          "name": "list_machines()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer[0] && answer[0].id;",
+                  "  if (value) pm.environment.set('machine_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_machines",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_machines"
+              ]
+            },
+            "description": "Who may call it: Mobile (worker), Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_machine_states()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_machine_states",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_machine_states"
+              ]
+            },
+            "description": "Who may call it: Mobile, Web (every logged-in role).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.3 Reports",
+      "item": [
+        {
+          "name": "create_report(machine_id, description)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer.id;",
+                  "  if (value) pm.environment.set('report_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_id\": \"{{machine_id}}\",\n  \"description\": \"The needle keeps breaking\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/create_report",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "create_report"
+              ]
+            },
+            "description": "Who may call it: Mobile (worker).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_my_reports()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_my_reports",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_my_reports"
+              ]
+            },
+            "description": "Who may call it: Mobile (worker).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_my_report_history()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_my_report_history",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_my_report_history"
+              ]
+            },
+            "description": "Who may call it: Mobile (worker).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_reports(status?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer[0] && answer[0].id;",
+                  "  if (value) pm.environment.set('report_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_reports",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_reports"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nOptional inputs you may add to the body: status.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "get_report(report_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_id\": \"{{report_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/get_report",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_report"
+              ]
+            },
+            "description": "Who may call it: Mobile, Web.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.4 Dispatch",
+      "item": [
+        {
+          "name": "list_technicians()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer[0] && answer[0].id;",
+                  "  if (value) pm.environment.set('technician_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_technicians",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_technicians"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "assign_technician(report_id, technician_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_id\": \"{{report_id}}\",\n  \"technician_id\": \"{{technician_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/assign_technician",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "assign_technician"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.5 Technician jobs",
+      "item": [
+        {
+          "name": "list_my_jobs(include_past?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_my_jobs",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_my_jobs"
+              ]
+            },
+            "description": "Who may call it: Mobile (technician).\n\nOptional inputs you may add to the body: include_past.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "accept_job(report_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_id\": \"{{report_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/accept_job",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "accept_job"
+              ]
+            },
+            "description": "Who may call it: Mobile (technician).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "update_job_status(report_id, status)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_id\": \"{{report_id}}\",\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/update_job_status",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "update_job_status"
+              ]
+            },
+            "description": "Who may call it: Mobile (technician).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.6 Owner view",
+      "item": [
+        {
+          "name": "get_owner_summary()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/get_owner_summary",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_owner_summary"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.7 Sign-up with invite codes",
+      "item": [
+        {
+          "name": "check_invite_code(code)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/check_invite_code",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "check_invite_code"
+              ]
+            },
+            "description": "Who may call it: Mobile, Web (works before login).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "create_invite_code(role, machine_id?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer.code;",
+                  "  if (value) pm.environment.set('code', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"technician\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/create_invite_code",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "create_invite_code"
+              ]
+            },
+            "description": "Who may call it: Web (owner, manager).\n\nOptional inputs you may add to the body: machine_id.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_free_machines()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_free_machines",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_free_machines"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_invite_codes()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_invite_codes",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_invite_codes"
+              ]
+            },
+            "description": "Who may call it: Web (owner, manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.8 Expenses and owner approval",
+      "item": [
+        {
+          "name": "submit_expense(report_id, part_type_id, amount, reason)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer.id;",
+                  "  if (value) pm.environment.set('expense_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"report_id\": \"{{report_id}}\",\n  \"part_type_id\": \"{{part_type_id}}\",\n  \"amount\": 100,\n  \"reason\": \"New needles\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/submit_expense",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "submit_expense"
+              ]
+            },
+            "description": "Who may call it: Mobile (technician).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_my_expenses()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_my_expenses",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_my_expenses"
+              ]
+            },
+            "description": "Who may call it: Mobile (technician).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_expenses(status?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer[0] && answer[0].id;",
+                  "  if (value) pm.environment.set('expense_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_expenses",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_expenses"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nOptional inputs you may add to the body: status.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "get_expense(expense_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expense_id\": \"{{expense_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/get_expense",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_expense"
+              ]
+            },
+            "description": "Who may call it: Mobile, Web.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "decide_expense(expense_id, decision, reason?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expense_id\": \"{{expense_id}}\",\n  \"decision\": \"approved\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/decide_expense",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "decide_expense"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nOptional inputs you may add to the body: reason.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "record_expense(expense_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expense_id\": \"{{expense_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/record_expense",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "record_expense"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_part_types()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer[0] && answer[0].id;",
+                  "  if (value) pm.environment.set('part_type_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_part_types",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_part_types"
+              ]
+            },
+            "description": "Who may call it: Mobile (technician), Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "add_part_type(name)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer.id;",
+                  "  if (value) pm.environment.set('part_type_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman part\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/add_part_type",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "add_part_type"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "set_part_limit(part_type_id, amount)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"part_type_id\": \"{{part_type_id}}\",\n  \"amount\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/set_part_limit",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "set_part_limit"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "get_part_limit_history(part_type_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"part_type_id\": \"{{part_type_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/get_part_limit_history",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_part_limit_history"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "get_expense_limit()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/get_expense_limit",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "get_expense_limit"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "set_expense_limit(amount)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/set_expense_limit",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "set_expense_limit"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.9 Factory layout, edited by hand",
+      "item": [
+        {
+          "name": "list_floors()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_floors",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_floors"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "add_floor(floor_number, name?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor_number\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/add_floor",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "add_floor"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nOptional inputs you may add to the body: name.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "rename_floor(floor_number, name?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor_number\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/rename_floor",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "rename_floor"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nOptional inputs you may add to the body: name.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "remove_floor(floor_number)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor_number\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/remove_floor",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "remove_floor"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_removed_floors()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_removed_floors",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_removed_floors"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "restore_floor(floor_number)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor_number\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/restore_floor",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "restore_floor"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "delete_floor(floor_number)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor_number\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/delete_floor",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "delete_floor"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_machine_types()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_machine_types",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_machine_types"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "add_machine_type(name, name_bn?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer.id;",
+                  "  if (value) pm.environment.set('machine_type_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman type\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/add_machine_type",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "add_machine_type"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nOptional inputs you may add to the body: name_bn.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "rename_machine_type(machine_type_id, name, name_bn?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_type_id\": \"{{machine_type_id}}\",\n  \"name\": \"Postman type renamed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/rename_machine_type",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "rename_machine_type"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nOptional inputs you may add to the body: name_bn.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "remove_machine_type(machine_type_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_type_id\": \"{{machine_type_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/remove_machine_type",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "remove_machine_type"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_removed_machine_types()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_removed_machine_types",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_removed_machine_types"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "restore_machine_type(machine_type_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_type_id\": \"{{machine_type_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/restore_machine_type",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "restore_machine_type"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "delete_machine_type(machine_type_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_type_id\": \"{{machine_type_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/delete_machine_type",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "delete_machine_type"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_factory_machines()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_factory_machines",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_factory_machines"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "add_machine(name, machine_type_id, floor_number, code?, seat?, name_bn?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer.id;",
+                  "  if (value) pm.environment.set('machine_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman machine\",\n  \"machine_type_id\": \"{{machine_type_id}}\",\n  \"floor_number\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/add_machine",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "add_machine"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nOptional inputs you may add to the body: code, seat, name_bn.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "update_machine(machine_id, name, machine_type_id, floor_number, code?, seat?, name_bn?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_id\": \"{{machine_id}}\",\n  \"name\": \"Postman machine\",\n  \"machine_type_id\": \"{{machine_type_id}}\",\n  \"floor_number\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/update_machine",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "update_machine"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nOptional inputs you may add to the body: code, seat, name_bn.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "remove_machine(machine_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_id\": \"{{machine_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/remove_machine",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "remove_machine"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_removed_machines()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_removed_machines",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_removed_machines"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "restore_machine(machine_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_id\": \"{{machine_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/restore_machine",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "restore_machine"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "delete_machine(machine_id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"machine_id\": \"{{machine_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/delete_machine",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "delete_machine"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_workers()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
+                  "try {",
+                  "  const answer = pm.response.json();",
+                  "  const value = answer[0] && answer[0].id;",
+                  "  if (value) pm.environment.set('worker_id', value);",
+                  "} catch (e) {}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_workers",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_workers"
+              ]
+            },
+            "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "set_worker_machine(worker_id, machine_id?)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"worker_id\": \"{{worker_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/set_worker_machine",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "set_worker_machine"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nOptional inputs you may add to the body: machine_id.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.11 The chatbot",
+      "item": [
+        {
+          "name": "use_assistant_quota()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/use_assistant_quota",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "use_assistant_quota"
+              ]
+            },
+            "description": "Who may call it: called by the chatbot server.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "Chatbot: assistant (Edge Function)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Which machines are down?\",\n  \"language\": \"en\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/functions/v1/assistant",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "functions",
+                "v1",
+                "assistant"
+              ]
+            },
+            "description": "Asks the AI helper (contract section 4.11). The answer is a suggestion and may be wrong."
+          }
+        }
+      ]
+    }
+  ]
+}
