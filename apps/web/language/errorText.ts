@@ -5,8 +5,13 @@
 // DRAFT: the Bangla words are a first try and need a Bangla speaker to read them.
 // Owned by Mithi.
 
-import type { ErrorCode, ExpenseErrorCode, Language } from '@garmentpulse/shared';
-import { isErrorCode, isExpenseErrorCode, UNKNOWN_ERROR } from '@garmentpulse/shared';
+import type { ErrorCode, ExpenseErrorCode, FactoryErrorCode, Language } from '@garmentpulse/shared';
+import {
+  isErrorCode,
+  isExpenseErrorCode,
+  isFactoryErrorCode,
+  UNKNOWN_ERROR,
+} from '@garmentpulse/shared';
 
 type Words = Record<Language, string>;
 
@@ -96,11 +101,38 @@ const EXPENSE_ERROR_TEXT: Record<ExpenseErrorCode, Words> = {
   },
 };
 
+/** Sentences for the factory layout problems (contract section 4.9). Bangla is a draft. */
+const FACTORY_ERROR_TEXT: Record<FactoryErrorCode, Words> = {
+  NAME_TAKEN: {
+    en: 'That floor number, name or code is already used. It may be in the removed list.',
+    bn: 'এই ফ্লোর নম্বর, নাম বা কোড আগেই ব্যবহার করা হয়েছে। সরানো তালিকায়ও থাকতে পারে।',
+  },
+  SEAT_TAKEN: {
+    en: 'Another machine stands on that seat of that floor.',
+    bn: 'ওই ফ্লোরের ওই আসনে আরেকটি মেশিন আছে।',
+  },
+  FLOOR_NOT_EMPTY: { en: 'This floor still has machines.', bn: 'এই ফ্লোরে এখনো মেশিন আছে।' },
+  MACHINE_TYPE_IN_USE: {
+    en: 'A machine still has this type.',
+    bn: 'একটি মেশিন এখনো এই ধরনের।',
+  },
+  MACHINE_HAS_OPEN_REPORT: {
+    en: 'This machine has an unfinished report.',
+    bn: 'এই মেশিনের একটি অসমাপ্ত রিপোর্ট আছে।',
+  },
+  MACHINE_HAS_HISTORY: {
+    en: 'This machine has old reports, so it cannot be deleted for ever.',
+    bn: 'এই মেশিনের পুরোনো রিপোর্ট আছে, তাই চিরতরে মোছা যাবে না।',
+  },
+  NOT_REMOVED: { en: 'Remove it first.', bn: 'আগে এটি সরান।' },
+};
+
 /** Turns an error from a backend call into a friendly sentence. */
 export function errorSentence(error: unknown, language: Language): string {
   const message = error instanceof Error ? error.message : '';
   const signUpSentence = SIGNUP_ERROR_TEXT[message];
   if (signUpSentence) return signUpSentence[language];
   if (isExpenseErrorCode(message)) return EXPENSE_ERROR_TEXT[message][language];
+  if (isFactoryErrorCode(message)) return FACTORY_ERROR_TEXT[message][language];
   return ERROR_TEXT[isErrorCode(message) ? message : UNKNOWN_ERROR][language];
 }
