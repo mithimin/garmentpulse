@@ -4,18 +4,18 @@
 //
 // The frame shared by the owner's pages (docs/mvp.md 2.5 and 3.1): the role door
 // (only an owner gets in), one shared copy of the repair costs
-// (data/ExpensesData.tsx), the denim top bar and a sidebar with FOUR pages:
+// (data/ExpensesData.tsx), the denim top bar and a sidebar with FIVE pages:
 //   - Dashboard     (/owner)          the Waiting / In progress / Resolved count boxes,
 //   - Reports       (/owner/reports)  a read-only list of all reports,
 //   - Repair costs  (/owner/expenses) the expense limit and approving costs; its
 //                                     bubble counts the costs waiting for the owner,
+//   - Factory setup (/owner/factory)  look at the floors and machines (no changes),
 //   - Manager codes (/owner/codes)    make one-time invite codes for new managers.
 // Owned by Mithi.
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { CreditCard } from 'lucide-react';
-import { KeyRound, LayoutDashboard, Receipt, Wrench } from 'lucide-react';
+import { CreditCard, Factory, KeyRound, LayoutDashboard, Receipt, Wrench } from 'lucide-react';
 import { canDecideExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
@@ -26,6 +26,7 @@ import { useReports } from '../../data/useDashboardData';
 import { SidebarShell } from '../../components/SidebarShell';
 import { ExpensesProvider, useSharedExpenses } from '../../data/ExpensesData';
 import { useLanguage } from '../../language/LanguageContext';
+import { layoutText } from '../../language/layoutText';
 import { planText } from '../../language/planText';
 import { screenText } from '../../language/screenText';
 
@@ -66,6 +67,12 @@ function OwnerFrame({ children }: { children: ReactNode }) {
       count: expenses.data?.filter(canDecideExpense).length,
     },
   ];
+  menu.push({
+    label: layoutText('title', language),
+    href: '/owner/factory',
+    icon: <Factory size={18} strokeWidth={1.8} aria-hidden="true" />,
+    active: pathname.startsWith('/owner/factory'),
+  });
   menu.push({
     label: screenText('codesTitle', language),
     href: '/owner/codes',

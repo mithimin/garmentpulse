@@ -18,6 +18,7 @@
   --
   --   The "FACTORIES:" checks at the very end make a SECOND factory and prove that
   --   the two cannot see or touch each other (that factory is undone too).
+  --   factory_walls_check.sql goes through EVERY table and function that way.
   --
   -- HOW TO RUN
   --   1. The migrations and supabase/seed.sql must already be applied, and the

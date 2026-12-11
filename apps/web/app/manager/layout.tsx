@@ -3,7 +3,7 @@
 // apps/web/app/manager/layout.tsx
 //
 // The frame shared by ALL manager pages (Dashboard, Machines, Technicians, Repair
-// costs, Invite codes):
+// costs, Factory setup, Invite codes):
 //   - the role door (only a manager gets in; others are sent away),
 //   - one shared copy of the reports and technicians (data/ManagerData.tsx) and of
 //     the repair costs (data/ExpensesData.tsx),
@@ -18,7 +18,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { Cog, KeyRound, LayoutDashboard, Receipt, Users } from 'lucide-react';
+import { Factory, Cog, KeyRound, LayoutDashboard, Receipt, Users } from 'lucide-react';
 import { canRecordExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
@@ -28,6 +28,7 @@ import { ManagerDataProvider, useManagerData } from '../../data/ManagerData';
 import { ExpenseNotices } from '../../components/ExpenseNotices';
 import { StatusAlerts } from '../../components/StatusAlerts';
 import { useLanguage } from '../../language/LanguageContext';
+import { layoutText } from '../../language/layoutText';
 import { screenText } from '../../language/screenText';
 
 export default function ManagerLayout({ children }: { children: ReactNode }) {
@@ -74,6 +75,12 @@ function ManagerFrame({ children }: { children: ReactNode }) {
       count: expenses.data?.filter(canRecordExpense).length,
     },
   ];
+  menu.push({
+    label: layoutText('title', language),
+    href: '/manager/factory',
+    icon: <Factory size={18} strokeWidth={1.8} aria-hidden="true" />,
+    active: pathname.startsWith('/manager/factory'),
+  });
   menu.push({
     label: screenText('menuInviteCodes', language),
     href: '/manager/codes',
