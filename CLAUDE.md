@@ -18,7 +18,7 @@ This file is the first thing every new Claude Code session reads. It says what G
   - **GarmentPulse Web**: a website dashboard for managers and the owner.
 - The first version is the **MVP** (the smallest version that still solves the main problem). See `docs/mvp.md`. Section 3.1 of that file lists the **second step** (repair costs and owner approval), which is being built now.
 
-**Current status:** the MVP works on the real backend and was tested on real devices. Sign-up with invite codes works on both apps. The second step is built: a limit for each part type, repair costs without photos, and the job details saved with each cost, on the phone and the website. A new worker gets a machine with the invite code, and an expired code frees its machine. All database files are on the real project and proven (322 database checks and 38 real client checks passed). The whole flow has not been tried on real devices. The Bangla words still need a Bangla speaker to check them. The live task list is in **Insprint**, not in this file.
+**Current status:** the MVP works on the real backend and was tested on real devices. Sign-up with invite codes works on both apps. The second step is built: a limit for each part type, repair costs without photos, and the job details saved with each cost, on the phone and the website. A new worker gets a machine with the invite code, and an expired code frees its machine. The chatbot is built. **Many factories share one system:** each factory sees only its own data, a new factory can register itself on the website, and the manager changes floors, machine types and machines by hand on the website. Each factory has a plan: **free** (at most 25 people, and finished reports and costs older than 3 months are hidden, not deleted) or paid (no limits). Paying is not built yet. All database files are on the real project and proven by the database checks, including a test that one factory can never see another. There is also a Postman collection of every backend call (`supabase/postman/`). The whole flow has not been tried on real devices with several factories. The Bangla words still need a Bangla speaker to check them. The live task list is in **Insprint**, not in this file.
 
 ---
 
@@ -126,6 +126,7 @@ The longer documents are read **when needed**, using the Doc Routes table below:
   - `packages/shared/`: code both apps use (types, status names, error codes, fake data, the calls to the backend)
   - `supabase/migrations/`: database changes, in order
   - `supabase/tests/`: database tests and real-login tests
+  - `supabase/postman/`: a Postman collection of every backend call (made by `scripts/make-postman.mjs`)
   - `docs/`: product, architecture, the API contract, and the MVP plan
 - **Database changes are always a new migration file.** Never edit an old one.
 - **Anything both apps need goes in `packages/shared`.** Never copy it.
@@ -165,9 +166,10 @@ Words explained: **Node** is the engine that runs our tools. **npm** is the tool
 **Quick pointers:**
 
 - The report flow: worker reports, then the manager assigns a **free** technician, then the technician accepts and updates the status. If all technicians are busy, the report waits in a **queue**.
-- The owner web app has three pages: **Dashboard**, **Reports** (read-only), and **Manager codes**. The owner cannot change any report.
+- The owner web app has these pages: **Dashboard**, **Reports** (read-only), **Repair costs**, **Factory** (floors and machines, read-only), **Manager codes** and **Plan**. The owner cannot change any report.
 - **Second step, repair costs:** a technician sends a repair cost: the part, the amount and what it was for (no photos). The job's details are saved with it. At or under that part's limit it is approved; otherwise it waits for the owner, who approves or rejects it. The owner can change the limits as often as needed. The manager records approved costs. Workers see no costs. See `docs/api-contract.md` section 4.8.
-- **Sign-up uses invite codes:** the owner makes manager codes, a manager makes worker and technician codes. A code works once and expires after 7 days. Owner accounts are made by hand (this changes when several factories is built, see `docs/mvp.md` section 3.1).
+- **Many factories, free and paid plans:** every person belongs to one factory and sees only its data. The free plan holds at most 25 people and hides finished reports and costs older than 3 months. See `docs/api-contract.md` section 2.8.
+- **Sign-up uses invite codes:** the owner makes manager codes, a manager makes worker and technician codes. A code works once and expires after 7 days. A **new factory registers itself** on the website, and its first person becomes that factory's owner. An invite code decides the factory as well as the role. (Owner accounts can still be approved by hand.)
 - Workers and technicians use the **phone app**. Managers and the owner use the **web app**. Logging into the wrong one fails with `WRONG_PLATFORM`.
 - The app has **two languages (Bangla and English)** with a small switch in the top-right corner of every screen.
 - Statuses are colour-coded **and** always have a word next to the colour.

@@ -11,7 +11,7 @@ This file is read when a session works inside `apps/mobile/`. It adds to the roo
 - Only **worker and technician accounts** work here. A manager or owner who logs in is signed out with a clear message (`WRONG_PLATFORM`).
 - **Both languages (Bangla and English)** are needed on the main screens. The language switch is a small pill button in the **top-right corner of every screen**.
 - Buttons are **48 px tall**, nothing tappable is smaller than 44 px, and status colours always come with a word. Follow [`docs/design-system.md`](../../docs/design-system.md).
-- Not built yet: voice input, the AI chatbot, push notifications, dark mode. Repair-cost screens are the **second step** and may be built (see `docs/api-contract.md` section 4.8).
+- Not built yet: voice input, push notifications, dark mode. The round chat button asks the real chatbot. Repair-cost screens are the **second step** and may be built (see `docs/api-contract.md` section 4.8).
 
 ## Read before you build
 
@@ -39,4 +39,4 @@ This file is read when a session works inside `apps/mobile/`. It adds to the roo
 
 ## Status
 
-The phone app runs on the real backend: login, reports, jobs, sign-up with invite codes, and live updates. The repair-cost form is built but not yet tried on a phone with the real database. The current picture lives in **Insprint**.
+The phone app runs on the real backend: login, reports, jobs, sign-up with invite codes, the chatbot, and live updates. A full free-plan factory refuses new sign-ups with a friendly sentence. The repair-cost form is built but not yet tried on a phone with the real database. The current picture lives in **Insprint**.
