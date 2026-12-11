@@ -308,6 +308,21 @@ describe.skipIf(missing.length > 0)('real client check', () => {
       expect(await codeOf(apis.tariq.getReport(newReportId))).toBe('NOT_FOUND');
     });
 
+    // Many factories (GP-67): the five test people share one factory, and the map
+    // table only hands them rows of that factory. (That a SECOND factory sees
+    // nothing is proven by api_rules_check.sql, which can make one and undo it.)
+    it('the test people belong to one factory and only get its machine rows', async () => {
+      const mine = (await apis.farhan.getMyProfile()).factory;
+      expect(mine?.name).toBeTruthy();
+      for (const name of ['nila', 'tariq', 'farhan', 'owner'] as const) {
+        expect((await apis[name].getMyProfile()).factory).toEqual(mine);
+        const { data, error } = await clients[name].from('machine_states').select('factory_id');
+        expect(error).toBeNull();
+        expect(data!.length).toBeGreaterThan(0);
+        expect(data!.every((row) => row.factory_id === mine!.id)).toBe(true);
+      }
+    });
+
     // The worker machine map: every logged-in person can read the live state of every
     // machine (and nothing else), through list_machine_states() and through live updates.
     it('every logged-in person can read the machine states, with two keys only', async () => {

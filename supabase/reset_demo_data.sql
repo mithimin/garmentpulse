@@ -28,6 +28,9 @@
 -- not end in "@example.com". That way it can never wipe the reports of a real
 -- factory by accident. Test accounts only.
 --
+-- Only the FIRST factory (the test one, migration 20261211100000) is cleaned.
+-- Other factories are never touched.
+--
 -- This deletes data. Do not run it unless you mean it.
 -- =============================================================================
 
@@ -37,7 +40,8 @@ declare
 begin
   select count(*) into v_real_accounts
   from public.profiles
-  where email not like '%@example.com';
+  where email not like '%@example.com'
+    and factory_id = '00000000-0000-4000-8000-000000000001';
 
   if v_real_accounts > 0 then
     raise exception
@@ -49,38 +53,43 @@ $$;
 
 -- Delete every expense first (a report with an expense cannot be deleted), and
 -- forget the owner's limit.
-delete from public.expenses;
-delete from public.expense_settings;
+delete from public.expenses where factory_id = '00000000-0000-4000-8000-000000000001';
+delete from public.expense_settings where factory_id = '00000000-0000-4000-8000-000000000001';
 -- Forget the limits set for each part. The five part types themselves stay.
-delete from public.part_limits;
+delete from public.part_limits where factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- Forget how many chatbot questions were asked.
-delete from public.assistant_usage;
+delete from public.assistant_usage where factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- Delete every report. People, machines and logins stay.
-delete from public.reports;
+delete from public.reports where factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- Delete every invite code, used or not. A code left over from a manual test
 -- would show up in the owner's and the managers' lists and confuse the rules
 -- check, which counts them. (People who already signed up with a code keep
 -- their accounts; they only forget which code they used.)
-delete from public.invite_codes;
+delete from public.invite_codes where factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- Nobody keeps a machine (supabase/seed.sql gives Nila hers again).
-update public.profiles set machine_id = null where machine_id is not null;
+update public.profiles set machine_id = null
+where machine_id is not null and factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- Take back layout changes made while testing: extra machines, types and floors
 -- go, so supabase/seed.sql can put the 45 machines back as they were.
 delete from public.machines
-where name !~ '^(Buttonhole machine 0[1-3]|Cutting machine 0[1-5]|Overlock machine 0[1-8]|Pressing machine 0[1-4]|Sewing machine (0[1-9]|1[0-9]|2[0-5]))$';
+where factory_id = '00000000-0000-4000-8000-000000000001'
+  and name !~ '^(Buttonhole machine 0[1-3]|Cutting machine 0[1-5]|Overlock machine 0[1-8]|Pressing machine 0[1-4]|Sewing machine (0[1-9]|1[0-9]|2[0-5]))$';
 update public.machines
-set seat = null, floor = null, type_id = null, retired_floor = null, retired_seat = null;
-delete from public.machine_types;
-delete from public.factory_floors;
+set seat = null, floor = null, type_id = null, retired_floor = null, retired_seat = null
+where factory_id = '00000000-0000-4000-8000-000000000001';
+delete from public.machine_types where factory_id = '00000000-0000-4000-8000-000000000001';
+delete from public.factory_floors where factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- Empty the Bangla names again. The rules check expects them empty. After the
 -- checks, supabase/fill_bangla_test_names.sql writes them back for the demo.
-update public.profiles set display_name_bn = null where display_name_bn is not null;
-update public.machines set name_bn = null where name_bn is not null;
+update public.profiles set display_name_bn = null
+where display_name_bn is not null and factory_id = '00000000-0000-4000-8000-000000000001';
+update public.machines set name_bn = null
+where name_bn is not null and factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- Now run supabase/seed.sql to put the 4 story reports back.

@@ -97,7 +97,7 @@ begin
     ('Sewing machine 24', 'সেলাই মেশিন ২৪'),
     ('Sewing machine 25', 'সেলাই মেশিন ২৫')
   ) as v (name, bn)
-  where m.name = v.name;
+  where m.name = v.name and m.factory_id = '00000000-0000-4000-8000-000000000001';
   get diagnostics v_machines = row_count;
 
   if v_people <> 5 or v_machines <> 45 then
@@ -112,5 +112,5 @@ $$;
 select 'person' as kind, email as english, display_name_bn as bangla
 from public.profiles
 union all
-select 'machine', name, name_bn from public.machines
+select 'machine', name, name_bn from public.machines where factory_id = '00000000-0000-4000-8000-000000000001'
 order by 1, 2;

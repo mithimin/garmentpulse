@@ -4,17 +4,20 @@
   -- What this file does, in plain words:
   --   Acts as each test person (Nila the worker, Tariq and Hasan the
   --   technicians, Farhan the manager, Mr. Rahman the owner, plus "nobody")
-  --   and tries about 300 things against the real functions and tables. The
+  --   and tries about 600 things against the real functions and tables. The
   --   last part tests SIGN-UP WITH INVITE CODES: the code functions and the
   --   sign-up guard (it adds pretend new people to the login list, and the
   --   final "error" removes them again).
   --   Allowed actions must WORK. Forbidden actions must FAIL with the exact
-  --   error code from docs/api-contract.md. The "EXPENSE:" checks at the end
+  --   error code from docs/api-contract.md. The "EXPENSE:" checks near the end
   --   cover the repair costs, the part limits and the storage rules for old photos (they add
   --   pretend photo rows, which are undone too). For example:
   --     * a worker cannot assign a technician            -> NOT_ALLOWED
   --     * a busy technician cannot get a second job      -> TECHNICIAN_BUSY
   --     * nobody can write a table directly              -> permission denied
+  --
+  --   The "FACTORIES:" checks at the very end make a SECOND factory and prove that
+  --   the two cannot see or touch each other (that factory is undone too).
   --
   -- HOW TO RUN
   --   1. The migrations and supabase/seed.sql must already be applied, and the
@@ -46,6 +49,7 @@
   declare
     -- The list of checks. Each one has:
     --   email  = who is asking (missing = nobody is logged in)
+    --   nobody = true: a postgres check that must have no person behind it
     --   role   = database role to use (default: authenticated). "anon" = a
     --            visitor who is not logged in. "postgres" = the database owner,
     --            used to add pretend people to the login list.
@@ -57,14 +61,14 @@
     -- Words starting with $ (like $NILA, or $CODE_WRK that an earlier check
     -- saved) are replaced by the real values below.
     v_tests jsonb := $json$[
-      {"name": "MACHINE IDS: set up, remember Sewing machine 01", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 01'", "check": "$1->>'id' is not null", "save": "MID_01"},
-      {"name": "MACHINE IDS: set up, remember Sewing machine 02", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 02'", "check": "$1->>'id' is not null", "save": "MID_02"},
-      {"name": "MACHINE IDS: set up, remember Sewing machine 03", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 03'", "check": "$1->>'id' is not null", "save": "MID_03"},
-      {"name": "MACHINE IDS: set up, remember Sewing machine 04", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 04'", "check": "$1->>'id' is not null", "save": "MID_04"},
-      {"name": "MACHINE IDS: set up, remember Sewing machine 05", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 05'", "check": "$1->>'id' is not null", "save": "MID_05"},
-      {"name": "MACHINE IDS: set up, remember Sewing machine 06", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 06'", "check": "$1->>'id' is not null", "save": "MID_06"},
-      {"name": "MACHINE IDS: set up, remember Sewing machine 14", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 14'", "check": "$1->>'id' is not null", "save": "MID_14"},
-      {"name": "MACHINE IDS: set up, remember Sewing machine 20", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 20'", "check": "$1->>'id' is not null", "save": "MID_20"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 01", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 01' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_01"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 02", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 02' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_02"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 03", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 03' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_03"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 04", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 04' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_04"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 05", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 05' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_05"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 06", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 06' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_06"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 14", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 14' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_14"},
+      {"name": "MACHINE IDS: set up, remember Sewing machine 20", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Sewing machine 20' and factory_id = '00000000-0000-4000-8000-000000000001'", "check": "$1->>'id' is not null", "save": "MID_20"},
       {"name": "Nobody logged in cannot list reports", "call": "select public.list_reports()", "error": "NOT_AUTHENTICATED"},
       {"name": "Anonymous role cannot call functions at all", "role": "anon", "call": "select public.list_reports()", "error": "permission denied for function list_reports"},
       {"name": "Worker: get my profile", "email": "nila@example.com", "call": "select public.get_my_profile()", "check": "$1->>'role' = 'worker'"},
@@ -168,10 +172,10 @@
       {"name": "GUARD: the new worker still cannot do a manager's job", "email": "newworker@example.com", "call": "select public.list_reports()", "error": "NOT_ALLOWED"},
       {"name": "GUARD: the new technician cannot make codes", "email": "newtech@example.com", "call": "select public.create_invite_code('worker')", "error": "NOT_ALLOWED"},
       {"name": "GUARD: the manager now lists only the unused code (1)", "email": "farhan@example.com", "call": "select public.list_invite_codes()", "check": "jsonb_array_length($1) = 1 and $1->0->>'code' = '$CODE_WRK3'"},
-      {"name": "GUARD: set up an expired code", "role": "postgres", "call": "with x as (insert into public.invite_codes (code, role, created_by, expires_at) values ('MNPQRSTUVW', 'worker', '$FARHAN', now() - interval '1 day') returning id) select to_jsonb(1)"},
+      {"name": "GUARD: set up an expired code", "role": "postgres", "call": "with x as (insert into public.invite_codes (factory_id, code, role, created_by, expires_at) values ('00000000-0000-4000-8000-000000000001', 'MNPQRSTUVW', 'worker', '$FARHAN', now() - interval '1 day') returning id) select to_jsonb(1)"},
       {"name": "GUARD: an expired code is not valid to check", "role": "anon", "call": "select public.check_invite_code('MNPQRSTUVW')", "error": "INVALID_CODE"},
       {"name": "GUARD: an expired code cannot sign anyone up", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'late@example.com', jsonb_build_object('invite_code', 'MNPQRSTUVW', 'display_name', 'Late')) returning id) select to_jsonb(1)", "error": "INVALID_CODE"},
-      {"name": "GUARD: set up a pre-approved owner email", "role": "postgres", "call": "with x as (insert into public.approved_accounts (email, role, display_name) values ('newowner@example.com', 'owner', 'New Owner') returning email) select to_jsonb(1)"},
+      {"name": "GUARD: set up a pre-approved owner email", "role": "postgres", "call": "with x as (insert into public.approved_accounts (factory_id, email, role, display_name) values ('00000000-0000-4000-8000-000000000001', 'newowner@example.com', 'owner', 'New Owner') returning email) select to_jsonb(1)"},
       {"name": "GUARD: a pre-approved email gets in without a code (the typed name is ignored)", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'newowner@example.com', jsonb_build_object('display_name', 'Fake Name')) returning id) select to_jsonb(1)"},
       {"name": "GUARD: the pre-approved profile has the role and name from Sakib's list", "role": "postgres", "call": "select to_jsonb(p) from public.profiles p where p.email = 'newowner@example.com'", "check": "$1->>'role' = 'owner' and $1->>'display_name' = 'New Owner'"},
       {"name": "BANGLA: a profile has the display_name_bn field, empty (null)", "email": "nila@example.com", "call": "select public.get_my_profile()", "check": "$1->'display_name_bn' = 'null'::jsonb"},
@@ -196,7 +200,7 @@
       {"name": "BANGLA GUARD: set up one more worker code", "email": "farhan@example.com", "call": "select public.create_invite_code('worker', '$MID_05')", "check": "$1->>'role' = 'worker'", "save": "CODE_WRK4"},
       {"name": "BANGLA GUARD: a sign-up with a blank Bangla name works", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'bnblank@example.com', jsonb_build_object('invite_code', '$CODE_WRK4', 'display_name', 'Blank Bangla', 'display_name_bn', '   ')) returning id) select to_jsonb(1)"},
       {"name": "BANGLA GUARD: a blank Bangla name saves nothing (null)", "role": "postgres", "call": "select to_jsonb(p) from public.profiles p where p.email = 'bnblank@example.com'", "check": "$1->'display_name_bn' = 'null'::jsonb"},
-      {"name": "BANGLA GUARD: set up a pre-approved account with a Bangla name", "role": "postgres", "call": "with x as (insert into public.approved_accounts (email, role, display_name, display_name_bn) values ('bnowner@example.com', 'owner', 'Bangla Owner', 'বাংলা মালিক') returning email) select to_jsonb(1)"},
+      {"name": "BANGLA GUARD: set up a pre-approved account with a Bangla name", "role": "postgres", "call": "with x as (insert into public.approved_accounts (factory_id, email, role, display_name, display_name_bn) values ('00000000-0000-4000-8000-000000000001', 'bnowner@example.com', 'owner', 'Bangla Owner', 'বাংলা মালিক') returning email) select to_jsonb(1)"},
       {"name": "BANGLA GUARD: a pre-approved account gets the Bangla name from Sakib's list, not from the form", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'bnowner@example.com', jsonb_build_object('display_name_bn', 'typed by the person')) returning id) select to_jsonb(1)"},
       {"name": "BANGLA GUARD: the pre-approved profile has the Bangla name from the list", "role": "postgres", "call": "select to_jsonb(p) from public.profiles p where p.email = 'bnowner@example.com'", "check": "$1->>'display_name_bn' = 'বাংলা মালিক' and $1->>'role' = 'owner'"},
       {"name": "MACHINE CODE: the machine list has a code for every machine (SM-01 style)", "email": "nila@example.com", "call": "select public.list_machines()", "check": "jsonb_array_length($1) = 45 and not exists (select 1 from jsonb_array_elements($1) e where e->>'code' is null or e->>'code' !~ '^[A-Z]{2}-[0-9]{2}$')"},
@@ -237,7 +241,7 @@
       {"name": "MSTATE: only the queued report is left, so the machine is down again", "email": "nila@example.com", "call": "select public.list_machine_states()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'machine_id' = '$M1' and e->>'state' = 'down')"},
       {"name": "MSTATE: set up, every report is deleted", "role": "postgres", "call": "with x as (delete from public.reports returning 1) select to_jsonb(1)"},
       {"name": "MSTATE: with no reports left every machine is ok again", "email": "nila@example.com", "call": "select public.list_machine_states()", "check": "not exists (select 1 from jsonb_array_elements($1) e where e->>'state' <> 'ok')"},
-      {"name": "MSTATE: a worker can read the table directly (live updates need it): 45 rows, two keys", "email": "nila@example.com", "call": "select jsonb_agg(to_jsonb(s)) from public.machine_states s", "check": "jsonb_array_length($1) = 45 and not exists (select 1 from jsonb_array_elements($1) e where (select count(*) from jsonb_object_keys(e)) <> 2)"},
+      {"name": "MSTATE: a worker can read the table directly (live updates need it): 45 rows of her own factory, three keys", "email": "nila@example.com", "call": "select jsonb_agg(to_jsonb(s)) from public.machine_states s", "check": "jsonb_array_length($1) = 45 and not exists (select 1 from jsonb_array_elements($1) e where (select count(*) from jsonb_object_keys(e)) <> 3)"},
       {"name": "MSTATE: a worker cannot insert into the table", "email": "nila@example.com", "call": "with x as (insert into public.machine_states (machine_id, state) values ('$M1', 'down') returning 1) select to_jsonb(1)", "error": "permission denied for table machine_states"},
       {"name": "MSTATE: a worker cannot change the table", "email": "nila@example.com", "call": "with x as (update public.machine_states set state = 'down' returning 1) select to_jsonb(1)", "error": "permission denied for table machine_states"},
       {"name": "MSTATE: a worker cannot delete from the table", "email": "nila@example.com", "call": "with x as (delete from public.machine_states returning 1) select to_jsonb(1)", "error": "permission denied for table machine_states"},
@@ -493,15 +497,164 @@
       {"name": "ASSISTANT: nobody logged in cannot ask", "call": "select public.use_assistant_quota()", "error": "NOT_AUTHENTICATED"},
       {"name": "ASSISTANT: a worker cannot read the usage table", "email": "nila@example.com", "call": "select to_jsonb(count(*)) from public.assistant_usage", "error": "permission denied for table assistant_usage"},
       {"name": "ASSISTANT: a worker cannot clear her own count", "email": "nila@example.com", "call": "with x as (delete from public.assistant_usage returning 1) select to_jsonb(count(*)) from x", "error": "permission denied for table assistant_usage"},
-      {"name": "ASSISTANT: set up, 19 more questions this hour", "role": "postgres", "call": "with x as (insert into public.assistant_usage (profile_id, asked_at) select '$NILA', clock_timestamp() - interval '1 minute' from generate_series(1, 19) returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: set up, 19 more questions this hour", "role": "postgres", "call": "with x as (insert into public.assistant_usage (factory_id, profile_id, asked_at) select '00000000-0000-4000-8000-000000000001', '$NILA', clock_timestamp() - interval '1 minute' from generate_series(1, 19) returning 1) select to_jsonb(count(*)) from x"},
       {"name": "ASSISTANT: the 21st question in an hour is refused", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "error": "ASSISTANT_BUSY"},
       {"name": "ASSISTANT: another person is not affected", "email": "tariq@example.com", "call": "select public.use_assistant_quota()", "check": "($1->>'left_this_hour')::int = 18"},
       {"name": "ASSISTANT: set up, start again", "role": "postgres", "call": "with x as (delete from public.assistant_usage returning 1) select to_jsonb(count(*)) from x"},
-      {"name": "ASSISTANT: set up, 60 questions earlier today", "role": "postgres", "call": "with x as (insert into public.assistant_usage (profile_id, asked_at) select '$NILA', clock_timestamp() - interval '3 hours' from generate_series(1, 60) returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: set up, 60 questions earlier today", "role": "postgres", "call": "with x as (insert into public.assistant_usage (factory_id, profile_id, asked_at) select '00000000-0000-4000-8000-000000000001', '$NILA', clock_timestamp() - interval '3 hours' from generate_series(1, 60) returning 1) select to_jsonb(count(*)) from x"},
       {"name": "ASSISTANT: the 61st question in a day is refused", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "error": "ASSISTANT_BUSY"},
       {"name": "ASSISTANT: set up, start again with day old questions", "role": "postgres", "call": "with x as (delete from public.assistant_usage returning 1) select to_jsonb(count(*)) from x"},
-      {"name": "ASSISTANT: set up, 60 questions two days ago", "role": "postgres", "call": "with x as (insert into public.assistant_usage (profile_id, asked_at) select '$NILA', clock_timestamp() - interval '2 days' from generate_series(1, 60) returning 1) select to_jsonb(count(*)) from x"},
-      {"name": "ASSISTANT: old questions do not count", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "check": "($1->>'left_this_hour')::int = 19"}
+      {"name": "ASSISTANT: set up, 60 questions two days ago", "role": "postgres", "call": "with x as (insert into public.assistant_usage (factory_id, profile_id, asked_at) select '00000000-0000-4000-8000-000000000001', '$NILA', clock_timestamp() - interval '2 days' from generate_series(1, 60) returning 1) select to_jsonb(count(*)) from x"},
+      {"name": "ASSISTANT: old questions do not count", "email": "nila@example.com", "call": "select public.use_assistant_quota()", "check": "($1->>'left_this_hour')::int = 19"},
+      {"name": "FACTORIES: remember a repair cost of the first factory", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.expenses where factory_id = '00000000-0000-4000-8000-000000000001' order by (status = 'waiting') desc limit 1", "check": "$1->>'id' is not null", "save": "A_EXP"},
+      {"name": "FACTORIES: remember a part of the first factory", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.part_types where factory_id = '00000000-0000-4000-8000-000000000001' and name = 'Needles'", "check": "$1->>'id' is not null", "save": "A_PART"},
+      {"name": "FACTORIES: remember a machine type of the first factory", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machine_types where factory_id = '00000000-0000-4000-8000-000000000001' and name = 'Sewing'", "check": "$1->>'id' is not null", "save": "A_TYPE"},
+      {"name": "FACTORIES: remember an unfinished report of the first factory", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.reports where factory_id = '00000000-0000-4000-8000-000000000001' order by (status <> 'resolved') desc, id limit 1", "check": "$1->>'id' is not null", "save": "A_REP"},
+      {"name": "FACTORIES: the first manager can open that report", "email": "farhan@example.com", "call": "select public.get_report('$A_REP')", "check": "$1->>'id' = '$A_REP'"},
+      {"name": "FACTORIES: the first manager can open that repair cost", "email": "farhan@example.com", "call": "select public.get_expense('$A_EXP')", "check": "$1->>'id' = '$A_EXP'"},
+      {"name": "FACTORIES: the first factory removes a floor of its own (setup)", "email": "farhan@example.com", "call": "select public.add_floor(77)"},
+      {"name": "FACTORIES: the first factory removes it", "email": "farhan@example.com", "call": "select public.remove_floor(77)"},
+      {"name": "FACTORIES: the first factory adds a machine type to remove (setup)", "email": "farhan@example.com", "call": "select public.add_machine_type('Gone type')", "save": "A_GONE"},
+      {"name": "FACTORIES: the first factory removes that type", "email": "farhan@example.com", "call": "select public.remove_machine_type('$A_GONE')"},
+      {"name": "FACTORIES: the first factory adds a machine on floor 2, seat Z9 (setup)", "email": "farhan@example.com", "call": "select public.add_machine('Seat holder', '$A_TYPE', 2, 'HOLD-1', 'Z9')"},
+      {"name": "FACTORIES: the first factory adds a machine to remove (setup)", "email": "farhan@example.com", "call": "select public.add_machine('Gone machine', '$A_TYPE', 2)"},
+      {"name": "FACTORIES: remember it", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where factory_id = '00000000-0000-4000-8000-000000000001' and name = 'Gone machine'", "save": "A_GONEM"},
+      {"name": "FACTORIES: the first factory removes that machine", "email": "farhan@example.com", "call": "select public.remove_machine('$A_GONEM')"},
+      {"name": "FACTORIES: set up a second factory", "role": "postgres", "call": "with x as (insert into public.factories (id, name) values ('00000000-0000-4000-8000-00000000000b', 'Second factory') returning id) select to_jsonb(1)"},
+      {"name": "FACTORIES: the new factory starts with its own five part types", "role": "postgres", "call": "select to_jsonb(count(*)) from public.part_types where factory_id = '00000000-0000-4000-8000-00000000000b'", "check": "($1 #>> '{}')::int = 5"},
+      {"name": "FACTORIES: approve an owner for the second factory", "role": "postgres", "call": "with x as (insert into public.approved_accounts (factory_id, email, role, display_name) values ('00000000-0000-4000-8000-00000000000b', 'ownerb@example.com', 'owner', 'Owner B') returning email) select to_jsonb(1)"},
+      {"name": "FACTORIES: the owner of the second factory signs up", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'ownerb@example.com', '{}'::jsonb) returning id) select to_jsonb(1)"},
+      {"name": "FACTORIES: the owner sees the name of their own factory", "email": "ownerb@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory'->>'name' = 'Second factory'"},
+      {"name": "FACTORIES: the first owner still belongs to the first factory", "email": "owner@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory'->>'id' = '00000000-0000-4000-8000-000000000001'"},
+      {"name": "FACTORIES: the second owner makes a manager code", "email": "ownerb@example.com", "call": "select public.create_invite_code('manager')", "check": "$1->>'role' = 'manager'", "save": "B_CMGR"},
+      {"name": "FACTORIES: a manager signs up with that code (a factory typed by hand is ignored)", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'managerb@example.com', jsonb_build_object('invite_code', '$B_CMGR', 'display_name', 'Manager B', 'factory_id', '00000000-0000-4000-8000-000000000001')) returning id) select to_jsonb(1)"},
+      {"name": "FACTORIES: the manager landed in the second factory, from the code", "email": "managerb@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory'->>'id' = '00000000-0000-4000-8000-00000000000b'"},
+      {"name": "FACTORIES: the new factory has no machines yet", "email": "managerb@example.com", "call": "select public.list_machines()", "check": "jsonb_array_length($1) = 0"},
+      {"name": "FACTORIES: the new factory has no floors yet", "email": "managerb@example.com", "call": "select public.list_floors()", "check": "jsonb_array_length($1) = 0"},
+      {"name": "FACTORIES: the same floor number as the first factory can be added", "email": "managerb@example.com", "call": "select public.add_floor(2)", "check": "($1->>'machine_count')::int = 0"},
+      {"name": "FACTORIES: the same machine type name can be added", "email": "managerb@example.com", "call": "select public.add_machine_type('Sewing')", "check": "$1->>'name' = 'Sewing'", "save": "B_TYPE"},
+      {"name": "FACTORIES: the same machine name, code and seat can be added", "email": "managerb@example.com", "call": "select public.add_machine('Sewing machine 14', '$B_TYPE', 2, 'SM-14', 'A4')", "check": "$1->>'seat' = 'A4'"},
+      {"name": "FACTORIES: remember that machine", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where factory_id = '00000000-0000-4000-8000-00000000000b'", "save": "B_MACH"},
+      {"name": "FACTORIES: floor 2 of the second factory counts only its own machine", "email": "managerb@example.com", "call": "select public.list_floors()", "check": "jsonb_array_length($1) = 1 and ($1->0->>'machine_count')::int = 1"},
+      {"name": "FACTORIES: floor 2 of the first factory does not count it", "email": "farhan@example.com", "call": "select public.list_floors()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'number' = '2' and (e->>'machine_count')::int = (select count(*) from public.machines where factory_id = '00000000-0000-4000-8000-000000000001' and floor = 2 and retired_at is null))"},
+      {"name": "FACTORIES: the manager makes a worker code", "email": "managerb@example.com", "call": "select public.create_invite_code('worker', '$B_MACH')", "check": "$1->>'role' = 'worker'", "save": "B_CWRK"},
+      {"name": "FACTORIES: the manager makes a technician code", "email": "managerb@example.com", "call": "select public.create_invite_code('technician')", "check": "$1->>'role' = 'technician'", "save": "B_CTEC"},
+      {"name": "FACTORIES: a worker signs up", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'workerb@example.com', jsonb_build_object('invite_code', '$B_CWRK', 'display_name', 'Worker B')) returning id) select to_jsonb(1)"},
+      {"name": "FACTORIES: a technician signs up", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'techb@example.com', jsonb_build_object('invite_code', '$B_CTEC', 'display_name', 'Tech B')) returning id) select to_jsonb(1)"},
+      {"name": "FACTORIES: remember the two new people", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.profiles where email = 'workerb@example.com'", "save": "B_WORKER"},
+      {"name": "FACTORIES: and the technician", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.profiles where email = 'techb@example.com'", "save": "B_TECH"},
+      {"name": "FACTORIES: the second worker reports their machine", "email": "workerb@example.com", "call": "select public.create_report('$B_MACH', 'Factory B problem.')", "check": "$1->>'status' = 'waiting'", "save": "B_REP"},
+      {"name": "FACTORIES: the second manager sees only their own report", "email": "managerb@example.com", "call": "select public.list_reports()", "check": "jsonb_array_length($1) = 1 and $1->0->>'description' = 'Factory B problem.'"},
+      {"name": "FACTORIES: the second owner sees only their own report", "email": "ownerb@example.com", "call": "select public.list_reports()", "check": "jsonb_array_length($1) = 1"},
+      {"name": "FACTORIES: the second owner counts only their own report", "email": "ownerb@example.com", "call": "select public.get_owner_summary()", "check": "$1->>'waiting' = '1' and $1->>'in_progress' = '0' and $1->>'resolved' = '0'"},
+      {"name": "FACTORIES: the first manager does not see the new report", "email": "farhan@example.com", "call": "select public.list_reports()", "check": "jsonb_array_length($1) = (select count(*) from public.reports where factory_id = '00000000-0000-4000-8000-000000000001') and not exists (select 1 from jsonb_array_elements($1) e where e->>'id' = '$B_REP')"},
+      {"name": "FACTORIES: only their own machine in the list", "email": "managerb@example.com", "call": "select public.list_machines()", "check": "jsonb_array_length($1) = 1"},
+      {"name": "FACTORIES: only their own machine on the map", "email": "workerb@example.com", "call": "select public.list_machine_states()", "check": "jsonb_array_length($1) = 1 and $1->0->>'machine_id' = '$B_MACH' and $1->0->>'state' = 'down'"},
+      {"name": "FACTORIES: the first factory map does not have it", "email": "farhan@example.com", "call": "select public.list_machine_states()", "check": "not exists (select 1 from jsonb_array_elements($1) e where e->>'machine_id' = '$B_MACH')"},
+      {"name": "FACTORIES: only their own technicians", "email": "managerb@example.com", "call": "select public.list_technicians()", "check": "jsonb_array_length($1) = 1 and $1->0->>'id' = '$B_TECH'"},
+      {"name": "FACTORIES: the first manager does not see the new technician", "email": "farhan@example.com", "call": "select public.list_technicians()", "check": "not exists (select 1 from jsonb_array_elements($1) e where e->>'id' = '$B_TECH')"},
+      {"name": "FACTORIES: only their own workers", "email": "ownerb@example.com", "call": "select public.list_workers()", "check": "jsonb_array_length($1) = 1 and $1->0->>'id' = '$B_WORKER'"},
+      {"name": "FACTORIES: only their own machines on the layout page", "email": "ownerb@example.com", "call": "select public.list_factory_machines()", "check": "jsonb_array_length($1) = 1"},
+      {"name": "FACTORIES: only their own machine types", "email": "ownerb@example.com", "call": "select public.list_machine_types()", "check": "jsonb_array_length($1) = 1"},
+      {"name": "FACTORIES: no removed things of the first factory (machines)", "email": "managerb@example.com", "call": "select public.list_removed_machines()", "check": "jsonb_array_length($1) = 0"},
+      {"name": "FACTORIES: no removed things of the first factory (floors)", "email": "managerb@example.com", "call": "select public.list_removed_floors()", "check": "jsonb_array_length($1) = 0"},
+      {"name": "FACTORIES: no removed things of the first factory (types)", "email": "managerb@example.com", "call": "select public.list_removed_machine_types()", "check": "jsonb_array_length($1) = 0"},
+      {"name": "FACTORIES: no free machines of the first factory", "email": "managerb@example.com", "call": "select public.list_free_machines()", "check": "jsonb_array_length($1) = 0"},
+      {"name": "FACTORIES: no repair costs of the first factory", "email": "ownerb@example.com", "call": "select public.list_expenses()", "check": "jsonb_array_length($1) = 0"},
+      {"name": "FACTORIES: part limits of the first factory are not shown", "email": "ownerb@example.com", "call": "select public.list_part_types()", "check": "jsonb_array_length($1) = 5 and not exists (select 1 from jsonb_array_elements($1) e where e->'limit' <> 'null'::jsonb or e->>'id' = '$A_PART')"},
+      {"name": "FACTORIES: the single expense limit starts empty there", "email": "ownerb@example.com", "call": "select public.get_expense_limit()", "check": "$1->'amount' = 'null'::jsonb"},
+      {"name": "FACTORIES: the first owner does not see the second factory codes", "email": "owner@example.com", "call": "select public.list_invite_codes()", "check": "not exists (select 1 from jsonb_array_elements($1) e where e->>'code' = '$B_CMGR')"},
+      {"name": "FACTORIES: the second worker reads 1 report(s) from the table", "email": "workerb@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second worker reads only 1 machine state from the table", "email": "workerb@example.com", "call": "select to_jsonb(count(*)) from public.machine_states", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second worker reads no repair costs from the table", "email": "workerb@example.com", "call": "select to_jsonb(count(*)) from public.expenses", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: the second technician reads 0 report(s) from the table", "email": "techb@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: the second technician reads only 1 machine state from the table", "email": "techb@example.com", "call": "select to_jsonb(count(*)) from public.machine_states", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second technician reads no repair costs from the table", "email": "techb@example.com", "call": "select to_jsonb(count(*)) from public.expenses", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: the second manager reads 1 report(s) from the table", "email": "managerb@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second manager reads only 1 machine state from the table", "email": "managerb@example.com", "call": "select to_jsonb(count(*)) from public.machine_states", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second manager reads no repair costs from the table", "email": "managerb@example.com", "call": "select to_jsonb(count(*)) from public.expenses", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: the second owner reads 1 report(s) from the table", "email": "ownerb@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second owner reads only 1 machine state from the table", "email": "ownerb@example.com", "call": "select to_jsonb(count(*)) from public.machine_states", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second owner reads no repair costs from the table", "email": "ownerb@example.com", "call": "select to_jsonb(count(*)) from public.expenses", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: the first manager reads no report of the second factory", "email": "farhan@example.com", "call": "select to_jsonb(count(*)) from public.reports where id = '$B_REP'", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: nobody can read the factories table", "email": "ownerb@example.com", "call": "select to_jsonb(count(*)) from public.factories", "error": "permission denied for table factories"},
+      {"name": "FACTORIES: the second worker cannot open a report of the first", "email": "workerb@example.com", "call": "select public.get_report('$A_REP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the second worker cannot open a repair cost of the first", "email": "workerb@example.com", "call": "select public.get_expense('$A_EXP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the second technician cannot open a report of the first", "email": "techb@example.com", "call": "select public.get_report('$A_REP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the second technician cannot open a repair cost of the first", "email": "techb@example.com", "call": "select public.get_expense('$A_EXP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the second manager cannot open a report of the first", "email": "managerb@example.com", "call": "select public.get_report('$A_REP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the second manager cannot open a repair cost of the first", "email": "managerb@example.com", "call": "select public.get_expense('$A_EXP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the second owner cannot open a report of the first", "email": "ownerb@example.com", "call": "select public.get_report('$A_REP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the second owner cannot open a repair cost of the first", "email": "ownerb@example.com", "call": "select public.get_expense('$A_EXP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot give their technician a job of the first", "email": "managerb@example.com", "call": "select public.assign_technician('$A_REP', '$B_TECH')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot give a technician of the first their job", "email": "managerb@example.com", "call": "select public.assign_technician('$B_REP', '$HASAN')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the first manager cannot reach their report either", "email": "farhan@example.com", "call": "select public.assign_technician('$B_REP', '$HASAN')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot accept a job of the first", "email": "techb@example.com", "call": "select public.accept_job('$A_REP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot move a job of the first", "email": "techb@example.com", "call": "select public.update_job_status('$A_REP', 'resolved')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot report a machine of the first", "email": "workerb@example.com", "call": "select public.create_report('$M1', 'sneaky')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot send a cost for a job of the first", "email": "techb@example.com", "call": "select public.submit_expense('$A_REP', '$A_PART', 10, 'sneaky')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: give the second technician their own job", "email": "managerb@example.com", "call": "select public.assign_technician('$B_REP', '$B_TECH')", "check": "$1->'technician'->>'id' = '$B_TECH'"},
+      {"name": "FACTORIES: they accept it", "email": "techb@example.com", "call": "select public.accept_job('$B_REP')"},
+      {"name": "FACTORIES: and start it", "email": "techb@example.com", "call": "select public.update_job_status('$B_REP', 'in_progress')"},
+      {"name": "FACTORIES: cannot use a part of the first factory in a cost", "email": "techb@example.com", "call": "select public.submit_expense('$B_REP', '$A_PART', 10, 'sneaky')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot decide a cost of the first", "email": "ownerb@example.com", "call": "select public.decide_expense('$A_EXP', 'approved')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot record a cost of the first", "email": "managerb@example.com", "call": "select public.record_expense('$A_EXP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot set a limit for a part of the first", "email": "ownerb@example.com", "call": "select public.set_part_limit('$A_PART', 1)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot read the limit history of the first", "email": "ownerb@example.com", "call": "select public.get_part_limit_history('$A_PART')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot make a worker code for a machine of the first", "email": "managerb@example.com", "call": "select public.create_invite_code('worker', '$M1')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot give a worker of the first a machine", "email": "managerb@example.com", "call": "select public.set_worker_machine('$NILA', '$B_MACH')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot take away the machine of a worker of the first", "email": "managerb@example.com", "call": "select public.set_worker_machine('$NILA')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot give their worker a machine of the first", "email": "managerb@example.com", "call": "select public.set_worker_machine('$B_WORKER', '$M1')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot change a machine of the first", "email": "managerb@example.com", "call": "select public.update_machine('$M1', 'Taken over', '$B_TYPE', 2)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot remove a machine of the first", "email": "managerb@example.com", "call": "select public.remove_machine('$M1')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot bring back a machine of the first", "email": "managerb@example.com", "call": "select public.restore_machine('$M1')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot delete a machine of the first", "email": "managerb@example.com", "call": "select public.delete_machine('$M1')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot use a machine type of the first", "email": "managerb@example.com", "call": "select public.add_machine('New one', '$A_TYPE', 2)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot rename a machine type of the first", "email": "managerb@example.com", "call": "select public.rename_machine_type('$A_TYPE', 'Mine')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot remove a machine type of the first", "email": "managerb@example.com", "call": "select public.remove_machine_type('$A_TYPE')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot bring back a machine type of the first", "email": "managerb@example.com", "call": "select public.restore_machine_type('$A_TYPE')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot delete a machine type of the first", "email": "managerb@example.com", "call": "select public.delete_machine_type('$A_TYPE')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot bring back a removed machine of the first", "email": "managerb@example.com", "call": "select public.restore_machine('$A_GONEM')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot delete a removed machine of the first", "email": "managerb@example.com", "call": "select public.delete_machine('$A_GONEM')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot bring back a removed type of the first", "email": "managerb@example.com", "call": "select public.restore_machine_type('$A_GONE')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot delete a removed type of the first", "email": "managerb@example.com", "call": "select public.delete_machine_type('$A_GONE')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot bring back a removed floor of the first", "email": "managerb@example.com", "call": "select public.restore_floor(77)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot delete a removed floor of the first", "email": "managerb@example.com", "call": "select public.delete_floor(77)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot rename a floor that only the first has", "email": "managerb@example.com", "call": "select public.rename_floor(3, 'Mine')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot remove a floor that only the first has", "email": "managerb@example.com", "call": "select public.remove_floor(3)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot bring back a floor that only the first has", "email": "managerb@example.com", "call": "select public.restore_floor(3)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot delete a floor that only the first has", "email": "managerb@example.com", "call": "select public.delete_floor(3)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: cannot put a machine on a floor that only the first has", "email": "managerb@example.com", "call": "select public.add_machine('New one', '$B_TYPE', 3)", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: adds floor 1, which the first factory also has", "email": "managerb@example.com", "call": "select public.add_floor(1)"},
+      {"name": "FACTORIES: can remove their own empty floor 1, although the first has machines on floor 1", "email": "managerb@example.com", "call": "select public.remove_floor(1)", "check": "($1->>'number')::int = 1"},
+      {"name": "FACTORIES: floor 1 of the first factory is still shown", "email": "farhan@example.com", "call": "select public.list_floors()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'number' = '1')"},
+      {"name": "FACTORIES: can delete their own floor 1", "email": "managerb@example.com", "call": "select public.delete_floor(1)", "check": "($1->>'number')::int = 1"},
+      {"name": "FACTORIES: floor 1 of the first factory still exists", "email": "farhan@example.com", "call": "select public.list_floors()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'number' = '1')"},
+      {"name": "FACTORIES: adds floor 77, which the first factory removed", "email": "managerb@example.com", "call": "select public.add_floor(77)"},
+      {"name": "FACTORIES: adds a machine there", "email": "managerb@example.com", "call": "select public.add_machine('Back and forth', '$B_TYPE', 77)"},
+      {"name": "FACTORIES: remembers it", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.machines where name = 'Back and forth'", "save": "B_BACK"},
+      {"name": "FACTORIES: removes it", "email": "managerb@example.com", "call": "select public.remove_machine('$B_BACK')"},
+      {"name": "FACTORIES: brings it back", "email": "managerb@example.com", "call": "select public.restore_machine('$B_BACK')", "check": "($1->>'floor')::int = 77"},
+      {"name": "FACTORIES: floor 77 of the first factory stays removed", "email": "farhan@example.com", "call": "select public.list_removed_floors()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'number' = '77')"},
+      {"name": "FACTORIES: moves it to floor 2, seat Z9, which the first factory also uses", "email": "managerb@example.com", "call": "select public.update_machine('$B_BACK', 'Back and forth', '$B_TYPE', 2, null, 'Z9')", "check": "$1->>'seat' = 'Z9'"},
+      {"name": "FACTORIES: removes it again", "email": "managerb@example.com", "call": "select public.remove_machine('$B_BACK')"},
+      {"name": "FACTORIES: gets the same seat back", "email": "managerb@example.com", "call": "select public.restore_machine('$B_BACK')", "check": "$1->>'seat' = 'Z9'"},
+      {"name": "FACTORIES: the second technician sends a cost (no limit yet, so it waits)", "email": "techb@example.com", "call": "select public.submit_expense('$B_REP', (select (e->>'id') from jsonb_array_elements(public.list_part_types()) e where e->>'name' = 'Needles'), 10, 'Needles')", "check": "$1->>'status' = 'waiting'", "save": "B_EXP"},
+      {"name": "FACTORIES: the first owner cannot open that cost", "email": "owner@example.com", "call": "select public.get_expense('$B_EXP')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the first owner cannot decide it", "email": "owner@example.com", "call": "select public.decide_expense('$B_EXP', 'approved')", "error": "NOT_FOUND"},
+      {"name": "FACTORIES: the first manager does not list it", "email": "farhan@example.com", "call": "select public.list_expenses()", "check": "not exists (select 1 from jsonb_array_elements($1) e where e->>'id' = '$B_EXP')"},
+      {"name": "FACTORIES: both factories can add the same new part name (second)", "email": "ownerb@example.com", "call": "select public.add_part_type('Shared name')", "check": "$1->>'name' = 'Shared name'"},
+      {"name": "FACTORIES: both factories can add the same new part name (first)", "email": "owner@example.com", "call": "select public.add_part_type('Shared name')", "check": "$1->>'name' = 'Shared name'"},
+      {"name": "FACTORIES: the second owner sets their own single limit", "email": "ownerb@example.com", "call": "select public.set_expense_limit(7)", "check": "($1->>'amount')::numeric = 7"},
+      {"name": "FACTORIES: the first owner keeps their own", "email": "owner@example.com", "call": "select public.get_expense_limit()", "check": "$1->>'amount' is null or ($1->>'amount')::numeric <> 7"},
+      {"name": "FACTORIES: set up a pretend old photo of the first factory", "role": "postgres", "call": "with x as (insert into storage.objects (bucket_id, name) values ('expense-photos', '$TARIQ/factorycheck.jpg') returning 1) select to_jsonb(1)"},
+      {"name": "FACTORIES: the first manager can see that photo", "email": "farhan@example.com", "call": "select to_jsonb(count(*)) from storage.objects where name = '$TARIQ/factorycheck.jpg'", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "FACTORIES: the second manager cannot", "email": "managerb@example.com", "call": "select to_jsonb(count(*)) from storage.objects where name = '$TARIQ/factorycheck.jpg'", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: the second owner cannot", "email": "ownerb@example.com", "call": "select to_jsonb(count(*)) from storage.objects where name = '$TARIQ/factorycheck.jpg'", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "FACTORIES: a report of one factory about a machine of the other is impossible", "role": "postgres", "call": "with x as (insert into public.reports (factory_id, machine_id, reported_by, description) values ('00000000-0000-4000-8000-00000000000b', '$M1', '$B_WORKER', 'mixed') returning 1) select to_jsonb(1)", "error": "insert or update on table \"reports\" violates"},
+      {"name": "FACTORIES: remember a free machine of the first factory", "role": "postgres", "call": "select jsonb_build_object('id', m.id) from public.machines m where m.factory_id = '00000000-0000-4000-8000-000000000001' and m.retired_at is null and not exists (select 1 from public.profiles p where p.machine_id = m.id) limit 1", "check": "$1->>'id' is not null", "save": "A_FREE"},
+      {"name": "FACTORIES: a worker cannot be given a machine of another factory by hand", "role": "postgres", "call": "with x as (update public.profiles set machine_id = '$A_FREE' where id = '$B_WORKER' returning 1) select to_jsonb(1)", "error": "insert or update on table \"profiles\" violates"},
+      {"name": "FACTORIES: with two factories, a hand-typed row must say which one", "role": "postgres", "nobody": true, "call": "with x as (insert into public.machine_types (name) values ('No factory') returning 1) select to_jsonb(1)", "error": "null value in column \"factory_id\""}
     ]$json$;
   
     t         jsonb;
@@ -582,6 +735,12 @@
       end loop;
   
       select id into v_sub from auth.users where email = t ->> 'email';
+
+      -- A hand-typed row (role "postgres", no person) belongs to the first factory,
+      -- also when real second factories exist. "nobody": true switches that off.
+      if v_sub is null and t ->> 'role' = 'postgres' and (t ->> 'nobody') is null then
+        v_sub := v_owner;
+      end if;
   
       -- Act as that person, run the call, and catch any error.
       begin
