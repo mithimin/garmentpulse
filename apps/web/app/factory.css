@@ -2214,3 +2214,56 @@ html[lang='bn'] .floor-now-title {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- Factory setup page (components/FactorySetup.tsx) ---- */
+.layout-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+.layout-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+.layout-removed-title {
+  margin: var(--space-4) 0 0;
+  color: var(--brown);
+}
+.layout-removed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.layout-removed li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-top: 1px dashed rgba(59, 36, 24, 0.2);
+}
+.layout-note {
+  font-size: 14px;
+  opacity: 0.75;
+}
+.layout-problem {
+  margin: var(--space-3) 0 0;
+}
+.layout-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.layout-actions {
+  gap: var(--space-3);
+}
+.dialog:has(.layout-form) {
+  max-height: 90vh;
+  overflow-y: auto;
+}
