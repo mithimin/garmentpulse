@@ -131,7 +131,7 @@ export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Prof
     display_name: fullName,
     email,
     role: 'owner',
-    factory: { id: `f-new-${Date.now()}`, name: factoryName },
+    factory: { id: `f-new-${Date.now()}`, name: factoryName, plan: 'free' },
   };
   addSignedUpAccount(profile);
   return profile;

@@ -98,7 +98,7 @@ Many factories share one system. Think of one school building with many locked c
 - Each new factory starts with the five part types.
 - Everything that existed before this change is in the factory called **First factory**.
 - A new factory signs itself up (section 4.10).
-- Each factory has a plan, `free` by default. **Not built yet:** limits for the free plan, and paying.
+- Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`). **No function changes a plan yet.** **Not built yet:** limits for the free plan, and paying.
 
 ---
 
@@ -112,7 +112,8 @@ type Platform = 'mobile' | 'web';
 type ReportStatus = 'waiting' | 'in_progress' | 'resolved';
 type TechnicianAvailability = 'free' | 'busy';
 
-type Factory = { id: string; name: string }; // section 2.8
+type Plan = 'free' | 'paid';
+type Factory = { id: string; name: string; plan?: Plan }; // section 2.8; plan added for GP-64
 
 type Profile = {
   id: string;

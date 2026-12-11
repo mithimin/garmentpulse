@@ -1,0 +1,46 @@
+// apps/web/language/planText.ts
+//
+// The words of the owner's Plan page (app/owner/plan), in English and Bangla.
+// What each plan includes comes from docs/prd.md section 6.
+// DRAFT: the Bangla words need a Bangla speaker to check them.
+
+import type { Language } from '@garmentpulse/shared';
+
+const WORDS = {
+  title: { en: 'Plan', bn: 'প্ল্যান' },
+  help: {
+    en: 'See which plan your factory is on, and what each plan includes.',
+    bn: 'আপনার ফ্যাক্টরি কোন প্ল্যানে আছে এবং কোন প্ল্যানে কী আছে দেখুন।',
+  },
+  free: { en: 'Free', bn: 'ফ্রি' },
+  paid: { en: 'Paid', bn: 'পেইড' },
+  yourPlan: { en: 'Your plan', bn: 'আপনার প্ল্যান' },
+  comingSoon: {
+    en: 'Paying is not ready yet. Coming soon.',
+    bn: 'টাকা দেওয়ার ব্যবস্থা এখনো তৈরি হয়নি। শিগগিরই আসছে।',
+  },
+  price: { en: 'Price', bn: 'দাম' },
+  freePrice: { en: 'BDT 0', bn: '০ টাকা' },
+  paidPrice: {
+    en: 'About BDT 3,000 to 10,000 a month, by factory size (not final)',
+    bn: 'মাসে প্রায় ৩,০০০ থেকে ১০,০০০ টাকা, ফ্যাক্টরির আকার অনুযায়ী (চূড়ান্ত নয়)',
+  },
+  reports: { en: 'Reporting and sending technicians', bn: 'রিপোর্ট ও টেকনিশিয়ান পাঠানো' },
+  costs: { en: 'Repair costs and owner approval', bn: 'মেরামত খরচ ও মালিকের অনুমোদন' },
+  chatbot: { en: 'AI chatbot', bn: 'এআই চ্যাটবট' },
+  camera: { en: 'Camera presence monitoring', bn: 'ক্যামেরা দিয়ে উপস্থিতি দেখা' },
+  users: { en: 'Users', bn: 'ব্যবহারকারী' },
+  history: { en: 'History kept', bn: 'ইতিহাস রাখা হয়' },
+  yes: { en: 'Yes', bn: 'আছে' },
+  no: { en: 'No', bn: 'নেই' },
+  later: { en: 'Later', bn: 'পরে আসবে' },
+  limitedUndecided: { en: 'Limited (number not decided yet)', bn: 'সীমিত (সংখ্যা এখনো ঠিক হয়নি)' },
+  unlimited: { en: 'Unlimited', bn: 'সীমাহীন' },
+  twelveMonths: { en: '12 months', bn: '১২ মাস' },
+} satisfies Record<string, Record<Language, string>>;
+
+export type PlanWord = keyof typeof WORDS;
+
+export function planText(key: PlanWord, language: Language): string {
+  return WORDS[key][language];
+}

@@ -674,7 +674,13 @@
       {"name": "NEWFACTORY: it has no floors", "email": "founder@example.com", "call": "select public.list_floors()", "check": "jsonb_array_length($1) = 0"},
       {"name": "NEWFACTORY: it has no workers", "email": "founder@example.com", "call": "select public.list_workers()", "check": "jsonb_array_length($1) = 0"},
       {"name": "NEWFACTORY: it starts with five part types and no limits", "email": "founder@example.com", "call": "select public.list_part_types()", "check": "jsonb_array_length($1) = 5 and not exists (select 1 from jsonb_array_elements($1) e where e->'limit' <> 'null'::jsonb)"},
-      {"name": "NEWFACTORY: the new owner can make a manager code", "email": "founder@example.com", "call": "select public.create_invite_code('manager')", "check": "$1->>'role' = 'manager'"}
+      {"name": "NEWFACTORY: the new owner can make a manager code", "email": "founder@example.com", "call": "select public.create_invite_code('manager')", "check": "$1->>'role' = 'manager'"},
+      {"name": "PLAN: a new factory's owner sees the free plan", "email": "founder@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory'->>'plan' = 'free'"},
+      {"name": "PLAN: a factory marked as paid says so to its own people", "role": "postgres", "call": "with x as (update public.factories set plan = 'paid' where name = 'Third factory' returning id) select to_jsonb(1)"},
+      {"name": "PLAN: the founder now sees paid", "email": "founder@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory'->>'plan' = 'paid'"},
+      {"name": "PLAN: another factory still sees its own free plan", "email": "owner@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory'->>'plan' = 'free'"},
+      {"name": "PLAN: an owner cannot change the plan by hand", "email": "owner@example.com", "call": "with x as (update public.factories set plan = 'paid' returning id) select to_jsonb(count(*)) from x", "error": "permission denied"},
+      {"name": "PLAN: no other plan name exists", "role": "postgres", "call": "with x as (update public.factories set plan = 'gold' where name = 'Third factory' returning id) select to_jsonb(1)", "error": "new row for relation"}
     ]$json$;
   
     t         jsonb;

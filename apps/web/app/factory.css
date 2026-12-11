@@ -2214,3 +2214,29 @@ html[lang='bn'] .floor-now-title {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- The owner's Plan page (app/owner/plan) ---- */
+.plan-current {
+  align-self: flex-start;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #3b2418;
+  color: var(--cream);
+  font-weight: 700;
+}
+.plan-list {
+  width: 100%;
+  margin: 0;
+}
+.plan-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px dashed rgba(59, 36, 24, 0.2);
+}
+.plan-list dd {
+  margin: 0;
+  text-align: right;
+  font-weight: 600;
+}
