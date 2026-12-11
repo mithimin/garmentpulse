@@ -28,6 +28,7 @@ import { computeAvailability } from './helpers';
 export const FAKE_FACTORY: Factory = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'First factory',
+  plan: 'free',
 };
 
 export const FAKE_MACHINES: Machine[] = [

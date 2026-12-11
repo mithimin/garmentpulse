@@ -389,3 +389,67 @@ export async function signUpWithCode(client: SignUpClient, input: SignUpInput): 
   // 5. The new person is logged in. Read their profile.
   return api.getMyProfile();
 }
+
+export type FactorySignUpInput = {
+  /** The name of the new factory, 1 to 80 letters. */
+  factoryName: string;
+  fullName: string;
+  /** OPTIONAL: the owner's name in Bangla letters. */
+  fullNameBn?: string;
+  email: string;
+  password: string;
+};
+
+/**
+ * Registers a NEW factory and makes this person its owner (docs/api-contract.md
+ * 4.10). Website only, because owners do not use the phone app. There is no
+ * invite code: the database makes the factory and the owner in one step, so a
+ * refused sign-up leaves nothing behind. Returns the new owner's profile; they
+ * are already logged in. Problems: INVALID_INPUT, EMAIL_TAKEN.
+ */
+export async function signUpFactory(
+  client: SignUpClient,
+  input: FactorySignUpInput,
+): Promise<Profile> {
+  const factoryName = input.factoryName.trim();
+  const fullName = input.fullName.trim();
+  const fullNameBn = (input.fullNameBn ?? '').trim();
+  const email = input.email.trim().toLowerCase();
+
+  if (
+    factoryName.length < 1 ||
+    factoryName.length > MAX_NAME_LENGTH ||
+    fullName.length < 1 ||
+    fullName.length > MAX_NAME_LENGTH ||
+    fullNameBn.length > MAX_NAME_LENGTH ||
+    !email.includes('@') ||
+    input.password.length < MIN_PASSWORD_LENGTH
+  ) {
+    throw new ApiError('INVALID_INPUT');
+  }
+
+  const { data, error } = await client.auth.signUp({
+    email,
+    password: input.password,
+    options: {
+      data: {
+        factory_name: factoryName,
+        display_name: fullName,
+        ...(fullNameBn ? { display_name_bn: fullNameBn } : {}),
+      },
+    },
+  });
+  if (error) {
+    // No code is sent here, so "the database refused" is not about a code.
+    const code = signUpErrorCode(error.message);
+    throw new ApiError(code === 'INVALID_CODE' ? UNKNOWN_ERROR : code);
+  }
+  if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+    throw new ApiError('EMAIL_TAKEN');
+  }
+  if (!data.session) {
+    throw new ApiError(UNKNOWN_ERROR);
+  }
+
+  return createApi(client).getMyProfile();
+}

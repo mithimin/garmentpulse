@@ -9,8 +9,8 @@
 // Failures throw an Error whose message is an error code from the contract.
 // Owned by Mithi.
 
-import { PLATFORM_FOR_ROLE, signUpWithCode } from '@garmentpulse/shared';
-import type { Profile, Role } from '@garmentpulse/shared';
+import { PLATFORM_FOR_ROLE, signUpFactory, signUpWithCode } from '@garmentpulse/shared';
+import type { FactorySignUpInput, Profile, Role } from '@garmentpulse/shared';
 import { api, supabase } from '../lib/backend';
 
 export async function realLogin(email: string, password: string, loginFor: Role): Promise<Profile> {
@@ -46,6 +46,12 @@ export async function realSignUp(input: {
 }): Promise<Profile> {
   if (!supabase) throw new Error('NOT_AUTHENTICATED');
   return signUpWithCode(supabase, { platform: 'web', ...input });
+}
+
+/** Registers a new factory; the person becomes its owner and is logged in. */
+export async function realSignUpFactory(input: FactorySignUpInput): Promise<Profile> {
+  if (!supabase) throw new Error('NOT_AUTHENTICATED');
+  return signUpFactory(supabase, input);
 }
 
 /** Asks Supabase if someone is still logged in (for example after a page refresh). */

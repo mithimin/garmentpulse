@@ -2,13 +2,21 @@
 //
 // Checks for sign-up with invite codes (docs/api-contract.md section 4.7):
 // the three code wrappers, the sign-up error codes, and the `signUpWithCode`
-// helper in api.ts. They use a PRETEND Supabase client, so no real login
+// helper in api.ts, plus `signUpFactory` for a new factory (section 4.10).
+// They use a PRETEND Supabase client, so no real login
 // service is needed. The real thing is proven by the real client check in
 // supabase/tests. Run with: npm test
 // Owned by Sakib.
 
 import { describe, expect, it } from 'vitest';
-import { ApiError, createApi, signUpWithCode, type RpcClient, type SignUpClient } from './api';
+import {
+  ApiError,
+  createApi,
+  signUpFactory,
+  signUpWithCode,
+  type RpcClient,
+  type SignUpClient,
+} from './api';
 import {
   ERROR_CODES,
   SIGN_UP_ERROR_CODES,
@@ -301,5 +309,54 @@ describe('signUpWithCode with an optional Bangla name', () => {
     const { client } = fakeClient({ profile: { data: withBn } });
     const profile = await signUpWithCode(client, { ...GOOD, fullNameBn: 'নতুন কর্মী' });
     expect(profile.display_name_bn).toBe('নতুন কর্মী');
+  });
+});
+
+describe('signUpFactory', () => {
+  const NEW = {
+    factoryName: '  Blue Thread Ltd ',
+    fullName: ' Sam Rahman ',
+    email: ' Sam@Example.com ',
+    password: 'secret1',
+  };
+
+  it('signs up with the factory name and no code, then reads the profile', async () => {
+    const { client, calls } = fakeClient();
+
+    await expect(signUpFactory(client, NEW)).resolves.toEqual(PROFILE);
+
+    expect(calls.map((c) => c.name)).toEqual(['auth.signUp', 'get_my_profile']);
+    // Exactly these keys: no role, no factory id and no invite code.
+    expect(calls[0].args).toEqual({
+      email: 'sam@example.com',
+      password: 'secret1',
+      options: { data: { factory_name: 'Blue Thread Ltd', display_name: 'Sam Rahman' } },
+    });
+  });
+
+  it.each([
+    ['factoryName', '   '],
+    ['factoryName', 'x'.repeat(81)],
+    ['fullName', ''],
+    ['fullNameBn', 'ক'.repeat(81)],
+    ['email', 'not-an-email'],
+    ['password', '12345'],
+  ])('refuses a bad %s before sending anything', async (field, value) => {
+    const { client, calls } = fakeClient();
+    const failure = await failureOf(signUpFactory(client, { ...NEW, [field]: value }));
+    expect(failure.code).toBe('INVALID_INPUT');
+    expect(calls).toEqual([]);
+  });
+
+  it('says EMAIL_TAKEN for an email that has an account', async () => {
+    const { client } = fakeClient({ signUp: { error: { message: 'User already registered' } } });
+    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('EMAIL_TAKEN');
+  });
+
+  it('does not talk about invite codes when the database refuses', async () => {
+    const { client } = fakeClient({
+      signUp: { error: { message: 'Database error saving new user' } },
+    });
+    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('UNKNOWN');
   });
 });

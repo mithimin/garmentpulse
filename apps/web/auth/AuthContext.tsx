@@ -12,10 +12,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Profile, Role } from '@garmentpulse/shared';
+import type { FactorySignUpInput, Profile, Role } from '@garmentpulse/shared';
 import { backendIsReal } from '../lib/backend';
-import { fakeLogin, fakeSignUp } from './fakeAuth';
-import { realLogin, realLogOut, realRestore, realSignUp } from './realAuth';
+import { fakeLogin, fakeSignUp, fakeSignUpFactory } from './fakeAuth';
+import { realLogin, realLogOut, realRestore, realSignUp, realSignUpFactory } from './realAuth';
 import type { SignUpInput } from './fakeAuth';
 
 const STORAGE_KEY = 'garmentpulse-web-user';
@@ -25,6 +25,7 @@ type AuthValue = {
   ready: boolean;
   logIn: (email: string, password: string, loginFor: Role) => Promise<Profile>;
   signUp: (input: SignUpInput) => Promise<Profile>;
+  signUpFactory: (input: FactorySignUpInput) => Promise<Profile>;
   logOut: () => void;
 };
 
@@ -84,6 +85,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return person;
   }, []);
 
+  const signUpFactory = useCallback(async (input: FactorySignUpInput) => {
+    if (backendIsReal) {
+      const person = await realSignUpFactory(input);
+      setProfile(person);
+      return person;
+    }
+    const person = await fakeSignUpFactory(input);
+    setProfile(person);
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(person));
+    } catch {
+      // Not saving is fine: the person just stays logged in until refresh.
+    }
+    return person;
+  }, []);
+
   const logOut = useCallback(() => {
     setProfile(null);
     if (backendIsReal) void realLogOut();
@@ -95,8 +112,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ profile, ready, logIn, signUp, logOut }),
-    [profile, ready, logIn, signUp, logOut],
+    () => ({ profile, ready, logIn, signUp, signUpFactory, logOut }),
+    [profile, ready, logIn, signUp, signUpFactory, logOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -35,12 +35,15 @@ export const PLATFORM_FOR_ROLE: Record<Role, Platform> = {
  */
 export type BanglaName = string | null;
 
+/** What a factory pays for (docs/prd.md section 6). Free is the default. */
+export type Plan = 'free' | 'paid';
+
 /**
  * The factory a person belongs to. Many factories share one system, and the
  * database only ever sends a person things of their own factory, so apps never
  * choose or send a factory id.
  */
-export type Factory = { id: string; name: string };
+export type Factory = { id: string; name: string; plan?: Plan };
 
 export type Profile = {
   id: string;

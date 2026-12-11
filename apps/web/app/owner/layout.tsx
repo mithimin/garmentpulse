@@ -15,7 +15,7 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { Factory, KeyRound, LayoutDashboard, Receipt, Wrench } from 'lucide-react';
+import { CreditCard, Factory, KeyRound, LayoutDashboard, Receipt, Wrench } from 'lucide-react';
 import { canDecideExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
@@ -27,6 +27,7 @@ import { SidebarShell } from '../../components/SidebarShell';
 import { ExpensesProvider, useSharedExpenses } from '../../data/ExpensesData';
 import { useLanguage } from '../../language/LanguageContext';
 import { layoutText } from '../../language/layoutText';
+import { planText } from '../../language/planText';
 import { screenText } from '../../language/screenText';
 
 export default function OwnerLayout({ children }: { children: ReactNode }) {
@@ -77,6 +78,14 @@ function OwnerFrame({ children }: { children: ReactNode }) {
     href: '/owner/codes',
     icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
     active: pathname.startsWith('/owner/codes'),
+  });
+
+  // The Plan page (/owner/plan): which plan the factory is on (GP-64).
+  menu.push({
+    label: planText('title', language),
+    href: '/owner/plan',
+    icon: <CreditCard size={18} strokeWidth={1.8} aria-hidden="true" />,
+    active: pathname.startsWith('/owner/plan'),
   });
 
   return (

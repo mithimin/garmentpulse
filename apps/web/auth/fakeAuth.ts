@@ -18,7 +18,7 @@
 // Owned by Mithi.
 
 import { FAKE_PEOPLE, PLATFORM_FOR_ROLE } from '@garmentpulse/shared';
-import type { Profile, Role } from '@garmentpulse/shared';
+import type { FactorySignUpInput, Profile, Role } from '@garmentpulse/shared';
 import {
   addSignedUpAccount,
   checkInviteCode,
@@ -96,6 +96,43 @@ export async function fakeSignUp(input: SignUpInput): Promise<Profile> {
 
   crossOutInviteCode(input.code);
   const profile: Profile = { id: `u-new-${Date.now()}`, display_name: fullName, email, role };
+  addSignedUpAccount(profile);
+  return profile;
+}
+
+/**
+ * A FAKE new factory (docs/api-contract.md 4.10): the person becomes its owner.
+ * Only the account is pretended. The screens still show the shared demo data,
+ * while the real backend gives a new factory an empty one.
+ */
+export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Profile> {
+  await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS));
+
+  const factoryName = input.factoryName.trim();
+  const fullName = input.fullName.trim();
+  const email = input.email.trim().toLowerCase();
+  if (
+    factoryName === '' ||
+    factoryName.length > 80 ||
+    fullName === '' ||
+    !email.includes('@') ||
+    input.password.length < 6
+  ) {
+    throw new Error('INVALID_INPUT');
+  }
+
+  const taken = [...FAKE_PEOPLE, ...listSignedUpAccounts()].some(
+    (p) => p.email.toLowerCase() === email,
+  );
+  if (taken) throw new Error('EMAIL_TAKEN' satisfies SignUpErrorCode);
+
+  const profile: Profile = {
+    id: `u-new-${Date.now()}`,
+    display_name: fullName,
+    email,
+    role: 'owner',
+    factory: { id: `f-new-${Date.now()}`, name: factoryName, plan: 'free' },
+  };
   addSignedUpAccount(profile);
   return profile;
 }
