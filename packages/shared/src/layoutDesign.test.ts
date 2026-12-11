@@ -9,6 +9,7 @@ import {
   checkProposal,
   handle,
   readForm,
+  seatsByFloor,
   type LayoutForm,
 } from '../../../supabase/functions/design_layout/index';
 import { ApiError } from './api';
@@ -231,6 +232,15 @@ describe('the design_layout server', () => {
     );
     const none = { ...settings, geminiKey: '' };
     expect((await handle(post(form), none, pretend('manager', [good()]).fetcher)).status).toBe(503);
+  });
+  it('tells the AI which seats are already used, so it can avoid them', async () => {
+    const p = pretend('manager', [good()]);
+    await handle(post(form), settings, p.fetcher);
+    expect(p.sentToAi[0]).toContain('seats_already_used');
+    expect(p.sentToAi[0]).toContain('\\"1\\":[\\"B1\\"]');
+  });
+  it('only lists used seats on floors the new layout will use', () => {
+    expect(seatsByFloor(['1:A1', '1:B2', '9:C3'], 2)).toEqual({ '1': ['A1', 'B2'] });
   });
   it('sends the AI no emails, long numbers or person names', async () => {
     const p = pretend('manager', [good()]);
