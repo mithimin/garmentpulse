@@ -39,11 +39,17 @@ export type BanglaName = string | null;
 export type Plan = 'free' | 'paid';
 
 /**
+ * What the factory's plan allows. null = no limit (the paid plan).
+ * `history_months`: finished reports and costs older than this are hidden.
+ */
+export type PlanLimits = { users: number | null; history_months: number | null };
+
+/**
  * The factory a person belongs to. Many factories share one system, and the
  * database only ever sends a person things of their own factory, so apps never
  * choose or send a factory id.
  */
-export type Factory = { id: string; name: string; plan?: Plan };
+export type Factory = { id: string; name: string; plan?: Plan; limits?: PlanLimits };
 
 export type Profile = {
   id: string;

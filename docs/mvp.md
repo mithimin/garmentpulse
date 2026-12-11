@@ -152,7 +152,7 @@ These are not decided yet. The team should answer them before building the relat
 - **Sign-up:** Decided on 2026-10-19: sign-up with invite codes is **in the MVP** (see 2.1). The owner makes manager codes, a manager makes worker and technician codes, a code works once and expires after 7 days, and there is no email confirmation. Owner accounts are still made by hand.
 - **Owner expense limit:** Changed on 2026-11-30: the owner sets **one limit for each part type** in the app (second step). A part with no limit waits for the owner. The amounts are the owner's choice.
 - **Several factories and paid plans:** Decided on 2026-12-11: the team starts both (section 3.1).
-- **Free plan user limit:** Not decided. [prd.md](prd.md) section 6 only says "Limited".
-- **Free plan history:** Not decided. Task GP-65 says 12 months on free, but [prd.md](prd.md) section 6 gives 12 months to the **paid** version and says "Limited" for free.
+- **Free plan user limit:** Decided on 2026-12-12: **25 people** in a factory (every role counts). Built in the database (task GP-65).
+- **Free plan history:** Decided on 2026-12-12: **3 months**. Finished reports and costs older than that are hidden (not deleted) on the free plan. This follows [prd.md](prd.md) section 6, which gives 12 months to the **paid** version.
 - **Payment company:** Not decided. The team must choose one that offers a test mode and open the test account.
 - **Subscription price:** Still an estimate in [prd.md](prd.md) section 9. It must be confirmed before real payments.

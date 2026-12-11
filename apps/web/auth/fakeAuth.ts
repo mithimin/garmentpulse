@@ -17,7 +17,7 @@
 // When the real backend is ready, only this file (and AuthContext) is swapped out.
 // Owned by Mithi.
 
-import { FAKE_PEOPLE, PLATFORM_FOR_ROLE } from '@garmentpulse/shared';
+import { FAKE_PEOPLE, FREE_PLAN_LIMITS, PLATFORM_FOR_ROLE } from '@garmentpulse/shared';
 import type { FactorySignUpInput, Profile, Role } from '@garmentpulse/shared';
 import {
   addSignedUpAccount,
@@ -131,7 +131,12 @@ export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Prof
     display_name: fullName,
     email,
     role: 'owner',
-    factory: { id: `f-new-${Date.now()}`, name: factoryName, plan: 'free' },
+    factory: {
+      id: `f-new-${Date.now()}`,
+      name: factoryName,
+      plan: 'free',
+      limits: FREE_PLAN_LIMITS,
+    },
   };
   addSignedUpAccount(profile);
   return profile;
