@@ -7,8 +7,8 @@
 // role can get in through it (MVP 2.1). The person types an email
 // and a password. On success they go to their own start page. If the account
 // belongs to a worker or technician, we show the WRONG_PLATFORM sentence and do
-// not log them in (they use the phone app). Managers also get a "Sign up" link to
-// /signup (the owner never signs up). The look is an exact copy of the login draft picture
+// not log them in (they use the phone app). Managers get a "Sign up" link to
+// /signup; the owner login links to /owner-signup, to register a new factory. The look is an exact copy of the login draft picture
 // (components/LoginParts.tsx and app/login.css). With the real backend it uses the real
 // login; without it, the fake login (auth/fakeAuth.ts).
 // Owned by Mithi.
@@ -80,18 +80,24 @@ export function LoginForm({ role }: { role: 'manager' | 'owner' }) {
           {busy ? screenText('loading', language) : screenText('loginButton', language)}
         </button>
       </form>
-      {role === 'owner' ? null : (
-        <>
-          <div className="lc-or">
-            <span>{screenText('orWord', language)}</span>
-          </div>
-          <p className="lc-switch">
+      <div className="lc-or">
+        <span>{screenText('orWord', language)}</span>
+      </div>
+      <p className="lc-switch">
+        {role === 'owner' ? (
+          <>
+            {screenText('newFactoryQuestion', language)}{' '}
+            {/* A plain link (full page load), so the owner's login storage is used. */}
+            <a href="/owner-signup">{screenText('registerFactoryLink', language)}</a>
+          </>
+        ) : (
+          <>
             {screenText('newHere', language)}{' '}
             <Link href="/signup">{screenText('signupLink', language)}</Link>
-            <ChevronRight aria-hidden="true" strokeWidth={2.2} />
-          </p>
-        </>
-      )}
+          </>
+        )}
+        <ChevronRight aria-hidden="true" strokeWidth={2.2} />
+      </p>
       <p className="lc-secure">
         <ShieldCheck aria-hidden="true" strokeWidth={1.8} />
         {screenText('secureNote', language)}

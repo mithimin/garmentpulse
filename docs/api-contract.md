@@ -82,7 +82,7 @@ Everyone uses the same three words: `waiting`, `in_progress`, `resolved`.
 
 ### 2.7 Not in the MVP
 
-The AI chatbot, voice input, camera presence alerts, push notifications, free/paid plans, and the 12-month history limit. (Sign-up with invite codes **is** in the MVP: see section 4.7. Only **owner** accounts are still made by hand. Invoices, receipts and owner approval were not in the MVP; they are the second step, section 4.8.)
+The AI chatbot, voice input, camera presence alerts, push notifications, free/paid plans, and the 12-month history limit. (Sign-up with invite codes **is** in the MVP: see section 4.7. An **owner** account comes from registering a new factory (section 4.10) or is made by hand. Invoices, receipts and owner approval were not in the MVP; they are the second step, section 4.8.)
 
 ### 2.8 Many factories (added 2026-12-11, task GP-67)
 
@@ -97,7 +97,8 @@ Many factories share one system. Think of one school building with many locked c
 - Emails stay unique across the whole system: one email is one account.
 - Each new factory starts with the five part types.
 - Everything that existed before this change is in the factory called **First factory**.
-- **Not built yet:** signing up a new factory (task GP-68) and free or paid plans.
+- A new factory signs itself up (section 4.10).
+- Each factory has a plan, `free` by default. **Not built yet:** limits for the free plan, and paying.
 
 ---
 
@@ -207,7 +208,7 @@ type FactoryWorker = {
 type RemovedMachine = FactoryMachine & { removed_at: string; has_history: boolean }; // floor and seat = the old place
 
 // Sign-up with invite codes (section 4.7)
-type InviteRole = 'worker' | 'technician' | 'manager'; // the owner is never created by sign-up
+type InviteRole = 'worker' | 'technician' | 'manager'; // no code ever makes an owner (see 4.10)
 type InviteCode = { code: string; role: InviteRole; created_at: string; expires_at: string };
 ```
 
@@ -352,6 +353,7 @@ A new person signs up with an **invite code**. The code decides their role, so n
 - Made by the **owner** (for role `manager`) or by a **manager** (for roles `worker` and `technician`). Nobody else makes codes. **Owner** accounts are never created by sign-up with a code. Sakib approves them by hand: he writes the email, role and name into a locked table, `approved_accounts` (see `supabase/approve_test_accounts.sql`), and the sign-up guard then lets exactly that email in with exactly that role. The same table is used for the test accounts.
 - 10 letters and numbers (no look-alike characters such as `0` and `O`). People may type it in capitals or small letters.
 - Works **once**, and **expires after 7 days**.
+- The one exception to "never without a code": registering a **new factory** makes its owner (section 4.10).
 - A new person can log in **right away**. There is no email confirmation in the MVP.
 
 #### Sign-up itself (Supabase Auth, no custom function)
@@ -641,6 +643,27 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 
 ---
 
+### 4.10 A new factory signs up (task GP-68, added 2026-12-11)
+
+Anyone may register a **new** factory on the website. The first person becomes its **owner**. No invite code is needed, and nobody can join a factory that already exists this way.
+
+#### Registration (Supabase Auth, no custom function) — Web
+
+Apps use the ready-made helper `signUpFactory(client, { factoryName, fullName, fullNameBn?, email, password })` in `packages/shared`. It returns the new owner's `Profile`, and they are logged in. Under the hood it calls Supabase Auth's `signUp` with `{ factory_name, display_name }`.
+
+**Rules** (checked by the database's sign-up guard):
+
+- It happens only when **no** `invite_code` is sent. A wrong or empty code is refused; it never becomes a new factory.
+- The factory name and the person's name are 1 to 80 characters. Two factories may have the same name.
+- A role or factory id sent by the app is ignored.
+- The factory starts **empty** (no machines, floors, people, reports or costs), on the **free** plan, with the five part types and no part limits.
+- A refused sign-up leaves nothing behind: no account and no factory.
+- An email that was approved by hand keeps its approved role and factory.
+
+**Errors from the helper:** `INVALID_INPUT`, `EMAIL_TAKEN`
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -686,7 +709,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `accept_job` | no | yes | no | no |
 | `update_job_status` | no | yes | no | no |
 | `get_owner_summary` | no | no | no | yes |
-| `check_invite_code` | before login | before login | before login | no (owners never sign up) |
+| `check_invite_code` | before login | before login | before login | no (owners use no code) |
 | `create_invite_code` | no | no | yes (worker codes with a free machine, and technician codes) | yes (manager codes) |
 | `list_free_machines` | no | no | yes | no |
 | `list_invite_codes` | no | no | yes (own codes) | yes (own codes) |
@@ -777,7 +800,7 @@ These codes live in `packages/shared/src/errors.ts`.
 
 ### Answered (by Sakib, 2026-10-18)
 
-- **How do accounts and roles get created?** *(Changed on 2026-10-19; it was "by hand only" on 2026-10-18.)* People **sign up with an invite code** (section 4.7). The owner makes manager codes, and a manager makes worker and technician codes. The code decides the role. A code works once and expires after 7 days. There is no email confirmation. **Owner accounts** are still made by hand by Sakib. The earlier idea of functions named `sign_up`, `create_manager_code` and `list_manager_codes` became `check_invite_code`, `create_invite_code` and `list_invite_codes`, plus the helper `signUpWithCode`.
+- **How do accounts and roles get created?** *(Changed on 2026-10-19; it was "by hand only" on 2026-10-18.)* People **sign up with an invite code** (section 4.7). The owner makes manager codes, and a manager makes worker and technician codes. The code decides the role. A code works once and expires after 7 days. There is no email confirmation. **Owner accounts** are still made by hand by Sakib. The earlier idea of functions named `sign_up`, `create_manager_code` and `list_manager_codes` became `check_invite_code`, `create_invite_code` and `list_invite_codes`, plus the helper `signUpWithCode`. *(Changed on 2026-12-11: registering a new factory also makes its owner, section 4.10.)*
 - **How is the code enforced?** By a guard in the database that runs at sign-up and refuses any sign-up without a good code. A small function, `check_invite_code`, lets the apps ask first, so they can show a clear `INVALID_CODE` message.
 - **Bangla names for people and machines** (accepted 2026-10-19, built 2026-10-20). Optional fields `display_name_bn` and `name_bn`, `null` when nobody wrote one (see section 3). A person types them: at sign-up there is an **optional "name in Bangla" box** (`fullNameBn` in `signUpWithCode`, saved as `display_name_bn` by the sign-up guard; longer than 80 letters is refused with `INVALID_INPUT`). A pre-approved account can carry one too. Machines get theirs from Sakib. Nothing is translated automatically.
 - **Where do the machines come from?** Typed in by hand as test data (`supabase/seed.sql`). No function adds machines in the MVP.

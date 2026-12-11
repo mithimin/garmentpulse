@@ -41,6 +41,13 @@ export const SCREEN_TEXT = {
     en: 'To sign up you need an invite code from the owner. Ask the owner to make one for you.',
     bn: 'সাইন আপ করতে মালিকের কাছ থেকে একটি আমন্ত্রণ কোড লাগবে। মালিককে একটি কোড বানাতে বলুন।',
   },
+  // A new factory registers itself (GP-68). Bangla is a draft.
+  newFactoryQuestion: { en: 'New factory?', bn: 'নতুন ফ্যাক্টরি?' },
+  registerFactoryLink: { en: 'Register it', bn: 'নিবন্ধন করুন' },
+  registerFactoryTitle: { en: 'Register your factory', bn: 'আপনার ফ্যাক্টরি নিবন্ধন করুন' },
+  factoryNameLabel: { en: 'Factory name', bn: 'ফ্যাক্টরির নাম' },
+  factoryNameHint: { en: 'Type your factory name', bn: 'আপনার ফ্যাক্টরির নাম লিখুন' },
+  registerFactoryButton: { en: 'Register factory', bn: 'ফ্যাক্টরি নিবন্ধন করুন' },
   haveAccount: { en: 'Already have an account?', bn: 'আগেই অ্যাকাউন্ট আছে?' },
   loginLink: { en: 'Login', bn: 'লগইন' },
   codesTitle: { en: 'Manager codes', bn: 'ম্যানেজার কোড' },
