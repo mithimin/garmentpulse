@@ -34,6 +34,7 @@ export type LayoutApi = Pick<
   | 'deleteMachine'
   | 'listWorkers'
   | 'setWorkerMachine'
+  | 'applyLayout'
 >;
 
 export const layoutApi: LayoutApi = api ?? fakeLayout;

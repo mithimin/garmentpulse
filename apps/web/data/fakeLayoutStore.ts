@@ -272,4 +272,61 @@ export const fakeLayout: LayoutApi = {
     worker.machineId = machineId;
     return asWorker(worker);
   },
+
+  // All or nothing, like the real one: if anything fails, the old lists come back.
+  applyLayout: async (layout) => {
+    const saved = {
+      floors: floors.map((f) => ({ ...f })),
+      types: types.map((x) => ({ ...x })),
+      machines: machines.map((m) => ({ ...m })),
+    };
+    const counts = { floors_added: 0, machine_types_added: 0, machines_added: 0 };
+    try {
+      for (const f of layout.floors) {
+        const old = floors.find((x) => x.number === f.number);
+        if (old?.removed) fail('NAME_TAKEN');
+        if (!old) {
+          floors.push({ number: f.number, name: clean(f.name), removed: false });
+          counts.floors_added++;
+        }
+      }
+      for (const x of layout.machine_types) {
+        const old = types.find((y) => same(y.name, x.name.trim()));
+        if (old?.removed) fail('NAME_TAKEN');
+        if (!old) {
+          types.push({
+            id: `type-${Date.now()}-${types.length}`,
+            name: checkedTypeName(x.name),
+            name_bn: clean(x.name_bn),
+            removed: false,
+          });
+          counts.machine_types_added++;
+        }
+      }
+      for (const m of layout.machines) {
+        const type =
+          types.find((y) => !y.removed && same(y.name, m.type.trim())) ?? fail('NOT_FOUND');
+        const row = {
+          id: `machine-${Date.now()}-${machines.length}`,
+          removedAt: null,
+          ...checkedMachine({
+            name: m.name,
+            machineTypeId: type.id,
+            floorNumber: m.floor,
+            code: m.code,
+            seat: m.seat,
+            nameBn: m.name_bn,
+          }),
+        };
+        machines.push(row);
+        counts.machines_added++;
+      }
+    } catch (error) {
+      floors.splice(0, floors.length, ...saved.floors);
+      types.splice(0, types.length, ...saved.types);
+      machines = saved.machines;
+      throw error;
+    }
+    return counts;
+  },
 };

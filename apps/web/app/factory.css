@@ -2268,6 +2268,41 @@ html[lang='bn'] .floor-now-title {
   overflow-y: auto;
 }
 
+/* ---- The "Design with AI" box (components/DesignLayoutDialog.tsx) ---- */
+.design-type-row {
+  display: grid;
+  grid-template-columns: 1fr 120px auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+.design-preview {
+  max-height: 50vh;
+  overflow-y: auto;
+}
+.design-floor h3 {
+  margin: 0 0 var(--space-2);
+}
+.design-machines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.design-machines li {
+  display: grid;
+  grid-template-columns: 1fr 90px 1fr;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+  border-top: 1px dashed rgba(59, 36, 24, 0.2);
+}
+@media (max-width: 560px) {
+  .design-type-row {
+    grid-template-columns: 1fr;
+  }
+  .design-machines li {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ---- The owner's Plan page (app/owner/plan) ---- */
 .plan-current {
   align-self: flex-start;

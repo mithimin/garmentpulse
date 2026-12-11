@@ -22,6 +22,13 @@ export type LayoutProposal = {
   }[];
 };
 
+/** What `apply_layout` answers: how much was added. */
+export type LayoutApplied = {
+  floors_added: number;
+  machine_types_added: number;
+  machines_added: number;
+};
+
 /** The short form the manager fills. */
 export type LayoutForm = {
   floor_count: number; // 1 to 20: floors 1, 2, 3 ...

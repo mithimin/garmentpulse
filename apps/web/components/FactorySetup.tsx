@@ -16,6 +16,7 @@ import { Button } from './Button';
 import { Card } from './Card';
 import { DataGate } from './DataGate';
 import { DataTable } from './DataTable';
+import { DesignLayoutDialog } from './DesignLayoutDialog';
 import { ConfirmDialog, FormDialog } from './LayoutDialogs';
 import type { ConfirmRequest, FormRequest } from './LayoutDialogs';
 import { EmptyMessage } from './StateMessage';
@@ -24,6 +25,7 @@ import type { Layout } from '../data/layoutApi';
 import { useBackendData } from '../data/useBackendData';
 import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
+import { designLayoutText } from '../language/designLayoutText';
 import { layoutText } from '../language/layoutText';
 import { machineName, personName } from '../language/localNames';
 
@@ -37,6 +39,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const [form, setForm] = useState<FormRequest | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [problem, setProblem] = useState('');
+  const [designing, setDesigning] = useState(false);
 
   const t = (key: Parameters<typeof layoutText>[0]) => layoutText(key, language);
 
@@ -385,6 +388,13 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
       <div className="greeting">
         <h1>{t('title')}</h1>
         <p className="greeting-line">{t(canEdit ? 'helpManager' : 'helpOwner')}</p>
+        {canEdit ? (
+          <div>
+            <Button kind="main" onClick={() => setDesigning(true)}>
+              {designLayoutText('open', language)}
+            </Button>
+          </div>
+        ) : null}
       </div>
       <div className="filter-tabs" role="group" aria-label={t('title')}>
         {TABS.map((name) => (
@@ -410,6 +420,15 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
       <DataGate state={layout}>
         {(data) => <Card className="card-list layout-card">{views[tab](data)}</Card>}
       </DataGate>
+      {designing ? (
+        <DesignLayoutDialog
+          onClose={() => setDesigning(false)}
+          onDone={() => {
+            setDesigning(false);
+            void layout.reload();
+          }}
+        />
+      ) : null}
       {form ? <FormDialog request={form} onClose={() => setForm(null)} onDone={done} /> : null}
       {confirm ? (
         <ConfirmDialog request={confirm} onClose={() => setConfirm(null)} onDone={done} />
