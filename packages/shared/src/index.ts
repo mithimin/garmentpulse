@@ -11,4 +11,5 @@ export * from './expenses';
 export * from './fixtures';
 export * from './helpers';
 export * from './labels';
+export * from './plans';
 export * from './types';

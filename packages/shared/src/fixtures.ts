@@ -23,12 +23,14 @@ import type {
   Technician,
 } from './types';
 import { computeAvailability } from './helpers';
+import { FREE_PLAN_LIMITS } from './plans';
 
 /** The one factory of the fake story. Every fake person belongs to it. */
 export const FAKE_FACTORY: Factory = {
   id: '00000000-0000-4000-8000-000000000001',
   name: 'First factory',
   plan: 'free',
+  limits: FREE_PLAN_LIMITS,
 };
 
 export const FAKE_MACHINES: Machine[] = [

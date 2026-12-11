@@ -118,6 +118,21 @@ export function isAssistantErrorCode(value: unknown): value is AssistantErrorCod
   return typeof value === 'string' && (ASSISTANT_ERROR_CODES as readonly string[]).includes(value);
 }
 
+// -----------------------------------------------------------------------------
+// Plan error codes (docs/api-contract.md section 4.7 and 6, task GP-65)
+// -----------------------------------------------------------------------------
+// The free plan holds only so many people. Kept in their OWN list, like the
+// other families, until both apps have a sentence for them in every place.
+
+export const PLAN_ERROR_CODES = ['USER_LIMIT_REACHED'] as const;
+
+export type PlanErrorCode = (typeof PLAN_ERROR_CODES)[number];
+
+/** True when the text is one of the plan error codes. */
+export function isPlanErrorCode(value: unknown): value is PlanErrorCode {
+  return typeof value === 'string' && (PLAN_ERROR_CODES as readonly string[]).includes(value);
+}
+
 /** Every code a backend call or a sign-up can fail with. */
 export type ApiErrorCode =
   | ErrorCode
@@ -125,6 +140,7 @@ export type ApiErrorCode =
   | ExpenseErrorCode
   | FactoryErrorCode
   | AssistantErrorCode
+  | PlanErrorCode
   | typeof UNKNOWN_ERROR;
 
 /**
@@ -142,7 +158,8 @@ export function getApiErrorCode(error: unknown): ApiErrorCode {
     isSignUpErrorCode(message) ||
     isExpenseErrorCode(message) ||
     isFactoryErrorCode(message) ||
-    isAssistantErrorCode(message)
+    isAssistantErrorCode(message) ||
+    isPlanErrorCode(message)
   ) {
     return message;
   }

@@ -86,6 +86,10 @@ export const SIGNUP_ERROR_TEXT: Partial<Record<ApiErrorCode, Words>> = {
     en: 'This email already has an account. Please log in.',
     bn: 'এই ইমেইল দিয়ে আগেই একটি অ্যাকাউন্ট খোলা হয়েছে। লগ ইন পেজে যান।',
   },
+  USER_LIMIT_REACHED: {
+    en: 'This factory has reached the limit of its free plan. Ask your manager or the owner.',
+    bn: 'এই ফ্যাক্টরি ফ্রি প্ল্যানের সীমায় পৌঁছে গেছে। ম্যানেজার বা মালিকের সাথে কথা বলুন।',
+  },
   WRONG_PLATFORM: {
     en: 'This code is for the website. The phone app is for workers and technicians.',
     bn: 'এই কোডটি ওয়েবসাইটের জন্য। ফোন অ্যাপ শ্রমিক ও টেকনিশিয়ানদের জন্য।',

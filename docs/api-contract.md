@@ -98,7 +98,11 @@ Many factories share one system. Think of one school building with many locked c
 - Each new factory starts with the five part types.
 - Everything that existed before this change is in the factory called **First factory**.
 - A new factory signs itself up (section 4.10).
-- Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`). **No function changes a plan yet.** **Not built yet:** limits for the free plan, and paying.
+- Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`) and what it allows (`factory.limits`). **No function changes a plan yet.** **Not built yet:** paying.
+- **The free plan's limits (added 2026-12-12, task GP-65)** are enforced by the database:
+  - **At most 25 people** in a factory, every role counted. A code of a full factory is refused with `USER_LIMIT_REACHED`, both by `check_invite_code` (before the account exists) and by the sign-up guard. `create_invite_code` also refuses when people plus unused, unexpired codes reach the limit. Nobody already in is removed. People on the hand-approved list are not counted against the limit.
+  - **History of 3 months.** Reports and repair costs that are **finished** (`resolved` reports; `approved` or `rejected` costs) and were made more than 3 months ago are left out of `list_reports`, `list_my_reports`, `list_my_report_history`, `list_my_jobs`, `list_expenses`, `list_my_expenses` and the counts of `get_owner_summary`. They are **hidden, not deleted**. Unfinished reports and costs waiting for the owner always show. `get_report` and `get_expense` still answer for an id you know.
+  - The **paid** plan has no limit of people and hides nothing.
 
 ---
 
@@ -113,7 +117,8 @@ type ReportStatus = 'waiting' | 'in_progress' | 'resolved';
 type TechnicianAvailability = 'free' | 'busy';
 
 type Plan = 'free' | 'paid';
-type Factory = { id: string; name: string; plan?: Plan }; // section 2.8; plan added for GP-64
+type PlanLimits = { users: number | null; history_months: number | null }; // null = no limit (paid)
+type Factory = { id: string; name: string; plan?: Plan; limits?: PlanLimits }; // section 2.8; plan for GP-64, limits for GP-65
 
 type Profile = {
   id: string;
@@ -371,7 +376,7 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 
 - **Inputs:** `code` (text)
 - **Returns:** `{ role: InviteRole }`
-- **Errors:** `INVALID_CODE` (wrong, already used, expired, empty or badly formed)
+- **Errors:** `INVALID_CODE` (wrong, already used, expired, empty or badly formed), `USER_LIMIT_REACHED` (the code is good, but its factory is on the free plan and full)
 
 #### `create_invite_code(role, machine_id?)` — Web (owner, manager)
 
@@ -379,7 +384,7 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 - **Returns:** `InviteCode` (with `machine_id` set for a worker code, `null` otherwise)
 - **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only.
 - **Worker machine (added 2026-12-03):** a `worker` code must name a machine. The machine must be **free**: no worker has it, and no unused worker code that is still good (not expired) holds it. An expired code frees its machine. When the worker signs up with the code, that machine becomes their own machine. A `manager` or `technician` code takes no machine (giving one is `INVALID_INPUT`).
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, no such machine, or a removed one), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it)
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, no such machine, or a removed one), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it), `USER_LIMIT_REACHED` (the free plan is full: people plus unused codes)
 
 #### `list_free_machines()` — Web (manager)
 
@@ -754,6 +759,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `MACHINE_HAS_OPEN_REPORT` | The machine has an unfinished report. (Section 4.9) |
 | `MACHINE_HAS_HISTORY` | The machine was reported before, so it can never be deleted for ever. (Section 4.9) |
 | `NOT_REMOVED` | Only something already removed can be deleted for ever. (Section 4.9) |
+| `USER_LIMIT_REACHED` | The factory is on the free plan and holds as many people (with unused invite codes) as the plan allows. (Section 2.8) |
 | `ASSISTANT_BUSY` | Too many questions to the chatbot. Try again later. (Section 4.11) |
 | `ASSISTANT_UNAVAILABLE` | The chatbot cannot answer right now. (Section 4.11) |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |

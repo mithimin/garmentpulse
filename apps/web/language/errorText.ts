@@ -72,6 +72,10 @@ const SIGNUP_ERROR_TEXT: Record<string, Words> = {
     en: 'This email already has an account. Please go to the login page.',
     bn: 'এই ইমেইলে আগেই একটি অ্যাকাউন্ট আছে। অনুগ্রহ করে লগইন পেজে যান।',
   },
+  USER_LIMIT_REACHED: {
+    en: 'This factory is on the free plan and has reached its limit of people. The owner can upgrade the plan.',
+    bn: 'এই ফ্যাক্টরি ফ্রি প্ল্যানে আছে এবং জনসংখ্যার সীমায় পৌঁছে গেছে। মালিক প্ল্যান আপগ্রেড করতে পারেন।',
+  },
   INVALID_CODE: {
     en: 'That code is wrong, already used or too old. Ask the owner for a new code.',
     bn: 'কোডটি ভুল, আগেই ব্যবহার করা হয়েছে অথবা মেয়াদ শেষ। মালিকের কাছে নতুন কোড চান।',
