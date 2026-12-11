@@ -22,7 +22,10 @@
 //        and a role typed into the sign-up form),
 //     7. EXPENSES work through the real services: real photo uploads into the
 //        private box, wrong files refused, the owner's approval, the manager's
-//        record, and who may open a photo.
+//        record, and who may open a photo,
+//     8. TWO FACTORIES stay apart (GP-70): a brand new factory sees nothing of
+//        the first one, also not through live updates. (The full wall test of
+//        every table and function is factory_walls_check.sql.)
 //
 // HOW TO RUN (on your own computer; nothing secret is ever saved in a file)
 //   1. In your terminal, type the values. `read -s` hides what you type and
@@ -54,6 +57,9 @@
 //   and invite codes. At the end of the run it prints the exact lines to
 //   delete them. Sign-up must be switched ON in the Supabase dashboard
 //   (Authentication, Email, with email confirmation OFF) for this part.
+//
+//   The two-factories part leaves one pretend factory with two accounts. The
+//   lines to delete it are printed at the end of the run.
 //
 //   The expense part leaves one expense, two photos and two Needles limits
 //   behind. supabase/reset_demo_data.sql removes the first and the last; delete
@@ -309,8 +315,8 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     });
 
     // Many factories (GP-67): the five test people share one factory, and the map
-    // table only hands them rows of that factory. (That a SECOND factory sees
-    // nothing is proven by api_rules_check.sql, which can make one and undo it.)
+    // table only hands them rows of that factory. (A SECOND factory is tried in
+    // "two factories stay apart" below.)
     it('the test people belong to one factory and only get its machine rows', async () => {
       const mine = (await apis.farhan.getMyProfile()).factory;
       expect(mine?.name).toBeTruthy();
@@ -387,6 +393,135 @@ describe.skipIf(missing.length > 0)('real client check', () => {
 
       const after = await apis.nila.listMachineStates();
       expect(after.find((row) => row.machine_id === machineId)?.state).toBe('down');
+    });
+  });
+
+  // ---------------------------------------------------------------------------
+  // Two factories stay apart (GP-70), through the REAL login and live updates
+  // ---------------------------------------------------------------------------
+  // A pretend NEW factory is registered, with its own manager. It must see nothing
+  // of the first factory: not in lists, not in tables, and not as a live update.
+  describe('two factories stay apart', () => {
+    const stamp = Date.now().toString(36);
+    const password = `Rc-${crypto.randomUUID()}`;
+    const factoryName = `Real client check factory ${stamp}`;
+    let ownerB: SupabaseClient;
+    let managerB: SupabaseClient;
+    let factoryA = '';
+    let factoryB = '';
+
+    beforeAll(async () => {
+      factoryA = (await apis.farhan.getMyProfile()).factory!.id;
+
+      ownerB = newClient();
+      const { error } = await ownerB.auth.signUp({
+        email: `realcheck-factory-owner-${stamp}@example.com`,
+        password,
+        options: { data: { factory_name: factoryName, display_name: 'Pretend Owner B' } },
+      });
+      expect(error).toBeNull();
+      factoryB = (await createApi(ownerB).getMyProfile()).factory!.id;
+
+      managerB = newClient();
+      const { code } = await createApi(ownerB).createInviteCode('manager');
+      await signUpWithCode(managerB, {
+        platform: 'web',
+        fullName: 'Pretend Manager B',
+        email: `realcheck-factory-manager-${stamp}@example.com`,
+        password,
+        code,
+      });
+    });
+
+    afterAll(async () => {
+      await Promise.all([ownerB, managerB].map((client) => client?.removeAllChannels()));
+      const theirs = `(select id from public.factories where name = '${factoryName}')`;
+      console.log(
+        `\nThis run left a pretend factory behind. Delete it in the Supabase SQL Editor:\n` +
+          `  begin;\n` +
+          ['invite_codes', 'machine_states', 'machines', 'machine_types', 'factory_floors']
+            .map((table) => `  delete from public.${table} where factory_id in ${theirs};\n`)
+            .join('') +
+          `  delete from auth.users where email like 'realcheck-factory-%-${stamp}@example.com';\n` +
+          `  delete from public.part_types where factory_id in ${theirs};\n` +
+          `  delete from public.factories where name = '${factoryName}';\n` +
+          `  commit;\n`,
+      );
+    });
+
+    it('the new factory is another factory, and starts with nothing', async () => {
+      expect(factoryB).not.toBe(factoryA);
+      const api = createApi(ownerB);
+      expect(await api.listReports()).toEqual([]);
+      expect(await api.listExpenses()).toEqual([]);
+      expect(await api.listFactoryMachines()).toEqual([]);
+      expect(await api.listWorkers()).toEqual([]);
+      expect(await codeOf(api.getReport(newReportId))).toBe('NOT_FOUND');
+      for (const table of ['reports', 'expenses', 'machine_states']) {
+        const { data, error } = await ownerB.from(table).select('factory_id');
+        expect(error).toBeNull();
+        expect(data).toEqual([]);
+      }
+    });
+
+    it('live updates of one factory never reach the other', async () => {
+      type Heard = { table: string; factory_id?: string };
+      const listen = async (client: SupabaseClient, heard: Heard[]) => {
+        const { data } = await client.auth.getSession();
+        await client.realtime.setAuth(data.session!.access_token);
+        await new Promise<void>((resolve, reject) => {
+          const channel = client.channel(`check-walls-${Math.random().toString(36).slice(2)}`);
+          for (const table of ['reports', 'machine_states']) {
+            // Only new and changed rows. A DELETE message is not filtered by
+            // Supabase, but it carries nothing except a random id.
+            for (const event of ['INSERT', 'UPDATE'] as const) {
+              channel.on(
+                'postgres_changes' as 'system',
+                { event, schema: 'public', table },
+                (payload: { new?: { factory_id?: string } }) => {
+                  heard.push({ table, factory_id: payload.new?.factory_id });
+                },
+              );
+            }
+          }
+          channel.subscribe((status, error) => {
+            if (status === 'SUBSCRIBED') resolve();
+            if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+              reject(new Error(`Live updates failed: ${status} ${error?.message ?? ''}`));
+            }
+          });
+        });
+      };
+
+      const heardA: Heard[] = [];
+      const heardB: Heard[] = [];
+      await listen(clients.farhan, heardA);
+      await listen(managerB, heardB);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+
+      // Factory A: a new report, and a machine that is added and taken away again.
+      const machineId = (await apis.nila.getMyProfile()).machine!.id;
+      await apis.nila.createReport(machineId, `${description} (walls)`);
+      const added = await apis.farhan.addMachine({
+        name: `Real client check machine ${stamp}`,
+        machineTypeId: (await apis.farhan.listMachineTypes())[0].id,
+        floorNumber: (await apis.farhan.listFloors())[0].number,
+      });
+      await apis.farhan.removeMachine(added.id);
+      await apis.farhan.deleteMachine(added.id);
+
+      // Factory B: its own first machine, to prove that its listener works.
+      const api = createApi(managerB);
+      await api.addFloor(1);
+      const type = await api.addMachineType('Pretend type');
+      await api.addMachine({ name: 'Pretend machine', machineTypeId: type.id, floorNumber: 1 });
+
+      await new Promise((resolve) => setTimeout(resolve, 5000));
+
+      expect(heardA.some((h) => h.table === 'reports')).toBe(true);
+      expect(heardB.some((h) => h.factory_id === factoryB)).toBe(true);
+      expect(heardA.filter((h) => h.factory_id !== factoryA)).toEqual([]);
+      expect(heardB.filter((h) => h.factory_id !== factoryB)).toEqual([]);
     });
   });
 
