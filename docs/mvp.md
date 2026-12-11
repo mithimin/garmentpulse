@@ -35,7 +35,7 @@ Each feature below comes from [prd.md](prd.md). The number (for example FR-01) l
 - A new person can **sign up**, but only with an **invite code**. The code decides their role, so nobody can choose a role for themselves:
   - The **owner** makes **manager** codes.
   - A **manager** makes **worker** and **technician** codes.
-  - **Owner** accounts are never created by sign-up. Sakib makes them by hand.
+  - **Owner** accounts are never created by sign-up. Sakib makes them by hand. (This changes when "several factories" is built: see section 3.1.)
 - A code works **once** and **expires after 7 days**. A wrong, used or expired code is refused.
 - A new person can log in **right away**. The MVP does not ask them to confirm their email.
 - Workers and technicians sign up on the **phone app**. Managers sign up on the **website**.
@@ -87,10 +87,7 @@ These are in the full PRD but are **moved to later versions** to keep the first 
 | Feature | PRD reference | Why it waits |
 |---|---|---|
 | Camera presence monitoring | FR-06 | Needs camera hardware and a detection service. It is also a paid-only feature. |
-| Free and paid versions (subscription) | Section 6 | No payment or billing needed to test the main idea. |
-| 12-month history limit and user limits | Section 6, NFR-04 | Not needed for the first test. |
 | Push notifications to phones | FR-05, FR-06 | Can start with in-app status updates only. |
-| Several factories in one system (an invite code would also decide the factory, and each factory would see only its own machines, reports and people) | Section 6 | The MVP proves the flow for **one** factory. Many factories would add a factory column to every table and rework every security rule and function. The invite code is the natural place to add it later, next to the role. |
 | AI factory layout (an AI agent designs each factory's floors, rows, seats and machines by itself, from information about that factory) | FR-08 | It needs an AI service, a secret key and probably money. Changing the layout **by hand** is being built first (section 3.1), and the AI agent will later use the same database. |
 
 ### 3.1 Second step: being built now (decided 2026-11-26)
@@ -104,6 +101,8 @@ The MVP flow is built, so the team starts these features. They are **not** part 
 | Simple AI chatbot: worker help with reporting, technician repair tips, manager and owner questions (added 2026-12-04 by Sakib and Mithi, moved from section 3) | FR-07 | The chatbot is built after the core flow works. Each role only gets answers about its own data. |
 | Voice input for reports, Bangla and English (added 2026-12-04 by Sakib and Mithi, moved from section 3) | FR-01 | Typing still works. Voice is an extra way to report. |
 | Factory layout by hand (added 2026-12-03) | FR-08 (hand editing only) | The **manager** adds, changes and removes floors, machine types and machines, and gives or takes away a worker's machine. The **owner** can look but not change. "Remove" only **hides**, and the manager can bring it back. Deleting for ever is a second step; a machine with any report can never be deleted. The AI agent is **not** part of this. |
+| Several factories in one system (added 2026-12-11, moved from section 3) | Section 6 | Many factories share one system, and each sees only its own machines, reports, costs and people. An invite code decides the factory as well as the role. A new factory can sign up by itself, and its first person becomes its owner. This replaces the rule that owner accounts are made only by hand. Tests must prove that one factory can never see another's data. The factory that exists now keeps all of its data. |
+| Free and paid plans (added 2026-12-11, moved from section 3) | Section 6, NFR-04 | Each factory has a plan, and free is the default. The database enforces the free plan's limits on users and history. The owner upgrades by paying on the website, in **test mode** (pretend money) first. Built after several factories, because a plan belongs to a factory. Camera presence monitoring is still in section 3. |
 
 **Order for each feature:** (1) the function names in [api-contract.md](api-contract.md), (2) the database and its checks, (3) the shared toolbox and fake data, (4) the phone and website screens. The apps wait for step 3 before building on fake data, and for the database before using real data.
 
@@ -152,4 +151,8 @@ These are not decided yet. The team should answer them before building the relat
 - **Chatbot, invoice and receipt, owner approval:** Changed on 2026-12-04: the chatbot is now being built too (section 3.1). **Changed by Sakib on 2026-11-26:** invoice, receipt and owner approval are being built as the second step (section 3.1). Earlier history: **confirmed by Sakib on 2026-11-22:** invoice and receipt stay **out of the MVP** (Rubaiya asked). It needs an invoices table, storage for receipt photos, new functions and the owner's expense limit, which is too much new security work before the demo.
 - **Sign-up:** Decided on 2026-10-19: sign-up with invite codes is **in the MVP** (see 2.1). The owner makes manager codes, a manager makes worker and technician codes, a code works once and expires after 7 days, and there is no email confirmation. Owner accounts are still made by hand.
 - **Owner expense limit:** Changed on 2026-11-30: the owner sets **one limit for each part type** in the app (second step). A part with no limit waits for the owner. The amounts are the owner's choice.
-- **Subscription price:** Still an estimate in [prd.md](prd.md) section 9. Not needed for the MVP.
+- **Several factories and paid plans:** Decided on 2026-12-11: the team starts both (section 3.1).
+- **Free plan user limit:** Not decided. [prd.md](prd.md) section 6 only says "Limited".
+- **Free plan history:** Not decided. Task GP-65 says 12 months on free, but [prd.md](prd.md) section 6 gives 12 months to the **paid** version and says "Limited" for free.
+- **Payment company:** Not decided. The team must choose one that offers a test mode and open the test account.
+- **Subscription price:** Still an estimate in [prd.md](prd.md) section 9. It must be confirmed before real payments.

@@ -167,7 +167,7 @@ Words explained: **Node** is the engine that runs our tools. **npm** is the tool
 - The report flow: worker reports, then the manager assigns a **free** technician, then the technician accepts and updates the status. If all technicians are busy, the report waits in a **queue**.
 - The owner web app has three pages: **Dashboard**, **Reports** (read-only), and **Manager codes**. The owner cannot change any report.
 - **Second step, repair costs:** a technician sends a repair cost: the part, the amount and what it was for (no photos). The job's details are saved with it. At or under that part's limit it is approved; otherwise it waits for the owner, who approves or rejects it. The owner can change the limits as often as needed. The manager records approved costs. Workers see no costs. See `docs/api-contract.md` section 4.8.
-- **Sign-up uses invite codes:** the owner makes manager codes, a manager makes worker and technician codes. A code works once and expires after 7 days. Owner accounts are made by hand.
+- **Sign-up uses invite codes:** the owner makes manager codes, a manager makes worker and technician codes. A code works once and expires after 7 days. Owner accounts are made by hand (this changes when several factories is built, see `docs/mvp.md` section 3.1).
 - Workers and technicians use the **phone app**. Managers and the owner use the **web app**. Logging into the wrong one fails with `WRONG_PLATFORM`.
 - The app has **two languages (Bangla and English)** with a small switch in the top-right corner of every screen.
 - Statuses are colour-coded **and** always have a word next to the colour.
