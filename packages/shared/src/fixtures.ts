@@ -15,6 +15,7 @@
 import type {
   Expense,
   ExpenseLimit,
+  Factory,
   Machine,
   PartType,
   Profile,
@@ -22,6 +23,12 @@ import type {
   Technician,
 } from './types';
 import { computeAvailability } from './helpers';
+
+/** The one factory of the fake story. Every fake person belongs to it. */
+export const FAKE_FACTORY: Factory = {
+  id: '00000000-0000-4000-8000-000000000001',
+  name: 'First factory',
+};
 
 export const FAKE_MACHINES: Machine[] = [
   { id: 'm-01', name: 'Sewing machine 01', code: 'SM-01', seat: 'B1', floor: 2 },
@@ -31,7 +38,7 @@ export const FAKE_MACHINES: Machine[] = [
   { id: 'p-01', name: 'Pressing machine 01', code: 'PM-01', seat: 'A2', floor: 2 },
 ];
 
-export const FAKE_PEOPLE: Profile[] = [
+const PEOPLE: Profile[] = [
   {
     id: 'u-worker-1',
     display_name: 'Nila Akter',
@@ -48,6 +55,8 @@ export const FAKE_PEOPLE: Profile[] = [
   { id: 'u-manager-1', display_name: 'Farhan Kabir', email: 'farhan@example.com', role: 'manager' },
   { id: 'u-owner-1', display_name: 'Mr. Rahman', email: 'owner@example.com', role: 'owner' },
 ];
+
+export const FAKE_PEOPLE: Profile[] = PEOPLE.map((p) => ({ ...p, factory: FAKE_FACTORY }));
 
 const person = (id: string) => {
   const p = FAKE_PEOPLE.find((x) => x.id === id);

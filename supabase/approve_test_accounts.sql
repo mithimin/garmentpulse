@@ -25,10 +25,14 @@
 -- Test data only. Never use real people or real passwords here.
 -- =============================================================================
 
-insert into public.approved_accounts (email, role, display_name) values
+-- All five belong to the FIRST factory (migration 20261211100000).
+insert into public.approved_accounts (factory_id, email, role, display_name)
+select '00000000-0000-4000-8000-000000000001', v.email, v.role::public.user_role, v.display_name
+from (values
   ('nila@example.com',   'worker',     'Nila Akter'),
   ('tariq@example.com',  'technician', 'Tariq Hasan'),
   ('hasan@example.com',  'technician', 'Hasan Ali'),
   ('farhan@example.com', 'manager',    'Farhan Kabir'),
   ('owner@example.com',  'owner',      'Mr. Rahman')
+) as v (email, role, display_name)
 on conflict (email) do nothing;

@@ -35,6 +35,13 @@ export const PLATFORM_FOR_ROLE: Record<Role, Platform> = {
  */
 export type BanglaName = string | null;
 
+/**
+ * The factory a person belongs to. Many factories share one system, and the
+ * database only ever sends a person things of their own factory, so apps never
+ * choose or send a factory id.
+ */
+export type Factory = { id: string; name: string };
+
 export type Profile = {
   id: string;
   display_name: string;
@@ -42,6 +49,8 @@ export type Profile = {
   display_name_bn?: BanglaName;
   email: string;
   role: Role;
+  /** The person's factory (from `get_my_profile()`). */
+  factory?: Factory;
   /** A worker's own machine. `null` when none is assigned (and always for other roles). */
   machine?: Machine | null;
 };

@@ -84,6 +84,21 @@ Everyone uses the same three words: `waiting`, `in_progress`, `resolved`.
 
 The AI chatbot, voice input, camera presence alerts, push notifications, free/paid plans, and the 12-month history limit. (Sign-up with invite codes **is** in the MVP: see section 4.7. Only **owner** accounts are still made by hand. Invoices, receipts and owner approval were not in the MVP; they are the second step, section 4.8.)
 
+### 2.8 Many factories (added 2026-12-11, task GP-67)
+
+Many factories share one system. Think of one school building with many locked classrooms: each factory only ever sees its own room.
+
+- Every person belongs to exactly **one** factory. `get_my_profile()` says which (`factory`).
+- **No function takes a factory id.** The database knows it from who is logged in, so an app cannot ask for another factory.
+- Every list holds only things of the caller's factory. An id from another factory is answered with `NOT_FOUND`, exactly as if it did not exist.
+- The same machine name, machine code, seat, floor number, machine type or part name may exist in two factories.
+- Row Level Security and live updates follow the same rule, and so does the chatbot (it only calls these functions as the person).
+- An invite code belongs to the factory of the person who made it. Whoever signs up with it joins that factory. An account approved by hand carries its factory in `approved_accounts`.
+- Emails stay unique across the whole system: one email is one account.
+- Each new factory starts with the five part types.
+- Everything that existed before this change is in the factory called **First factory**.
+- **Not built yet:** signing up a new factory (task GP-68) and free or paid plans.
+
 ---
 
 ## 3. Data Shapes
@@ -96,12 +111,15 @@ type Platform = 'mobile' | 'web';
 type ReportStatus = 'waiting' | 'in_progress' | 'resolved';
 type TechnicianAvailability = 'free' | 'busy';
 
+type Factory = { id: string; name: string }; // section 2.8
+
 type Profile = {
   id: string;
   display_name: string;
   display_name_bn?: string | null; // the name in Bangla letters, if one was written
   email: string;
   role: Role;
+  factory?: Factory; // the person's own factory (added 2026-12-11)
   machine?: Machine | null; // a worker's own machine (added 2026-11-22); null when none is assigned
 };
 
@@ -233,7 +251,7 @@ Email and password. After login the app calls `get_my_profile()`. If the person'
 Added on 2026-11-14 for the worker's machine map. A worker may not read other people's reports, so this function gives **only the colour of every machine**, with no report text and no names.
 
 - **Inputs:** none
-- **Returns:** `MachineStateRow[]`, one row per machine (sorted by machine name). Each row has exactly two keys, `machine_id` and `state`.
+- **Returns:** `MachineStateRow[]`, one row per machine (sorted by machine name). Each row has exactly two keys, `machine_id` and `state`. Only machines of the caller's factory.
 - **The four states:**
   - `ok`: the machine has no open report (a resolved report means `ok` again);
   - `down`: a report is `waiting` and **has no technician yet** (the queue);
@@ -269,7 +287,7 @@ Added 2026-12-06. The worker's **report history**.
 #### `list_reports(status?)` — Web (manager, owner)
 
 - **Inputs:** `status` (optional: one of the three statuses)
-- **Returns:** `Report[]` (all reports of the factory)
+- **Returns:** `Report[]` (all reports of the caller's factory)
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (worker or technician), `INVALID_INPUT`
 
 #### `get_report(report_id)` — Mobile, Web
@@ -728,7 +746,7 @@ These codes live in `packages/shared/src/errors.ts`.
 ## 7. Live Updates and Alerts
 
 - **Realtime (live updates):** the apps subscribe to changes on `reports`. A new report, a new assignment, and every status change reach the worker, technician, manager, and owner who are allowed to see that report, within 5 seconds.
-- **Machine states:** the apps may also subscribe to changes on `machine_states` (every logged-in person may read it). A new report, an assignment, a start and a resolve change a machine's state, and the change reaches every open map within 5 seconds. The table holds only a machine id and one of four words.
+- **Machine states:** the apps may also subscribe to changes on `machine_states` (every logged-in person may read it). A new report, an assignment, a start and a resolve change a machine's state, and the change reaches every open map within 5 seconds. The table holds only a machine id, one of four words and the factory id, and a person gets only the rows of their own factory.
 - **Technician availability** changes whenever a job is assigned or resolved. The manager's screen must refresh the free/busy list when a report changes.
 - **Expenses:** apps may also subscribe to changes on `expenses`. The technician (own ones), the manager and the owner receive them, so the manager sees the owner's decision without a refresh.
 - **Push notifications** are not in the MVP. In-app live updates are enough.
@@ -741,7 +759,7 @@ These codes live in `packages/shared/src/errors.ts`.
 
 1. **Accepting a job does not change the status.** `accept_job` sets `accepted_at`; the status stays `waiting` until the technician moves it to `in_progress`. This keeps the "3 statuses only" rule from the design system.
 2. **The queue is not a status.** A queued report is `waiting` with no technician.
-3. **One factory in the MVP.** Everyone belongs to one factory, so no function takes a factory id. Several factories can be added later.
+3. **One factory in the MVP.** *(Changed on 2026-12-11: many factories now share the system, see section 2.8. Still no function takes a factory id.)*
 4. **No auto-assign.** When a technician becomes free, the manager assigns the next queued report by hand.
 
 ### Decided for expenses (by Sakib, 2026-11-26)

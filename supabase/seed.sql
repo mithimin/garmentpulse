@@ -36,6 +36,9 @@
 -- Local use: `supabase db reset` runs this automatically after the migrations
 -- (create the 5 logins in the local Studio first).
 -- Test data only. Never use real people or real passwords here.
+--
+-- Everything goes into the FIRST factory (id 00000000-0000-4000-8000-000000000001,
+-- migration 20261211100000). Other factories are never touched.
 -- =============================================================================
 
 do $$
@@ -61,8 +64,9 @@ $$;
 -- -----------------------------------------------------------------------------
 -- People (profiles), found by email
 -- -----------------------------------------------------------------------------
-insert into public.profiles (id, display_name, email, role)
-select u.id, v.display_name, u.email, v.role::public.user_role
+insert into public.profiles (id, display_name, email, role, factory_id)
+select u.id, v.display_name, u.email, v.role::public.user_role,
+       '00000000-0000-4000-8000-000000000001'
 from (values
   ('nila@example.com',   'Nila Akter',  'worker'),
   ('tariq@example.com',  'Tariq Hasan', 'technician'),
@@ -84,17 +88,22 @@ on conflict (id) do nothing;
 -- new floor and seat (so old reports keep pointing at them), they are not copied.
 -- First every seat is cleared, so the machines can move without two of them ever
 -- being in one place for a moment.
-update public.machines set seat = null where seat is not null;
+update public.machines set seat = null
+where seat is not null and factory_id = '00000000-0000-4000-8000-000000000001';
 
 -- The three floors and the five machine types (migration 20261206100000).
-insert into public.factory_floors (number) values (1), (2), (3)
-on conflict (number) do update set retired_at = null;
+insert into public.factory_floors (factory_id, number)
+values ('00000000-0000-4000-8000-000000000001', 1), ('00000000-0000-4000-8000-000000000001', 2), ('00000000-0000-4000-8000-000000000001', 3)
+on conflict (factory_id, number) do update set retired_at = null;
 
-insert into public.machine_types (name)
-values ('Buttonhole'), ('Cutting'), ('Overlock'), ('Pressing'), ('Sewing')
-on conflict (lower(btrim(name))) do update set retired_at = null;
+insert into public.machine_types (factory_id, name)
+select '00000000-0000-4000-8000-000000000001', v.name
+from (values ('Buttonhole'), ('Cutting'), ('Overlock'), ('Pressing'), ('Sewing')) as v (name)
+on conflict (factory_id, lower(btrim(name))) do update set retired_at = null;
 
-insert into public.machines (name, code, seat, floor) values
+insert into public.machines (factory_id, name, code, seat, floor)
+select '00000000-0000-4000-8000-000000000001', v.name, v.code, v.seat, v.floor
+from (values
   ('Buttonhole machine 01', 'BH-01', 'A1', 1),
   ('Buttonhole machine 02', 'BH-02', 'A2', 1),
   ('Buttonhole machine 03', 'BH-03', 'A3', 1),
@@ -140,7 +149,8 @@ insert into public.machines (name, code, seat, floor) values
   ('Sewing machine 23', 'SM-23', 'C3', 3),
   ('Sewing machine 24', 'SM-24', 'C4', 3),
   ('Sewing machine 25', 'SM-25', 'C5', 3)
-on conflict (name) do update set
+) as v (name, code, seat, floor)
+on conflict (factory_id, name) do update set
   code = excluded.code,
   seat = excluded.seat,
   floor = excluded.floor,
@@ -152,9 +162,12 @@ on conflict (name) do update set
 update public.machines m
 set type_id = t.id
 from public.machine_types t
-where lower(t.name) = lower(substring(m.name from '^(.*) machine [0-9]+$'));
+where lower(t.name) = lower(substring(m.name from '^(.*) machine [0-9]+$'))
+  and t.factory_id = m.factory_id
+  and m.factory_id = '00000000-0000-4000-8000-000000000001';
 
-select public.refresh_machine_state(m.id) from public.machines m where m.retired_at is null;
+select public.refresh_machine_state(m.id) from public.machines m
+where m.retired_at is null and m.factory_id = '00000000-0000-4000-8000-000000000001';
 
 
 -- -----------------------------------------------------------------------------
@@ -167,7 +180,8 @@ update public.profiles p
 set machine_id = m.id
 from public.machines m
 where p.email = 'nila@example.com'
-  and m.name = 'Sewing machine 14';
+  and m.name = 'Sewing machine 14'
+  and m.factory_id = '00000000-0000-4000-8000-000000000001';
 
 
 -- -----------------------------------------------------------------------------
@@ -179,38 +193,42 @@ where p.email = 'nila@example.com'
 
 -- 1. In progress: Tariq accepted it and is working on it (so Tariq is busy).
 insert into public.reports
-  (machine_id, reported_by, description, status, technician_id, accepted_at, created_at)
-select m.id, w.id, 'The needle keeps breaking.', 'in_progress', t.id,
+  (factory_id, machine_id, reported_by, description, status, technician_id, accepted_at, created_at)
+select m.factory_id, m.id, w.id, 'The needle keeps breaking.', 'in_progress', t.id,
        now() - interval '2 hours 45 minutes', now() - interval '3 hours'
 from public.machines m, public.profiles w, public.profiles t
 where m.name = 'Sewing machine 14'
+  and m.factory_id = '00000000-0000-4000-8000-000000000001'
   and w.email = 'nila@example.com'
   and t.email = 'tariq@example.com'
   and not exists (select 1 from public.reports r where r.description = 'The needle keeps breaking.');
 
 -- 2. Waiting in the queue: nobody assigned yet.
-insert into public.reports (machine_id, reported_by, description, created_at)
-select m.id, w.id, 'Thread tension is too tight.', now() - interval '1 hour 30 minutes'
+insert into public.reports (factory_id, machine_id, reported_by, description, created_at)
+select m.factory_id, m.id, w.id, 'Thread tension is too tight.', now() - interval '1 hour 30 minutes'
 from public.machines m, public.profiles w
 where m.name = 'Sewing machine 14'
+  and m.factory_id = '00000000-0000-4000-8000-000000000001'
   and w.email = 'nila@example.com'
   and not exists (select 1 from public.reports r where r.description = 'Thread tension is too tight.');
 
 -- 3. Waiting in the queue: a second one, so the manager has a choice.
-insert into public.reports (machine_id, reported_by, description, created_at)
-select m.id, w.id, 'Strange noise from the motor.', now() - interval '1 hour'
+insert into public.reports (factory_id, machine_id, reported_by, description, created_at)
+select m.factory_id, m.id, w.id, 'Strange noise from the motor.', now() - interval '1 hour'
 from public.machines m, public.profiles w
 where m.name = 'Sewing machine 14'
+  and m.factory_id = '00000000-0000-4000-8000-000000000001'
   and w.email = 'nila@example.com'
   and not exists (select 1 from public.reports r where r.description = 'Strange noise from the motor.');
 
 -- 4. Resolved yesterday by Hasan: a "past job".
 insert into public.reports
-  (machine_id, reported_by, description, status, technician_id, accepted_at, created_at)
-select m.id, w.id, 'The press does not heat up.', 'resolved', t.id,
+  (factory_id, machine_id, reported_by, description, status, technician_id, accepted_at, created_at)
+select m.factory_id, m.id, w.id, 'The press does not heat up.', 'resolved', t.id,
        now() - interval '1 day 4 hours', now() - interval '1 day 5 hours'
 from public.machines m, public.profiles w, public.profiles t
 where m.name = 'Sewing machine 14'
+  and m.factory_id = '00000000-0000-4000-8000-000000000001'
   and w.email = 'nila@example.com'
   and t.email = 'hasan@example.com'
   and not exists (select 1 from public.reports r where r.description = 'The press does not heat up.');
