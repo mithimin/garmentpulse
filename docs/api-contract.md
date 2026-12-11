@@ -698,6 +698,23 @@ type LayoutProposal = {
 
 ---
 
+### 4.13 The AI proposes a layout (task GP-87, added 2026-12-12)
+
+The second step of the AI layout agent (PRD FR-08). The website never talks to the AI directly: it calls a small server program, the **Edge Function** `design_layout` (`supabase/functions/design_layout/`), which holds the secret key. It **saves nothing**. The website shows the proposal, and only after the manager agrees does it call `apply_layout` (section 4.12).
+
+#### Edge Function `design_layout` — Web (manager)
+
+Apps use the ready-made call `designLayout` in `packages/shared`.
+
+- **Inputs:** `floor_count` (1 to 20: floors 1, 2, 3 ...); `rows_per_floor` (1 to 26: rows A, B, C ...); `seats_per_row` (1 to 30); `machine_types` (1 to 20 of `{ name, name_bn?, count }`, names unique ignoring capitals; the total of the counts is at most 500 and at most floors x rows x seats); `description` (optional text, up to 500 characters).
+- **Returns:** `{ layout: LayoutProposal }` (the shape in section 4.12). A suggestion from an AI that has already passed strict checks.
+- **Checks on the AI's answer** (it is never trusted): floors are exactly 1 to `floor_count`; the machine types are exactly the asked ones; each type has exactly its count; names, codes and seats are unique, in the right format and inside the grid; nothing clashes with machines the factory already has (shown or removed). A wrong answer is sent back to the AI once. After two wrong answers the call fails with `ASSISTANT_UNAVAILABLE`: a layout that failed a check is never returned.
+- **What the AI sees:** only the form, the description (emails and long numbers removed) and the names and codes already used in the factory. No names of people.
+- **Nothing is changed or saved.** It counts one question of the person's chatbot quota (`use_assistant_quota`).
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager), `INVALID_INPUT`, `ASSISTANT_BUSY`, `ASSISTANT_UNAVAILABLE`
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -760,6 +777,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `set_part_limit` | no | no | no | yes |
 | `get_part_limit_history` | no | no | no | yes |
 | `apply_layout` | no | no | yes | no |
+| `design_layout` (Edge Function) | no | no | yes | no |
 | `list_floors`, `list_machine_types`, `list_factory_machines`, `list_removed_floors`, `list_removed_machine_types`, `list_removed_machines`, `list_workers` | no | no | yes | yes |
 | `add_floor`, `rename_floor`, `remove_floor`, `add_machine_type`, `rename_machine_type`, `remove_machine_type`, `add_machine`, `update_machine`, `remove_machine`, `restore_floor`, `restore_machine_type`, `restore_machine`, `delete_floor`, `delete_machine_type`, `delete_machine`, `set_worker_machine` | no | no | yes | no |
 
