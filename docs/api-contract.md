@@ -670,6 +670,34 @@ Apps use the ready-made helper `signUpFactory(client, { factoryName, fullName, f
 
 ---
 
+### 4.12 Save a whole layout at once (task GP-86, added 2026-12-12)
+
+The first step of the AI layout agent (PRD FR-08). The AI will only **propose** a layout (a later task). A person checks it, and only then is it saved with this one function. It is **all or nothing**: if one thing is wrong, nothing is saved.
+
+```ts
+type LayoutProposal = {
+  floors: { number: number; name?: string | null }[];
+  machine_types: { name: string; name_bn?: string | null }[];
+  machines: {
+    name: string;
+    name_bn?: string | null;
+    type: string; // the machine type NAME (capitals do not count)
+    floor: number;
+    code?: string | null;
+    seat?: string | null;
+  }[];
+};
+```
+
+#### `apply_layout(layout)` — Web (manager)
+
+- **Inputs:** `layout` (a `LayoutProposal`). At most 99 floors, 40 machine types and 500 machines, and at least one thing to save.
+- **Returns:** `{ floors_added, machine_types_added, machines_added }` (numbers).
+- **Rules:** every machine is saved by the same rules as `add_machine` (unique name and code, seat unique on its floor, capitals). A floor or type that is already shown in this factory is reused. A removed floor or type keeps its number or name taken (`NAME_TAKEN`). The same floor number or type name twice in one layout is `INVALID_INPUT`. A machine's type must be in the layout or already shown (`NOT_FOUND`), and so must its floor.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager), `INVALID_INPUT`, `NOT_FOUND`, `NAME_TAKEN`, `SEAT_TAKEN`
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -731,6 +759,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `add_part_type` | no | no | no | yes |
 | `set_part_limit` | no | no | no | yes |
 | `get_part_limit_history` | no | no | no | yes |
+| `apply_layout` | no | no | yes | no |
 | `list_floors`, `list_machine_types`, `list_factory_machines`, `list_removed_floors`, `list_removed_machine_types`, `list_removed_machines`, `list_workers` | no | no | yes | yes |
 | `add_floor`, `rename_floor`, `remove_floor`, `add_machine_type`, `rename_machine_type`, `remove_machine_type`, `add_machine`, `update_machine`, `remove_machine`, `restore_floor`, `restore_machine_type`, `restore_machine`, `delete_floor`, `delete_machine_type`, `delete_machine`, `set_worker_machine` | no | no | yes | no |
 

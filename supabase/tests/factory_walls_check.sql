@@ -144,6 +144,7 @@ declare
   -- (Floor 71 and the removed floor 72 exist only in A.)
   c_attacks constant text[] := array[
     $q$get_report('$A_REPORT')$q$,
+    $q$apply_layout('{"floors":[],"machine_types":[],"machines":[{"name":"Walls thief","type":"SECRET-A gone type","floor":71}]}'::jsonb)$q$,
     $q$get_expense('$A_EXPENSE')$q$,
     $q$accept_job('$A_REPORT')$q$,
     $q$update_job_status('$A_REPORT', 'resolved')$q$,
@@ -181,6 +182,7 @@ declare
   -- must stay as they were.
   c_own constant text[] := array[
     $q$add_floor(5)$q$,
+    $q$apply_layout('{"floors":[{"number":5}],"machine_types":[{"name":"B layout type"}],"machines":[{"name":"B layout machine","type":"B layout type","floor":5,"code":"BL-1","seat":"A1"}]}'::jsonb)$q$,
     $q$add_machine_type('B extra type')$q$,
     $q$add_part_type('B extra part')$q$,
     $q$set_expense_limit(60)$q$,
