@@ -3518,6 +3518,125 @@
       ]
     },
     {
+      "name": "4.15 Paying for the paid plan",
+      "item": [
+        {
+          "name": "start_plan_payment()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/start_plan_payment",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "start_plan_payment"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        },
+        {
+          "name": "list_plan_payments()",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/list_plan_payments",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "list_plan_payments"
+              ]
+            },
+            "description": "Who may call it: Web (owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
       "name": "4.11 The chatbot",
       "item": [
         {

@@ -44,6 +44,24 @@ export type Plan = 'free' | 'paid';
  */
 export type PlanLimits = { users: number | null; history_months: number | null };
 
+/** How one try to pay for the paid plan ended. */
+export type PlanPaymentStatus = 'pending' | 'paid' | 'failed';
+
+/**
+ * One try to pay for the paid plan. Until a payment company is chosen, these
+ * are TEST payments (pretend money, see docs/mvp.md section 6). `covers_until`
+ * is set only when the payment went through.
+ */
+export type PlanPayment = {
+  id: string;
+  amount: number; // taka
+  currency: 'BDT';
+  status: PlanPaymentStatus;
+  paid_by: Person;
+  created_at: string; // ISO date and time
+  covers_until: string | null;
+};
+
 /**
  * The factory a person belongs to. Many factories share one system, and the
  * database only ever sends a person things of their own factory, so apps never

@@ -2328,3 +2328,42 @@ html[lang='bn'] .floor-now-title {
   text-align: right;
   font-weight: 600;
 }
+
+/* ---- Upgrade to paid, in test mode (app/owner/plan, components/UpgradeDialog) ---- */
+.plan-test-banner {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 2px dashed rgba(59, 36, 24, 0.35);
+  border-radius: 10px;
+  background: rgba(255, 246, 214, 0.7);
+  font-weight: 600;
+}
+.plan-price {
+  margin: 0 0 var(--space-2);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+.payment-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.payment-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-2) 0;
+  border-top: 1px dashed rgba(59, 36, 24, 0.2);
+}
+.payment-status {
+  font-weight: 700;
+}
+.payment-paid {
+  color: #1f6b3a;
+}
+.payment-failed {
+  color: #8a2a1f;
+}
+.payment-pending {
+  color: #7a5a12;
+}

@@ -13,7 +13,7 @@ This file is read when a session works inside `apps/web/`. It adds to the root [
 - **Both languages (Bangla and English)** are needed on the main pages. The language switch is a small pill button in the **top-right corner of every page**.
 - Follow [`docs/design-system.md`](../../docs/design-system.md) for colours (manager and owner use the same blue), fonts and status labels.
 - The round chat button asks the real chatbot (contract section 4.11).
-- The owner can see their factory's **Plan** (free or paid, with the limits). **Not built yet:** voice input, camera alerts, paying for a plan, push notifications, dark mode.
+- The owner can see their factory's **Plan** (free or paid, with the limits) and try upgrading to paid **in test mode only** (fake money, fake data: `data/fakePlanStore.ts`, `components/UpgradeDialog.tsx`). With the real backend the upgrade button is not shown. **Not built yet:** the real payment company, the database side of paying, voice input, camera alerts, push notifications, dark mode.
 
 ## Read before you build
 

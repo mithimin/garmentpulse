@@ -105,6 +105,14 @@ const EXPENSE_ERROR_TEXT: Record<ExpenseErrorCode, Words> = {
   },
 };
 
+/** Sentences for the paid plan problems (contract section 4.15). Bangla is a draft. */
+const PLAN_ERROR_TEXT: Record<string, Words> = {
+  ALREADY_ON_PAID_PLAN: {
+    en: 'This factory is already on the paid plan.',
+    bn: 'এই ফ্যাক্টরি আগে থেকেই পেইড প্ল্যানে আছে।',
+  },
+};
+
 /** Sentences for the factory layout problems (contract section 4.9). Bangla is a draft. */
 const FACTORY_ERROR_TEXT: Record<FactoryErrorCode, Words> = {
   NAME_TAKEN: {
@@ -138,5 +146,7 @@ export function errorSentence(error: unknown, language: Language): string {
   if (signUpSentence) return signUpSentence[language];
   if (isExpenseErrorCode(message)) return EXPENSE_ERROR_TEXT[message][language];
   if (isFactoryErrorCode(message)) return FACTORY_ERROR_TEXT[message][language];
+  const planSentence = PLAN_ERROR_TEXT[message];
+  if (planSentence) return planSentence[language];
   return ERROR_TEXT[isErrorCode(message) ? message : UNKNOWN_ERROR][language];
 }

@@ -40,6 +40,8 @@ describe('createApi: names and inputs match the contract', () => {
     await api.acceptJob('r1');
     await api.updateJobStatus('r1', 'in_progress');
     await api.getOwnerSummary();
+    await api.startPlanPayment();
+    await api.listPlanPayments();
 
     expect(calls).toEqual([
       { name: 'get_my_profile', args: undefined },
@@ -60,6 +62,8 @@ describe('createApi: names and inputs match the contract', () => {
       { name: 'accept_job', args: { report_id: 'r1' } },
       { name: 'update_job_status', args: { report_id: 'r1', status: 'in_progress' } },
       { name: 'get_owner_summary', args: undefined },
+      { name: 'start_plan_payment', args: undefined },
+      { name: 'list_plan_payments', args: undefined },
     ]);
   });
 
