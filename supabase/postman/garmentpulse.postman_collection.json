@@ -3333,6 +3333,191 @@
       ]
     },
     {
+      "name": "4.12 Save a whole layout at once",
+      "item": [
+        {
+          "name": "apply_layout(layout)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"layout\": {\n    \"floors\": [\n      {\n        \"number\": 4,\n        \"name\": \"Postman floor\"\n      }\n    ],\n    \"machine_types\": [\n      {\n        \"name\": \"Postman layout type\"\n      }\n    ],\n    \"machines\": [\n      {\n        \"name\": \"Postman layout machine\",\n        \"type\": \"Postman layout type\",\n        \"floor\": 4,\n        \"seat\": \"A1\"\n      }\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/apply_layout",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "apply_layout"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.13 The AI proposes a layout",
+      "item": [
+        {
+          "name": "AI layout: design_layout (Edge Function)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"floor_count\": 1,\n  \"rows_per_floor\": 2,\n  \"seats_per_row\": 10,\n  \"machine_types\": [\n    {\n      \"name\": \"Sewing\",\n      \"count\": 3\n    }\n  ],\n  \"description\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/functions/v1/design_layout",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "functions",
+                "v1",
+                "design_layout"
+              ]
+            },
+            "description": "Asks the AI to PROPOSE a layout (contract section 4.13). Manager only. It saves nothing."
+          }
+        }
+      ]
+    },
+    {
+      "name": "4.14 Give machines to several workers at once",
+      "item": [
+        {
+          "name": "apply_worker_assignments(assignments)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "apikey",
+                "value": "{{publishable_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assignments\": [\n    {\n      \"worker_id\": \"{{worker_id}}\",\n      \"machine_id\": \"{{machine_id}}\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{url}}/rest/v1/rpc/apply_worker_assignments",
+              "host": [
+                "{{url}}"
+              ],
+              "path": [
+                "rest",
+                "v1",
+                "rpc",
+                "apply_worker_assignments"
+              ]
+            },
+            "description": "Who may call it: Web (manager).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+          }
+        }
+      ]
+    },
+    {
       "name": "4.11 The chatbot",
       "item": [
         {

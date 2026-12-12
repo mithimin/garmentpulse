@@ -38,6 +38,14 @@ const VALUE_FOR_INPUT = {
   reason: 'New needles',
   decision: 'approved',
   name: 'Postman test',
+  layout: {
+    floors: [{ number: 4, name: 'Postman floor' }],
+    machine_types: [{ name: 'Postman layout type' }],
+    machines: [
+      { name: 'Postman layout machine', type: 'Postman layout type', floor: 4, seat: 'A1' },
+    ],
+  },
+  assignments: [{ worker_id: '{{worker_id}}', machine_id: '{{machine_id}}' }],
 };
 // Where one function needs a different value than the table above.
 const VALUE_FOR_CALL = {
@@ -114,7 +122,7 @@ function readContract() {
       section.calls.push(call);
     }
   }
-  return sections.filter((s) => s.calls.length > 0);
+  return sections.filter((s) => s.calls.length > 0 || s.title.startsWith('4.13'));
 }
 
 // ---- Postman pieces -----------------------------------------------------------
@@ -282,12 +290,31 @@ function chatbotItem() {
   );
 }
 
+function designLayoutItem() {
+  return request(
+    'AI layout: design_layout (Edge Function)',
+    'Asks the AI to PROPOSE a layout (contract section 4.13). Manager only. It saves nothing.',
+    'POST',
+    '/functions/v1/design_layout',
+    [...LOGGED_IN, JSON_BODY],
+    {
+      floor_count: 1,
+      rows_per_floor: 2,
+      seats_per_row: 10,
+      machine_types: [{ name: 'Sewing', count: 3 }],
+      description: '',
+    },
+    TEST_OK,
+  );
+}
+
 export function build() {
   const sections = readContract();
   const folders = [authFolder()];
   for (const section of sections) {
     const items = section.calls.map(rpcRequest);
     if (section.title.startsWith('4.11')) items.push(chatbotItem());
+    if (section.title.startsWith('4.13')) items.push(designLayoutItem());
     folders.push({ name: section.title, item: items });
   }
   const collection = {
