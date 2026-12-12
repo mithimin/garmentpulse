@@ -3,12 +3,14 @@
 // Keeps the team in sync. It checks that:
 //   1. every function in docs/api-contract.md has a matching database function in supabase/migrations/,
 //   2. every error code in the contract's table is known to packages/shared,
+//   2b. the Postman collection in supabase/postman is up to date with the contract,
 //   3. (only on a computer that has the private .env files) all the files point at the same
 //      Supabase project and use the same public key.
 //
 // It prints names and yes/no answers only. It never prints a key or a URL.
 // Run it with: npm run check:sync
 
+import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,6 +54,14 @@ for (const code of new Set(errorCodes)) {
     fail(`error code "${code}" is not in packages/shared`);
 }
 console.log(`error codes checked: ${new Set(errorCodes).size}`);
+
+// 2b. The Postman collection (supabase/postman) must match the contract.
+const postman = spawnSync(process.execPath, [join(root, 'scripts/make-postman.mjs'), '--check'], {
+  encoding: 'utf8',
+});
+console.log(postman.stdout.trim());
+if (postman.status !== 0)
+  fail('the Postman collection is out of date: run node scripts/make-postman.mjs');
 
 // 3. Private files: same project everywhere. Skipped on computers without the files (for example GitHub).
 function readEnv(path) {

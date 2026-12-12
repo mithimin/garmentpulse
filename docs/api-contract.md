@@ -670,6 +670,64 @@ Apps use the ready-made helper `signUpFactory(client, { factoryName, fullName, f
 
 ---
 
+### 4.12 Save a whole layout at once (task GP-86, added 2026-12-12)
+
+The first step of the AI layout agent (PRD FR-08). The AI will only **propose** a layout (a later task). A person checks it, and only then is it saved with this one function. It is **all or nothing**: if one thing is wrong, nothing is saved.
+
+```ts
+type LayoutProposal = {
+  floors: { number: number; name?: string | null }[];
+  machine_types: { name: string; name_bn?: string | null }[];
+  machines: {
+    name: string;
+    name_bn?: string | null;
+    type: string; // the machine type NAME (capitals do not count)
+    floor: number;
+    code?: string | null;
+    seat?: string | null;
+  }[];
+};
+```
+
+#### `apply_layout(layout)` — Web (manager)
+
+- **Inputs:** `layout` (a `LayoutProposal`). At most 99 floors, 40 machine types and 500 machines, and at least one thing to save.
+- **Returns:** `{ floors_added, machine_types_added, machines_added }` (numbers).
+- **Rules:** every machine is saved by the same rules as `add_machine` (unique name and code, seat unique on its floor, capitals). A floor or type that is already shown in this factory is reused. A removed floor or type keeps its number or name taken (`NAME_TAKEN`). The same floor number or type name twice in one layout is `INVALID_INPUT`. A machine's type must be in the layout or already shown (`NOT_FOUND`), and so must its floor.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager), `INVALID_INPUT`, `NOT_FOUND`, `NAME_TAKEN`, `SEAT_TAKEN`
+
+---
+
+### 4.13 The AI proposes a layout (task GP-87, added 2026-12-12)
+
+The second step of the AI layout agent (PRD FR-08). The website never talks to the AI directly: it calls a small server program, the **Edge Function** `design_layout` (`supabase/functions/design_layout/`), which holds the secret key. It **saves nothing**. The website shows the proposal, and only after the manager agrees does it call `apply_layout` (section 4.12).
+
+#### Edge Function `design_layout` — Web (manager)
+
+Apps use the ready-made call `designLayout` in `packages/shared`.
+
+- **Inputs:** `floor_count` (1 to 20: floors 1, 2, 3 ...); `rows_per_floor` (1 to 26: rows A, B, C ...); `seats_per_row` (1 to 30); `machine_types` (1 to 20 of `{ name, name_bn?, count }`, names unique ignoring capitals; the total of the counts is at most 500 and at most floors x rows x seats); `description` (optional text, up to 500 characters).
+- **Returns:** `{ layout: LayoutProposal }` (the shape in section 4.12). A suggestion from an AI that has already passed strict checks.
+- **Checks on the AI's answer** (it is never trusted): floors are exactly 1 to `floor_count`; the machine types are exactly the asked ones; each type has exactly its count; names, codes and seats are unique, in the right format and inside the grid; nothing clashes with machines the factory already has (shown or removed). A wrong answer is sent back to the AI once. After two wrong answers the call fails with `ASSISTANT_UNAVAILABLE`: a layout that failed a check is never returned.
+- **What the AI sees:** only the form, the description (emails and long numbers removed) and the names and codes already used in the factory. No names of people.
+- **Nothing is changed or saved.** It counts one question of the person's chatbot quota (`use_assistant_quota`).
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager), `INVALID_INPUT`, `ASSISTANT_BUSY`, `ASSISTANT_UNAVAILABLE`
+
+---
+
+### 4.14 Give machines to several workers at once (task GP-35, added 2026-12-12)
+
+The website suggests pairs (workers with no machine, matched to free machines, **no AI**). The manager checks them and then saves them with this function.
+
+#### `apply_worker_assignments(assignments)` — Web (manager)
+
+- **Inputs:** `assignments`: 1 to 500 of `{ worker_id, machine_id }`, each worker once and each machine once.
+- **Returns:** `{ assigned: number }`
+- **Rules:** all or nothing. It never moves anybody: a worker who already has a machine is refused (`INVALID_INPUT`). Each pair follows the rules of `set_worker_machine`.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager), `INVALID_INPUT`, `NOT_FOUND`, `MACHINE_TAKEN`
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -731,6 +789,9 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `add_part_type` | no | no | no | yes |
 | `set_part_limit` | no | no | no | yes |
 | `get_part_limit_history` | no | no | no | yes |
+| `apply_layout` | no | no | yes | no |
+| `apply_worker_assignments` | no | no | yes | no |
+| `design_layout` (Edge Function) | no | no | yes | no |
 | `list_floors`, `list_machine_types`, `list_factory_machines`, `list_removed_floors`, `list_removed_machine_types`, `list_removed_machines`, `list_workers` | no | no | yes | yes |
 | `add_floor`, `rename_floor`, `remove_floor`, `add_machine_type`, `rename_machine_type`, `remove_machine_type`, `add_machine`, `update_machine`, `remove_machine`, `restore_floor`, `restore_machine_type`, `restore_machine`, `delete_floor`, `delete_machine_type`, `delete_machine`, `set_worker_machine` | no | no | yes | no |
 

@@ -13,7 +13,7 @@ This file is read when a session works inside `apps/web/`. It adds to the root [
 - **Both languages (Bangla and English)** are needed on the main pages. The language switch is a small pill button in the **top-right corner of every page**.
 - Follow [`docs/design-system.md`](../../docs/design-system.md) for colours (manager and owner use the same blue), fonts and status labels.
 - The round chat button asks the real chatbot (contract section 4.11).
-- Not built yet: voice input, camera alerts, free/paid plans, push notifications, dark mode.
+- The owner can see their factory's **Plan** (free or paid, with the limits). **Not built yet:** voice input, camera alerts, paying for a plan, push notifications, dark mode.
 
 ## Read before you build
 
@@ -42,4 +42,4 @@ This file is read when a session works inside `apps/web/`. It adds to the root [
 
 ## Status
 
-The website is connected to the real backend. Manager and owner pages, invite codes, and the Machine map work. The repair-cost pages use the real backend when it is connected; they have not been tried with a real cost yet. The current picture lives in **Insprint**.
+The website is connected to the real backend. Manager and owner pages, invite codes, the Machine map, the Factory page (floors, machine types and machines), the Plan page, and registering a new factory work. The repair-cost pages use the real backend when it is connected; they have not been tried with a real cost yet. The current picture lives in **Insprint**.

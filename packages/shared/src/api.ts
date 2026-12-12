@@ -20,6 +20,7 @@
 //
 // If a function in the contract changes, change it here too. Owned by Sakib.
 
+import type { LayoutApplied, LayoutProposal } from './layoutDesign';
 import { getApiErrorCode, UNKNOWN_ERROR, type ApiErrorCode } from './errors';
 import {
   PLATFORM_FOR_ROLE,
@@ -247,6 +248,13 @@ export function createApi(client: RpcClient) {
     /** `null` takes the worker's machine away. */
     setWorkerMachine: (workerId: string, machineId: string | null) =>
       call<FactoryWorker>('set_worker_machine', { worker_id: workerId, machine_id: machineId }),
+
+    // 4.12 Save a whole layout at once (all or nothing).
+    applyLayout: (layout: LayoutProposal) => call<LayoutApplied>('apply_layout', { layout }),
+
+    // 4.14 Give machines to several workers at once (all or nothing).
+    applyWorkerAssignments: (assignments: { worker_id: string; machine_id: string }[]) =>
+      call<{ assigned: number }>('apply_worker_assignments', { assignments }),
   };
 }
 

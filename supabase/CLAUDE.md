@@ -13,7 +13,7 @@ The **backend** is the hidden part of GarmentPulse that stores information and e
 | Where | What is in it |
 |---|---|
 | `migrations/` | Database changes, one new file per change, in order. The newest file is the last change. |
-| `tests/` | `api_rules_check.sql` (database checks, run in the SQL Editor or by script) and `real_client.check.ts` (real-login checks, run with `node supabase/tests/run_real_check.mjs`). |
+| `tests/` | `api_rules_check.sql` (database checks, run in the SQL Editor or by script), `factory_walls_check.sql` (one factory cannot see another) and `real_client.check.ts` (real-login checks, run with `node supabase/tests/run_real_check.mjs`). |
 | `seed.sql` | The test story: 5 people, 45 machines, 4 reports. |
 | `approve_test_accounts.sql` | Puts the 5 test emails on the approved list, so their logins can be created. |
 | `reset_demo_data.sql` | Deletes expenses, reports and invite codes, and empties the Bangla names, so the checks start clean. It refuses to run if any account is not an `@example.com` test account. |
@@ -36,4 +36,4 @@ The **backend** is the hidden part of GarmentPulse that stores information and e
 
 ## Status
 
-The backend is on the real Supabase project, with the MVP and the expense tables and functions. Migration files, the seed, and both checks are in this folder. The current picture lives in **Insprint**.
+The backend is on the real Supabase project, with the MVP, the expense tables and functions, many factories (every table has a `factory_id`), new factory sign-up, and the free plan limits (25 people, 3 months of history). Migration files, the seed, and the checks are in this folder, including `tests/factory_walls_check.sql` (proves one factory can never see another) and `postman/` (a Postman collection of every backend call). The current picture lives in **Insprint**.
