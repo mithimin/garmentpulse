@@ -53,6 +53,7 @@ describe('factory layout calls match the contract', () => {
     await api.listWorkers();
     await api.setWorkerMachine('w1', null);
     await api.applyLayout({ floors: [], machine_types: [], machines: [] });
+    await api.applyWorkerAssignments([]);
 
     expect(calls).toEqual([
       ['list_my_report_history'],
@@ -80,6 +81,7 @@ describe('factory layout calls match the contract', () => {
       ['list_workers'],
       ['set_worker_machine', { worker_id: 'w1', machine_id: null }],
       ['apply_layout', { layout: { floors: [], machine_types: [], machines: [] } }],
+      ['apply_worker_assignments', { assignments: [] }],
     ]);
   });
 

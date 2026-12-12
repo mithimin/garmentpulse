@@ -35,6 +35,7 @@ export type LayoutApi = Pick<
   | 'listWorkers'
   | 'setWorkerMachine'
   | 'applyLayout'
+  | 'applyWorkerAssignments'
 >;
 
 export const layoutApi: LayoutApi = api ?? fakeLayout;

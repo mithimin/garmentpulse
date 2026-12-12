@@ -17,6 +17,7 @@ import { Card } from './Card';
 import { DataGate } from './DataGate';
 import { DataTable } from './DataTable';
 import { DesignLayoutDialog } from './DesignLayoutDialog';
+import { SuggestMachinesDialog } from './SuggestMachinesDialog';
 import { ConfirmDialog, FormDialog } from './LayoutDialogs';
 import type { ConfirmRequest, FormRequest } from './LayoutDialogs';
 import { EmptyMessage } from './StateMessage';
@@ -27,6 +28,7 @@ import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { designLayoutText } from '../language/designLayoutText';
 import { layoutText } from '../language/layoutText';
+import { suggestText } from '../language/suggestText';
 import { machineName, personName } from '../language/localNames';
 
 const TABS = ['floors', 'types', 'machines', 'workers'] as const;
@@ -40,6 +42,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [problem, setProblem] = useState('');
   const [designing, setDesigning] = useState(false);
+  const [suggesting, setSuggesting] = useState<Layout | null>(null);
 
   const t = (key: Parameters<typeof layoutText>[0]) => layoutText(key, language);
 
@@ -364,20 +367,27 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
     return data.workers.length === 0 ? (
       <EmptyMessage />
     ) : (
-      <DataTable stack>
-        {head(t('worker'), t('machine'))}
-        <tbody>
-          {data.workers.map((worker) => (
-            <tr key={worker.id}>
-              <td data-label={t('worker')}>{personName(worker, language)}</td>
-              <td data-label={t('machine')}>
-                {worker.machine ? machineName(worker.machine, language) : t('noMachine')}
-              </td>
-              {actions(small(t('change'), () => setForm(workerForm(data, worker))))}
-            </tr>
-          ))}
-        </tbody>
-      </DataTable>
+      <>
+        {addButton(
+          suggestText('open', language),
+          () => setSuggesting(data),
+          data.workers.every((w) => w.machine),
+        )}
+        <DataTable stack>
+          {head(t('worker'), t('machine'))}
+          <tbody>
+            {data.workers.map((worker) => (
+              <tr key={worker.id}>
+                <td data-label={t('worker')}>{personName(worker, language)}</td>
+                <td data-label={t('machine')}>
+                  {worker.machine ? machineName(worker.machine, language) : t('noMachine')}
+                </td>
+                {actions(small(t('change'), () => setForm(workerForm(data, worker))))}
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      </>
     );
   }
 
@@ -420,6 +430,16 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
       <DataGate state={layout}>
         {(data) => <Card className="card-list layout-card">{views[tab](data)}</Card>}
       </DataGate>
+      {suggesting ? (
+        <SuggestMachinesDialog
+          layout={suggesting}
+          onClose={() => setSuggesting(null)}
+          onDone={() => {
+            setSuggesting(null);
+            void layout.reload();
+          }}
+        />
+      ) : null}
       {designing ? (
         <DesignLayoutDialog
           onClose={() => setDesigning(false)}

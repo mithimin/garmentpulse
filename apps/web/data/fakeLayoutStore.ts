@@ -273,6 +273,24 @@ export const fakeLayout: LayoutApi = {
     return asWorker(worker);
   },
 
+  // All or nothing: every pair is checked before any worker changes.
+  applyWorkerAssignments: async (assignments) => {
+    const seen = new Set<string>();
+    for (const a of assignments) {
+      const worker = workers.find((w) => w.id === a.worker_id) ?? fail('NOT_FOUND');
+      machineRow(a.machine_id, false);
+      if (worker.machineId || seen.has(a.worker_id) || seen.has(a.machine_id))
+        fail('INVALID_INPUT');
+      if (workers.some((w) => w.machineId === a.machine_id)) fail('MACHINE_TAKEN');
+      seen.add(a.worker_id).add(a.machine_id);
+    }
+    for (const a of assignments) {
+      const worker = workers.find((w) => w.id === a.worker_id);
+      if (worker) worker.machineId = a.machine_id;
+    }
+    return { assigned: assignments.length };
+  },
+
   // All or nothing, like the real one: if anything fails, the old lists come back.
   applyLayout: async (layout) => {
     const saved = {

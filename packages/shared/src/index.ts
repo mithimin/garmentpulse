@@ -7,6 +7,7 @@
 export * from './api';
 export * from './assistant';
 export * from './layoutDesign';
+export * from './suggestMachines';
 export * from './errors';
 export * from './expenses';
 export * from './fixtures';

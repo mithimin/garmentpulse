@@ -251,6 +251,10 @@ export function createApi(client: RpcClient) {
 
     // 4.12 Save a whole layout at once (all or nothing).
     applyLayout: (layout: LayoutProposal) => call<LayoutApplied>('apply_layout', { layout }),
+
+    // 4.14 Give machines to several workers at once (all or nothing).
+    applyWorkerAssignments: (assignments: { worker_id: string; machine_id: string }[]) =>
+      call<{ assigned: number }>('apply_worker_assignments', { assignments }),
   };
 }
 

@@ -175,7 +175,9 @@ declare
     $q$restore_machine('$A_GONE')$q$,
     $q$delete_machine('$A_GONE')$q$,
     $q$set_worker_machine('$A_WORKER', null)$q$,
-    $q$set_worker_machine('$B_WORKER', '$A_FREE')$q$
+    $q$set_worker_machine('$B_WORKER', '$A_FREE')$q$,
+    $q$apply_worker_assignments('[{"worker_id":"$A_WORKER","machine_id":"$A_FREE"}]'::jsonb)$q$,
+    $q$apply_worker_assignments('[{"worker_id":"$B_WORKER","machine_id":"$A_FREE"}]'::jsonb)$q$
   ];
 
   -- Functions with no id to aim at. B may use them on its OWN factory; A's rows

@@ -715,6 +715,19 @@ Apps use the ready-made call `designLayout` in `packages/shared`.
 
 ---
 
+### 4.14 Give machines to several workers at once (task GP-35, added 2026-12-12)
+
+The website suggests pairs (workers with no machine, matched to free machines, **no AI**). The manager checks them and then saves them with this function.
+
+#### `apply_worker_assignments(assignments)` — Web (manager)
+
+- **Inputs:** `assignments`: 1 to 500 of `{ worker_id, machine_id }`, each worker once and each machine once.
+- **Returns:** `{ assigned: number }`
+- **Rules:** all or nothing. It never moves anybody: a worker who already has a machine is refused (`INVALID_INPUT`). Each pair follows the rules of `set_worker_machine`.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager), `INVALID_INPUT`, `NOT_FOUND`, `MACHINE_TAKEN`
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -777,6 +790,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `set_part_limit` | no | no | no | yes |
 | `get_part_limit_history` | no | no | no | yes |
 | `apply_layout` | no | no | yes | no |
+| `apply_worker_assignments` | no | no | yes | no |
 | `design_layout` (Edge Function) | no | no | yes | no |
 | `list_floors`, `list_machine_types`, `list_factory_machines`, `list_removed_floors`, `list_removed_machine_types`, `list_removed_machines`, `list_workers` | no | no | yes | yes |
 | `add_floor`, `rename_floor`, `remove_floor`, `add_machine_type`, `rename_machine_type`, `remove_machine_type`, `add_machine`, `update_machine`, `remove_machine`, `restore_floor`, `restore_machine_type`, `restore_machine`, `delete_floor`, `delete_machine_type`, `delete_machine`, `set_worker_machine` | no | no | yes | no |
