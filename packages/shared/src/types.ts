@@ -45,7 +45,7 @@ export type Plan = 'free' | 'paid';
 export type PlanLimits = { users: number | null; history_months: number | null };
 
 /** How one try to pay for the paid plan ended. */
-export type PlanPaymentStatus = 'paid' | 'failed';
+export type PlanPaymentStatus = 'pending' | 'paid' | 'failed';
 
 /**
  * One try to pay for the paid plan. Until a payment company is chosen, these

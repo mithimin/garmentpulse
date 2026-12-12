@@ -19,8 +19,9 @@ import { useAuth } from '../../../auth/AuthContext';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { UpgradeDialog } from '../../../components/UpgradeDialog';
-import { backendIsReal } from '../../../lib/backend';
+import { api, backendIsReal } from '../../../lib/backend';
 import { listFakePlanPayments } from '../../../data/fakePlanStore';
+import { errorSentence } from '../../../language/errorText';
 import { useLanguage } from '../../../language/LanguageContext';
 import { formatDateTime, formatTaka } from '../../../language/format';
 import { lastMonths, planText, upToPeople } from '../../../language/planText';
@@ -52,11 +53,36 @@ function cell(row: (typeof ROWS)[number], plan: Plan, language: Language): strin
   return planText(row[plan], language);
 }
 
+/** Reads the payments: from the real backend when it is connected, else the fake list. */
+async function readPayments(): Promise<PlanPayment[]> {
+  return api ? api.listPlanPayments() : listFakePlanPayments();
+}
+
+/** The label of one payment's status. */
+const STATUS_WORD = {
+  pending: 'paymentWaiting',
+  paid: 'paymentPaid',
+  failed: 'paymentFailed',
+} as const;
+
 /** Every try to pay, shown as one line each. */
-function PaymentsCard({ payments, language }: { payments: PlanPayment[]; language: Language }) {
+function PaymentsCard({
+  payments,
+  language,
+  problem,
+}: {
+  payments: PlanPayment[];
+  language: Language;
+  problem: unknown;
+}) {
   return (
     <Card className="card-list code-card">
       <h2>{planText('paymentsTitle', language)}</h2>
+      {problem ? (
+        <p className="field-error" role="alert">
+          {errorSentence(problem, language)}
+        </p>
+      ) : null}
       {payments.length === 0 ? (
         <p>{planText('paymentsNone', language)}</p>
       ) : (
@@ -66,7 +92,7 @@ function PaymentsCard({ payments, language }: { payments: PlanPayment[]; languag
               <span>{formatDateTime(payment.created_at, language)}</span>
               <span>{formatTaka(payment.amount, language)}</span>
               <span className={`payment-status payment-${payment.status}`}>
-                {planText(payment.status === 'paid' ? 'paymentPaid' : 'paymentFailed', language)}
+                {planText(STATUS_WORD[payment.status], language)}
               </span>
             </li>
           ))}
@@ -78,9 +104,10 @@ function PaymentsCard({ payments, language }: { payments: PlanPayment[]; languag
 
 export default function OwnerPlanPage() {
   const { language } = useLanguage();
-  const { profile, setFactoryPlan } = useAuth();
+  const { profile, setFactoryPlan, refreshProfile } = useAuth();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [payments, setPayments] = useState<PlanPayment[]>([]);
+  const [loadProblem, setLoadProblem] = useState<unknown>(null);
 
   // An older database does not say the plan; every factory starts on free.
   const current: Plan = profile?.factory?.plan ?? 'free';
@@ -88,12 +115,28 @@ export default function OwnerPlanPage() {
   const testPaying = !backendIsReal;
   const canUpgrade = testPaying && current === 'free' && profile !== null;
 
-  // Read the test payments once the page is in the browser (they live in this tab).
+  // Once the page is in the browser: read the plan (real backend) and the payments.
   useEffect(() => {
-    if (testPaying) setPayments(listFakePlanPayments());
-  }, [testPaying]);
+    let cancelled = false;
+    async function load() {
+      try {
+        await refreshProfile();
+        const list = await readPayments();
+        if (!cancelled) setPayments(list);
+      } catch (problem) {
+        if (!cancelled) setLoadProblem(problem);
+      }
+    }
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshProfile]);
 
-  const refreshPayments = () => setPayments(listFakePlanPayments());
+  // After a test payment: read the list again.
+  const refreshPayments = () => {
+    readPayments().then(setPayments).catch(setLoadProblem);
+  };
   const latestPaidUntil = payments.find((p) => p.status === 'paid')?.covers_until ?? null;
 
   return (
@@ -134,7 +177,7 @@ export default function OwnerPlanPage() {
           </Card>
         ))}
       </div>
-      {testPaying ? <PaymentsCard payments={payments} language={language} /> : null}
+      <PaymentsCard payments={payments} language={language} problem={loadProblem} />
       <p className="greeting-line">{planText('noteHistory', language)}</p>
       <p className="greeting-line">{planText('noteFull', language)}</p>
 

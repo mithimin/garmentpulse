@@ -44,6 +44,7 @@ import type {
   MachineStateRow,
   OwnerSummary,
   Platform,
+  PlanPayment,
   Profile,
   Report,
   ReportStatus,
@@ -255,6 +256,12 @@ export function createApi(client: RpcClient) {
     // 4.14 Give machines to several workers at once (all or nothing).
     applyWorkerAssignments: (assignments: { worker_id: string; machine_id: string }[]) =>
       call<{ assigned: number }>('apply_worker_assignments', { assignments }),
+
+    // 4.15 Paying for the paid plan (the owner only; the server marks payments paid)
+    /** Owner, free plan only. Returns the waiting payment (or the one already waiting). */
+    startPlanPayment: () => call<PlanPayment>('start_plan_payment'),
+    /** Owner. The factory's payments, newest first. */
+    listPlanPayments: () => call<PlanPayment[]>('list_plan_payments'),
   };
 }
 

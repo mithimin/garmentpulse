@@ -13,7 +13,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { FactorySignUpInput, Plan, PlanLimits, Profile, Role } from '@garmentpulse/shared';
-import { backendIsReal } from '../lib/backend';
+import { api, backendIsReal } from '../lib/backend';
 import { fakeLogin, fakeSignUp, fakeSignUpFactory } from './fakeAuth';
 import { realLogin, realLogOut, realRestore, realSignUp, realSignUpFactory } from './realAuth';
 import type { SignUpInput } from './fakeAuth';
@@ -29,6 +29,8 @@ type AuthValue = {
   logOut: () => void;
   /** Changes the plan of the logged-in person's factory (fake mode only, see Plan page). */
   setFactoryPlan: (plan: Plan, limits: PlanLimits) => void;
+  /** Real backend only: reads the person's profile again (for example after the plan changed). */
+  refreshProfile: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -128,9 +130,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const refreshProfile = useCallback(async () => {
+    if (!backendIsReal || !api) return;
+    const person = await api.getMyProfile();
+    setProfile(person);
+  }, []);
+
   const value = useMemo(
-    () => ({ profile, ready, logIn, signUp, signUpFactory, logOut, setFactoryPlan }),
-    [profile, ready, logIn, signUp, signUpFactory, logOut, setFactoryPlan],
+    () => ({
+      profile,
+      ready,
+      logIn,
+      signUp,
+      signUpFactory,
+      logOut,
+      setFactoryPlan,
+      refreshProfile,
+    }),
+    [profile, ready, logIn, signUp, signUpFactory, logOut, setFactoryPlan, refreshProfile],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -81,6 +81,7 @@ const WORDS = {
   paymentsNone: { en: 'No payments yet.', bn: 'এখনো কোনো পেমেন্ট নেই।' },
   paymentPaid: { en: 'Paid', bn: 'পরিশোধ হয়েছে' },
   paymentFailed: { en: 'Declined', bn: 'ফিরিয়ে দেওয়া হয়েছে' },
+  paymentWaiting: { en: 'Waiting for payment', bn: 'পেমেন্টের অপেক্ষায়' },
   coversUntil: { en: 'Covers until', bn: 'মেয়াদ শেষ' },
   paidUntilNote: { en: 'Paid plan covers until', bn: 'পেইড প্ল্যানের মেয়াদ শেষ' },
 } satisfies Record<string, Record<Language, string>>;

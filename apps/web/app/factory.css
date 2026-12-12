@@ -2364,3 +2364,6 @@ html[lang='bn'] .floor-now-title {
 .payment-failed {
   color: #8a2a1f;
 }
+.payment-pending {
+  color: #7a5a12;
+}

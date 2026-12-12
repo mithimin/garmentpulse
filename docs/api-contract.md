@@ -98,7 +98,7 @@ Many factories share one system. Think of one school building with many locked c
 - Each new factory starts with the five part types.
 - Everything that existed before this change is in the factory called **First factory**.
 - A new factory signs itself up (section 4.10).
-- Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`) and what it allows (`factory.limits`). **No function changes a plan yet.** **Not built yet:** real paying. The website has a test-mode upgrade (fake money, fake data only); with the real backend the button is hidden.
+- Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`) and what it allows (`factory.limits`). **Only the server changes a plan (section 4.15).** The database side of paying is built, but no payment company is connected yet, so the website's upgrade button stays hidden. The test-mode upgrade on the Plan page uses fake data only.
 - **The free plan's limits (added 2026-12-12, task GP-65)** are enforced by the database:
   - **At most 25 people** in a factory, every role counted. A code of a full factory is refused with `USER_LIMIT_REACHED`, both by `check_invite_code` (before the account exists) and by the sign-up guard. `create_invite_code` also refuses when people plus unused, unexpired codes reach the limit. Nobody already in is removed. People on the hand-approved list are not counted against the limit.
   - **History of 3 months.** Reports and repair costs that are **finished** (`resolved` reports; `approved` or `rejected` costs) and were made more than 3 months ago are left out of `list_reports`, `list_my_reports`, `list_my_report_history`, `list_my_jobs`, `list_expenses`, `list_my_expenses` and the counts of `get_owner_summary`. They are **hidden, not deleted**. Unfinished reports and costs waiting for the owner always show. `get_report` and `get_expense` still answer for an id you know.
@@ -119,6 +119,18 @@ type TechnicianAvailability = 'free' | 'busy';
 type Plan = 'free' | 'paid';
 type PlanLimits = { users: number | null; history_months: number | null }; // null = no limit (paid)
 type Factory = { id: string; name: string; plan?: Plan; limits?: PlanLimits }; // section 2.8; plan for GP-64, limits for GP-65
+
+// Paying for the paid plan (section 4.15)
+type PlanPaymentStatus = 'pending' | 'paid' | 'failed';
+type PlanPayment = {
+  id: string;
+  amount: number; // taka
+  currency: 'BDT';
+  status: PlanPaymentStatus;
+  paid_by: Person;
+  created_at: string; // ISO date and time
+  covers_until: string | null; // set only when paid
+};
 
 type Profile = {
   id: string;
@@ -728,6 +740,39 @@ The website suggests pairs (workers with no machine, matched to free machines, *
 
 ---
 
+### 4.15 Paying for the paid plan (added 2026-12-12)
+
+Paying happens in two steps. First the owner starts a payment: the server makes a **waiting** payment. Then a payment company tells the server whether the money came in. **Only the server changes a plan**, so an owner can never switch the factory to paid by themselves.
+
+**Status:** the database side is built. No payment company is connected yet, so no payment is marked paid in the real system. The website shows the payment list. Its upgrade button stays hidden until a payment company is connected.
+
+**Rules**
+
+- The price is **5,000 taka for one month**. This is a **test price**, not the final price (docs/prd.md section 9). The server sets the price (`paid_plan_price()`). Apps never send an amount.
+- Only the **owner**, and only for a factory on the **free** plan.
+- At most **one waiting payment** per factory. Asking again gives the same waiting payment.
+- A paid payment covers one month from the moment it was marked paid.
+- Nothing ends a paid month yet, and nothing moves a factory back to free. That is not built yet.
+
+#### `start_plan_payment()` — Web (owner)
+
+- **Inputs:** none
+- **Returns:** `PlanPayment` (status `pending`, `covers_until` null). If a payment is already waiting, that one is returned.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not an owner), `ALREADY_ON_PAID_PLAN`
+
+#### `list_plan_payments()` — Web (owner)
+
+- **Inputs:** none
+- **Returns:** `PlanPayment[]`, newest first, only of the caller's factory. The three-month history rule (section 2.8) does not hide payments.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+**Server only.** No app may call these. Only the server (the service role) may run them:
+
+- `mark_plan_payment_paid(payment_id)`: the payment went through. Sets the status to `paid`, sets `covers_until` to one month later, and sets the factory's plan to `paid`. Errors: `NOT_FOUND`, `INVALID_STATUS_CHANGE` (the payment is not waiting).
+- `mark_plan_payment_failed(payment_id)`: the payment was refused. Sets the status to `failed`. The plan does not change. Same errors.
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -788,6 +833,8 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `list_part_types` | no | yes | yes | yes |
 | `add_part_type` | no | no | no | yes |
 | `set_part_limit` | no | no | no | yes |
+| `start_plan_payment` | no | no | no | yes (waiting payment, free plan only) |
+| `list_plan_payments` | no | no | no | yes |
 | `get_part_limit_history` | no | no | no | yes |
 | `apply_layout` | no | no | yes | no |
 | `apply_worker_assignments` | no | no | yes | no |
@@ -821,6 +868,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `MACHINE_HAS_HISTORY` | The machine was reported before, so it can never be deleted for ever. (Section 4.9) |
 | `NOT_REMOVED` | Only something already removed can be deleted for ever. (Section 4.9) |
 | `USER_LIMIT_REACHED` | The factory is on the free plan and holds as many people (with unused invite codes) as the plan allows. (Section 2.8) |
+| `ALREADY_ON_PAID_PLAN` | The factory is already on the paid plan, so there is nothing to pay for. (Section 4.15) |
 | `ASSISTANT_BUSY` | Too many questions to the chatbot. Try again later. (Section 4.11) |
 | `ASSISTANT_UNAVAILABLE` | The chatbot cannot answer right now. (Section 4.11) |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |

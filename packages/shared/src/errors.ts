@@ -124,7 +124,7 @@ export function isAssistantErrorCode(value: unknown): value is AssistantErrorCod
 // The free plan holds only so many people. Kept in their OWN list, like the
 // other families, until both apps have a sentence for them in every place.
 
-export const PLAN_ERROR_CODES = ['USER_LIMIT_REACHED'] as const;
+export const PLAN_ERROR_CODES = ['USER_LIMIT_REACHED', 'ALREADY_ON_PAID_PLAN'] as const;
 
 export type PlanErrorCode = (typeof PLAN_ERROR_CODES)[number];
 
