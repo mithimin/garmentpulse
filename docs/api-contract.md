@@ -98,7 +98,7 @@ Many factories share one system. Think of one school building with many locked c
 - Each new factory starts with the five part types.
 - Everything that existed before this change is in the factory called **First factory**.
 - A new factory signs itself up (section 4.10).
-- Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`) and what it allows (`factory.limits`). **No function changes a plan yet.** **Not built yet:** paying.
+- Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`) and what it allows (`factory.limits`). **No function changes a plan yet.** **Not built yet:** real paying. The website has a test-mode upgrade (fake money, fake data only); with the real backend the button is hidden.
 - **The free plan's limits (added 2026-12-12, task GP-65)** are enforced by the database:
   - **At most 25 people** in a factory, every role counted. A code of a full factory is refused with `USER_LIMIT_REACHED`, both by `check_invite_code` (before the account exists) and by the sign-up guard. `create_invite_code` also refuses when people plus unused, unexpired codes reach the limit. Nobody already in is removed. People on the hand-approved list are not counted against the limit.
   - **History of 3 months.** Reports and repair costs that are **finished** (`resolved` reports; `approved` or `rejected` costs) and were made more than 3 months ago are left out of `list_reports`, `list_my_reports`, `list_my_report_history`, `list_my_jobs`, `list_expenses`, `list_my_expenses` and the counts of `get_owner_summary`. They are **hidden, not deleted**. Unfinished reports and costs waiting for the owner always show. `get_report` and `get_expense` still answer for an id you know.

@@ -2,16 +2,27 @@
 
 // apps/web/app/owner/plan/page.tsx
 //
-// The owner's PLAN page (tasks GP-64 and GP-65): the free and the paid plan side by side,
-// what each includes (docs/prd.md section 6), and which one this factory is on.
-// Nothing can be changed here yet: choosing "paid" needs payment first, or
-// anyone could upgrade for free.
+// The owner's PLAN page (tasks GP-64, GP-65 and the upgrade step): the free and
+// the paid plan side by side, what each includes (docs/prd.md section 6), and
+// which one this factory is on.
+// The owner can upgrade to the paid plan ONLY in test mode, with fake data
+// (fake mode: no real backend connected). The real backend cannot change a plan
+// yet: there is no payment company and no database function for it, so with the
+// real backend the page only says "coming soon" (docs/mvp.md section 3.1).
+// Below the plans is the payment history of the test payments.
+// Owned by Mithi.
 
-import { FREE_PLAN_LIMITS } from '@garmentpulse/shared';
-import type { Language, Plan } from '@garmentpulse/shared';
+import { useEffect, useState } from 'react';
+import { FREE_PLAN_LIMITS, PAID_PLAN_LIMITS } from '@garmentpulse/shared';
+import type { Language, Plan, PlanPayment } from '@garmentpulse/shared';
 import { useAuth } from '../../../auth/AuthContext';
+import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { UpgradeDialog } from '../../../components/UpgradeDialog';
+import { backendIsReal } from '../../../lib/backend';
+import { listFakePlanPayments } from '../../../data/fakePlanStore';
 import { useLanguage } from '../../../language/LanguageContext';
+import { formatDateTime, formatTaka } from '../../../language/format';
 import { lastMonths, planText, upToPeople } from '../../../language/planText';
 import type { PlanWord } from '../../../language/planText';
 
@@ -41,11 +52,49 @@ function cell(row: (typeof ROWS)[number], plan: Plan, language: Language): strin
   return planText(row[plan], language);
 }
 
+/** Every try to pay, shown as one line each. */
+function PaymentsCard({ payments, language }: { payments: PlanPayment[]; language: Language }) {
+  return (
+    <Card className="card-list code-card">
+      <h2>{planText('paymentsTitle', language)}</h2>
+      {payments.length === 0 ? (
+        <p>{planText('paymentsNone', language)}</p>
+      ) : (
+        <ul className="payment-list">
+          {payments.map((payment) => (
+            <li key={payment.id}>
+              <span>{formatDateTime(payment.created_at, language)}</span>
+              <span>{formatTaka(payment.amount, language)}</span>
+              <span className={`payment-status payment-${payment.status}`}>
+                {planText(payment.status === 'paid' ? 'paymentPaid' : 'paymentFailed', language)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
 export default function OwnerPlanPage() {
   const { language } = useLanguage();
-  const { profile } = useAuth();
+  const { profile, setFactoryPlan } = useAuth();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [payments, setPayments] = useState<PlanPayment[]>([]);
+
   // An older database does not say the plan; every factory starts on free.
   const current: Plan = profile?.factory?.plan ?? 'free';
+  // Fake mode only: the real backend cannot take a payment yet.
+  const testPaying = !backendIsReal;
+  const canUpgrade = testPaying && current === 'free' && profile !== null;
+
+  // Read the test payments once the page is in the browser (they live in this tab).
+  useEffect(() => {
+    if (testPaying) setPayments(listFakePlanPayments());
+  }, [testPaying]);
+
+  const refreshPayments = () => setPayments(listFakePlanPayments());
+  const latestPaidUntil = payments.find((p) => p.status === 'paid')?.covers_until ?? null;
 
   return (
     <>
@@ -53,13 +102,25 @@ export default function OwnerPlanPage() {
         <h1>{planText('title', language)}</h1>
         <p className="greeting-line">{planText('help', language)}</p>
       </div>
+      {testPaying ? <p className="plan-test-banner">{planText('testMode', language)}</p> : null}
       <div className="code-cards">
         {PLANS.map((plan) => (
           <Card key={plan} className="card-list code-card">
             <h2>{planText(plan, language)}</h2>
             {plan === current ? (
               <p className="plan-current">{planText('yourPlan', language)}</p>
-            ) : plan === 'paid' ? (
+            ) : null}
+            {plan === 'paid' && current === 'paid' && latestPaidUntil ? (
+              <p>
+                {planText('paidUntilNote', language)} {formatDateTime(latestPaidUntil, language)}
+              </p>
+            ) : null}
+            {plan === 'paid' && canUpgrade ? (
+              <Button kind="main" onClick={() => setUpgradeOpen(true)}>
+                {planText('upgrade', language)}
+              </Button>
+            ) : null}
+            {plan === 'paid' && current !== 'paid' && !canUpgrade ? (
               <p>{planText('comingSoon', language)}</p>
             ) : null}
             <dl className="plan-list">
@@ -73,8 +134,18 @@ export default function OwnerPlanPage() {
           </Card>
         ))}
       </div>
+      {testPaying ? <PaymentsCard payments={payments} language={language} /> : null}
       <p className="greeting-line">{planText('noteHistory', language)}</p>
       <p className="greeting-line">{planText('noteFull', language)}</p>
+
+      {upgradeOpen && profile ? (
+        <UpgradeDialog
+          payer={{ id: profile.id, display_name: profile.display_name }}
+          onClose={() => setUpgradeOpen(false)}
+          onPaid={() => setFactoryPlan('paid', PAID_PLAN_LIMITS)}
+          onTried={refreshPayments}
+        />
+      ) : null}
     </>
   );
 }

@@ -12,7 +12,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { FactorySignUpInput, Profile, Role } from '@garmentpulse/shared';
+import type { FactorySignUpInput, Plan, PlanLimits, Profile, Role } from '@garmentpulse/shared';
 import { backendIsReal } from '../lib/backend';
 import { fakeLogin, fakeSignUp, fakeSignUpFactory } from './fakeAuth';
 import { realLogin, realLogOut, realRestore, realSignUp, realSignUpFactory } from './realAuth';
@@ -27,6 +27,8 @@ type AuthValue = {
   signUp: (input: SignUpInput) => Promise<Profile>;
   signUpFactory: (input: FactorySignUpInput) => Promise<Profile>;
   logOut: () => void;
+  /** Changes the plan of the logged-in person's factory (fake mode only, see Plan page). */
+  setFactoryPlan: (plan: Plan, limits: PlanLimits) => void;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -111,9 +113,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  // Fake mode only: after a test payment the factory's plan changes here, and the
+  // change is kept in the tab's session memory like the login itself.
+  const setFactoryPlan = useCallback((plan: Plan, limits: PlanLimits) => {
+    setProfile((previous) => {
+      if (!previous?.factory) return previous;
+      const next: Profile = { ...previous, factory: { ...previous.factory, plan, limits } };
+      try {
+        window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        // Not saving is fine: the new plan shows until the page is refreshed.
+      }
+      return next;
+    });
+  }, []);
+
   const value = useMemo(
-    () => ({ profile, ready, logIn, signUp, signUpFactory, logOut }),
-    [profile, ready, logIn, signUp, signUpFactory, logOut],
+    () => ({ profile, ready, logIn, signUp, signUpFactory, logOut, setFactoryPlan }),
+    [profile, ready, logIn, signUp, signUpFactory, logOut, setFactoryPlan],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
