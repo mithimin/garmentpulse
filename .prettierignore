@@ -12,3 +12,6 @@ coverage
 supabase/.temp
 supabase/.branches
 *.md
+
+# Made by scripts/make-postman.mjs (GP-84); a script keeps them up to date.
+supabase/postman/*.json
