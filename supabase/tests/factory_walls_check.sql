@@ -133,7 +133,7 @@ declare
   c_reads constant text[] := array[
     'get_my_profile()', 'get_my_role()', 'get_owner_summary()', 'get_expense_limit()',
     'list_expenses()', 'list_factory_machines()', 'list_floors()', 'list_free_machines()',
-    'list_invite_codes()', 'list_machine_states()', 'list_machine_types()', 'list_machines()',
+    'list_invite_codes()', 'list_people()', 'list_machine_states()', 'list_machine_types()', 'list_machines()',
     'list_my_expenses()', 'list_my_jobs(true)', 'list_my_report_history()', 'list_my_reports()',
     'list_part_types()', 'list_removed_floors()', 'list_removed_machine_types()',
     'list_removed_machines()', 'list_reports()', 'list_technicians()', 'list_workers()'
@@ -144,6 +144,8 @@ declare
   -- (Floor 71 and the removed floor 72 exist only in A.)
   c_attacks constant text[] := array[
     $q$get_report('$A_REPORT')$q$,
+    $q$ban_person('$A_WORKER')$q$,
+    $q$ban_person('$A_MANAGER')$q$,
     $q$admin_list_factories()$q$,
     $q$admin_create_factory('Walls thief')$q$,
     $q$admin_new_factory_key('$A_FACTORY')$q$,
