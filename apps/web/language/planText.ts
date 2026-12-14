@@ -22,8 +22,8 @@ const WORDS = {
   price: { en: 'Price', bn: 'দাম' },
   freePrice: { en: 'BDT 0', bn: '০ টাকা' },
   paidPrice: {
-    en: 'About BDT 15,000 to 25,000 a month, by factory size (not final)',
-    bn: 'মাসে প্রায় ১৫,০০০ থেকে ২৫,০০০ টাকা, ফ্যাক্টরির আকার অনুযায়ী (চূড়ান্ত নয়)',
+    en: 'About BDT 15,000 to 25,000 a month, by factory size',
+    bn: 'মাসে প্রায় ১৫,০০০ থেকে ২৫,০০০ টাকা, ফ্যাক্টরির আকার অনুযায়ী',
   },
   reports: { en: 'Reporting and sending technicians', bn: 'রিপোর্ট ও টেকনিশিয়ান পাঠানো' },
   costs: { en: 'Repair costs and owner approval', bn: 'মেরামত খরচ ও মালিকের অনুমোদন' },
