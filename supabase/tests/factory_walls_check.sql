@@ -125,6 +125,7 @@ declare
     ["technician", "update_job_status('$#_REPORT', 'in_progress')"],
     ["technician", "submit_expense('$#_REPORT', '$#_PART', 500, '@ cost')", "#_EXPENSE"],
     ["technician", "use_assistant_quota()"],
+    ["owner", "start_plan_payment()", "#_PAY"],
     ["worker", "create_report('$#_MACHINE', '@ queued report')", "#_QUEUED"]
   ]$json$;
 
@@ -132,7 +133,7 @@ declare
   -- NOT_ALLOWED, never anything of A.
   c_reads constant text[] := array[
     'get_my_profile()', 'get_my_role()', 'get_owner_summary()', 'get_expense_limit()',
-    'list_expenses()', 'list_factory_machines()', 'list_floors()', 'list_free_machines()',
+    'list_expenses()', 'list_plan_payments()', 'list_factory_machines()', 'list_floors()', 'list_free_machines()',
     'list_invite_codes()', 'list_people()', 'list_machine_states()', 'list_machine_types()', 'list_machines()',
     'list_my_expenses()', 'list_my_jobs(true)', 'list_my_report_history()', 'list_my_reports()',
     'list_part_types()', 'list_removed_floors()', 'list_removed_machine_types()',
@@ -194,7 +195,6 @@ declare
     $q$add_part_type('B extra part')$q$,
     $q$set_expense_limit(60)$q$,
     $q$start_plan_payment()$q$,
-    $q$list_plan_payments()$q$,
     $q$use_assistant_quota()$q$,
     $q$my_factory_id()$q$,
     $q$am_i_admin()$q$
