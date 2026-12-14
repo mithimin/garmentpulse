@@ -2169,3 +2169,17 @@ html[lang='bn'] .map-desk {
   flex-direction: column;
   gap: 2px;
 }
+
+/* The owner's factory menu (components/FactorySwitcher.tsx). On a phone the top
+   bar has no room for the name, so only the icons show there. */
+.factory-switch-name {
+  max-width: min(180px, 22vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .factory-switch-name {
+    display: none;
+  }
+}

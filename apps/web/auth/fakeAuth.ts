@@ -31,6 +31,7 @@ import {
   removeNewOwner,
   setCurrentNewOwner,
 } from './fakeAccounts';
+import { fakeJoinFactory } from './fakeFactoryStore';
 
 /** Pretends to wait for the network, so the "Loading" message can be seen. */
 const FAKE_DELAY_MS = 400;
@@ -84,6 +85,8 @@ export type SignUpInput = {
   password: string;
   /** The invite code. It decides the role: nobody picks their own role. */
   code: string;
+  /** Only with an owner code: the factory's name. */
+  factoryName?: string;
 };
 
 /**
@@ -109,6 +112,13 @@ export async function fakeSignUp(input: SignUpInput): Promise<Profile> {
     (p) => p.email.toLowerCase() === email,
   );
   if (taken) throw new Error('EMAIL_TAKEN' satisfies SignUpErrorCode);
+
+  if (role === 'owner') {
+    const newOwner: Profile = { id: `u-new-${Date.now()}`, display_name: fullName, email, role };
+    const joined = fakeJoinFactory(newOwner, input.factoryName ?? '', input.code);
+    addSignedUpAccount(joined);
+    return joined;
+  }
 
   crossOutInviteCode(input.code);
   const profile: Profile = { id: `u-new-${Date.now()}`, display_name: fullName, email, role };
@@ -169,6 +179,21 @@ export async function fakeCreateFactory(input: NewFactoryInput): Promise<Profile
     role: 'owner',
     factory: { id: `f-new-${Date.now()}`, name, plan: 'free', limits: FREE_PLAN_LIMITS },
   };
+  addSignedUpAccount(profile);
+  removeNewOwner(owner.email);
+  setCurrentNewOwner(null);
+  return profile;
+}
+
+/** A FAKE account with no factory joins one with an owner code. */
+export async function fakeJoinAsNewOwner(name: string, code: string): Promise<Profile> {
+  const owner = currentNewOwner();
+  if (!owner) throw new Error('NOT_AUTHENTICATED');
+  const profile = fakeJoinFactory(
+    { id: `u-new-${Date.now()}`, ...owner, role: 'owner' },
+    name,
+    code,
+  );
   addSignedUpAccount(profile);
   removeNewOwner(owner.email);
   setCurrentNewOwner(null);

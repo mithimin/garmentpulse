@@ -29,9 +29,11 @@ type SidebarShellProps = {
   role: Role;
   menu: MenuItem[];
   children: ReactNode;
+  /** Shown in the top bar next to the menu button (the owner's factory menu). */
+  topExtra?: ReactNode;
 };
 
-export function SidebarShell({ role, menu, children }: SidebarShellProps) {
+export function SidebarShell({ role, menu, children, topExtra }: SidebarShellProps) {
   const { logOut } = useAuth();
   // Always folded to begin with. Only the button in the top bar opens it.
   const [open, setOpen] = useState(false);
@@ -56,7 +58,13 @@ export function SidebarShell({ role, menu, children }: SidebarShellProps) {
 
   return (
     <>
-      <TopBar role={role} onLogOut={logOut} onToggleSidebar={toggle} sidebarOpen={open} />
+      <TopBar
+        role={role}
+        onLogOut={logOut}
+        onToggleSidebar={toggle}
+        sidebarOpen={open}
+        extra={topExtra}
+      />
       <div className={open ? 'shell shell-open' : 'shell'}>
         {open ? (
           <>

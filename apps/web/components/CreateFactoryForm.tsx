@@ -10,7 +10,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, MapPin, Phone } from 'lucide-react';
+import { Building2, KeyRound, MapPin, Phone } from 'lucide-react';
 import { CardBrand, LoginShell, PillField } from './LoginParts';
 import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../language/LanguageContext';
@@ -21,7 +21,9 @@ import { screenText } from '../language/screenText';
 const PHONE = /^\+?[0-9 -]{6,20}$/;
 
 export function CreateFactoryForm() {
-  const { profile, ready, hasOwnerAccount, createFactory, logOut } = useAuth();
+  const { profile, ready, hasOwnerAccount, createFactory, joinAsOwner, logOut } = useAuth();
+  const [joining, setJoining] = useState(false);
+  const [code, setCode] = useState('');
   const { language } = useLanguage();
   const router = useRouter();
 
@@ -48,7 +50,7 @@ export function CreateFactoryForm() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (phone.trim() !== '' && !PHONE.test(phone.trim())) {
+    if (!joining && phone.trim() !== '' && !PHONE.test(phone.trim())) {
       setErrorText(screenText('phoneWrong', language));
       return;
     }
@@ -56,7 +58,8 @@ export function CreateFactoryForm() {
     setErrorText('');
     try {
       // The effect above then moves on to /owner.
-      await createFactory({ factoryName, location, phone });
+      if (joining) await joinAsOwner(factoryName, code);
+      else await createFactory({ factoryName, location, phone });
     } catch (error) {
       setErrorText(errorSentence(error, language));
       setBusy(false);
@@ -73,7 +76,12 @@ export function CreateFactoryForm() {
 
   return (
     <LoginShell tall>
-      <CardBrand title={screenText(started ? 'createFactoryTitle' : 'noFactoryTitle', language)} />
+      <CardBrand
+        title={screenText(
+          joining ? 'joinFactoryTitle' : started ? 'createFactoryTitle' : 'noFactoryTitle',
+          language,
+        )}
+      />
       {started ? (
         <form className="lc-form" onSubmit={handleSubmit} noValidate>
           <PillField
@@ -85,25 +93,40 @@ export function CreateFactoryForm() {
             value={factoryName}
             onChange={(e) => setFactoryName(e.target.value)}
           />
-          <PillField
-            icon={<MapPin strokeWidth={1.8} />}
-            label={screenText('locationLabel', language)}
-            autoComplete="street-address"
-            placeholder={screenText('locationHint', language)}
-            maxLength={200}
-            value={location}
-            onChange={(e) => setLocation(e.target.value)}
-          />
-          <PillField
-            icon={<Phone strokeWidth={1.8} />}
-            label={screenText('phoneLabel', language)}
-            type="tel"
-            autoComplete="tel"
-            placeholder={screenText('phoneHint', language)}
-            maxLength={20}
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
+          {joining ? (
+            <PillField
+              icon={<KeyRound strokeWidth={1.8} />}
+              label={screenText('ownerCodeLabel', language)}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={screenText('ownerCodeHint', language)}
+              maxLength={20}
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+            />
+          ) : (
+            <>
+              <PillField
+                icon={<MapPin strokeWidth={1.8} />}
+                label={screenText('locationLabel', language)}
+                autoComplete="street-address"
+                placeholder={screenText('locationHint', language)}
+                maxLength={200}
+                value={location}
+                onChange={(e) => setLocation(e.target.value)}
+              />
+              <PillField
+                icon={<Phone strokeWidth={1.8} />}
+                label={screenText('phoneLabel', language)}
+                type="tel"
+                autoComplete="tel"
+                placeholder={screenText('phoneHint', language)}
+                maxLength={20}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </>
+          )}
           {errorText ? (
             <p className="lc-error" role="alert">
               {errorText}
@@ -111,7 +134,9 @@ export function CreateFactoryForm() {
           ) : null}
           <button className="lc-submit" type="submit" disabled={busy}>
             <Building2 aria-hidden="true" strokeWidth={2} />
-            {busy ? screenText('loading', language) : screenText('createFactoryButton', language)}
+            {busy
+              ? screenText('loading', language)
+              : screenText(joining ? 'joinFactoryButton' : 'createFactoryButton', language)}
           </button>
         </form>
       ) : (
@@ -122,6 +147,17 @@ export function CreateFactoryForm() {
           <button className="lc-submit" type="button" onClick={() => setStarted(true)}>
             <Building2 aria-hidden="true" strokeWidth={2} />
             {screenText('createFactoryStart', language)}
+          </button>
+          <button
+            className="lc-submit"
+            type="button"
+            onClick={() => {
+              setJoining(true);
+              setStarted(true);
+            }}
+          >
+            <KeyRound aria-hidden="true" strokeWidth={2} />
+            {screenText('haveOwnerCode', language)}
           </button>
         </div>
       )}

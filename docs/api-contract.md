@@ -88,7 +88,7 @@ The AI chatbot, voice input, camera presence alerts, push notifications, free/pa
 
 Many factories share one system. Think of one school building with many locked classrooms: each factory only ever sees its own room.
 
-- Every person belongs to exactly **one** factory. `get_my_profile()` says which (`factory`).
+- Every person belongs to **one** factory, except owners, who may have several (section 4.19). `get_my_profile()` says which one is being looked at (`factory`).
 - **No function takes a factory id.** The database knows it from who is logged in, so an app cannot ask for another factory.
 - Every list holds only things of the caller's factory. An id from another factory is answered with `NOT_FOUND`, exactly as if it did not exist.
 - The same machine name, machine code, seat, floor number, machine type or part name may exist in two factories.
@@ -227,7 +227,9 @@ type FactoryWorker = {
 type RemovedMachine = FactoryMachine & { removed_at: string; has_history: boolean }; // floor and seat = the old place
 
 // Sign-up with invite codes (section 4.7)
-type InviteRole = 'worker' | 'technician' | 'manager'; // no code ever makes an owner (see 4.10)
+type InviteRole = 'worker' | 'technician' | 'manager' | 'owner'; // owner codes: section 4.19
+type MyFactory = { id: string; name: string; location: string | null; plan: Plan; is_creator: boolean; current: boolean };
+type FactoryOwner = { id: string; display_name: string; display_name_bn?: string | null; email: string; is_creator: boolean };
 type InviteCode = { code: string; role: InviteRole; created_at: string; expires_at: string };
 ```
 
@@ -395,7 +397,7 @@ Errors from the helper: `INVALID_CODE`, `EMAIL_TAKEN` (that email already has an
 
 - **Inputs:** `role` (`manager`, `worker` or `technician`); `machine_id` (optional text: the worker's machine, see below)
 - **Returns:** `InviteCode` (with `machine_id` set for a worker code, `null` otherwise)
-- **Rules:** the owner may make `manager` codes only. A manager may make `worker` and `technician` codes only.
+- **Rules:** the owner may make `manager` codes, and the factory's creator also `owner` codes (section 4.19). A manager may make `worker` and `technician` codes only.
 - **Worker machine (added 2026-12-03):** a `worker` code must name a machine. The machine must be **free**: no worker has it, and no unused worker code that is still good (not expired) holds it. An expired code frees its machine. When the worker signs up with the code, that machine becomes their own machine. A `manager` or `technician` code takes no machine (giving one is `INVALID_INPUT`).
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (this person may not make that kind of code), `INVALID_INPUT` (not one of the three roles, or a machine given for a non-worker code), `NOT_FOUND` (a worker code with no machine, no such machine, or a removed one), `MACHINE_TAKEN` (the machine already has a worker or an unused worker code holds it), `USER_LIMIT_REACHED` (the free plan is full: people plus unused codes)
 
@@ -686,8 +688,8 @@ Apps use the ready-made helper `signUpOwner(client, { fullName, fullNameBn?, ema
 
 - **Inputs:** `factory_name` (1 to 80 characters after trimming); `location` (1 to 200 characters); `phone` (6 to 20 digits, spaces or dashes, an optional `+` first)
 - **Returns:** the new owner's `Profile`. The factory starts empty, on the free plan, with the five part types.
-- **Rules:** only an account with no factory. One account can never have a second one. Two factories may have the same name.
-- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (already in a factory), `INVALID_INPUT`
+- **Rules:** a new account, or an owner adding another factory (section 4.19). Two factories may have the same name, but not two of the same owner (`NAME_TAKEN`).
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not an owner), `INVALID_INPUT`, `NAME_TAKEN`
 
 ---
 
@@ -816,6 +818,50 @@ A banned person's `get_my_profile()` fails with `ACCOUNT_BANNED`. The apps treat
 
 ---
 
+### 4.19 Several factories and several owners (task GP-94, added 2026-12-15)
+
+One owner can have several factories and move between them. One factory can have several owners.
+
+**Rules**
+
+- The app always shows **one** factory at a time. The database remembers which one, so it is the same after logging in again. Switching on one device also switches the others.
+- Every factory has its own people, machines, reports, costs and plan, exactly as before.
+- Managers, workers and technicians still belong to one factory and cannot switch.
+- The owner who created a factory is its **creator**. Only the creator makes owner codes and removes owners. Nobody can remove the creator. Partners can do everything else an owner can.
+- An **owner code** is an invite code with role `owner`: it works once, for 7 days, and only together with the factory's name. A partner counts as one person of the free plan.
+- A removed owner loses the factory at once. Their account and what they did stay. With no factory left they are like a new account: `get_my_profile()` answers `NOT_ALLOWED` and the website offers to create a factory or use a code.
+
+**A new partner** signs up on the website: "Do you have an existing factory?" **Yes** asks for the factory name, the owner code, name, email and password (`signUpWithCode` with `factoryName`; the database checks both). **No** makes an account and then a factory (section 4.10).
+
+`create_invite_code('owner')` (section 4.7) is allowed for the factory's creator only. `list_invite_codes()` lists only the codes made for the factory being looked at. `check_invite_code` may answer `owner`. `create_factory` (section 4.10) also works for an owner who already has a factory: the new one becomes the one shown, and a name the same owner already uses is refused (`NAME_TAKEN`).
+
+#### `list_my_factories()` — Web (owner)
+
+- **Returns:** `MyFactory[]`, in the order joined
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `switch_factory(factory_id)` — Web (owner)
+
+- **Returns:** `Profile`, now of that factory
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND` (not one of the caller's factories)
+
+#### `join_factory(factory_name, code)` — Web (an owner, or an account with no factory)
+
+- **Returns:** `Profile`, now of that factory
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not an owner, or already an owner there), `INVALID_CODE` (wrong, used or expired code, or the wrong factory name), `USER_LIMIT_REACHED`, `INVALID_INPUT`
+
+#### `list_factory_owners()` — Web (owner)
+
+- **Returns:** `FactoryOwner[]`, the creator first
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `remove_factory_owner(person_id)` — Web (the creator)
+
+- **Returns:** `{ id, removed: true }`. Their unused codes for this factory stop working.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not the creator, or removing yourself), `NOT_FOUND` (not a partner of this factory), `INVALID_INPUT`
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -861,7 +907,9 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `accept_job` | no | yes | no | no |
 | `update_job_status` | no | yes | no | no |
 | `get_owner_summary` | no | no | no | yes |
-| `create_factory` | no | no | no | yes (an account with no factory) |
+| `create_factory` | no | no | no | yes (a new account or an owner) |
+| `list_my_factories`, `switch_factory`, `join_factory`, `list_factory_owners` | no | no | no | yes |
+| `remove_factory_owner` | no | no | no | yes (the creator) |
 | `check_invite_code` | before login | before login | before login | no (owners use no code) |
 | `create_invite_code` | no | no | yes (worker codes with a free machine, and technician codes) | yes (manager codes) |
 | `list_free_machines` | no | no | yes | no |

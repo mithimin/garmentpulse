@@ -15,6 +15,7 @@
 // Owned by Mithi.
 
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Bell, LogOut, Menu } from 'lucide-react';
 import type { Role } from '@garmentpulse/shared';
 import { ROLE_LABELS } from '@garmentpulse/shared';
@@ -30,6 +31,8 @@ type TopBarProps = {
   /** Shows the sidebar button on the left. */
   onToggleSidebar?: () => void;
   sidebarOpen?: boolean;
+  /** Extra control beside the sidebar button. */
+  extra?: ReactNode;
 };
 
 /**
@@ -173,7 +176,13 @@ function NotificationBell() {
   );
 }
 
-export function TopBar({ role, onLogOut, onToggleSidebar, sidebarOpen = false }: TopBarProps) {
+export function TopBar({
+  role,
+  onLogOut,
+  onToggleSidebar,
+  sidebarOpen = false,
+  extra,
+}: TopBarProps) {
   const { language } = useLanguage();
   return (
     <header className={onToggleSidebar ? 'topbar topbar-has-sidebar' : 'topbar'}>
@@ -190,6 +199,7 @@ export function TopBar({ role, onLogOut, onToggleSidebar, sidebarOpen = false }:
             <Menu size={26} strokeWidth={2.2} aria-hidden="true" />
           </button>
         ) : null}
+        {extra}
       </div>
       <div className="topbar-brand">
         {/* The logo tile is the picture public/factory-logo-tile.png (set in factory.css). */}

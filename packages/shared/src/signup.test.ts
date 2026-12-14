@@ -360,3 +360,37 @@ describe('signUpOwner', () => {
     ]);
   });
 });
+
+describe('partner owners and several factories', () => {
+  it('sends the factory name with an owner code', async () => {
+    const { client, calls } = fakeClient({ check: { data: { role: 'owner' } } });
+    await signUpWithCode(client, { ...GOOD, platform: 'web', factoryName: ' Blue Thread ' });
+    expect(calls[1].args).toMatchObject({
+      options: { data: { invite_code: 'ABCDEFGHJK', factory_name: 'Blue Thread' } },
+    });
+  });
+
+  it('refuses an owner code without a factory name, creating nothing', async () => {
+    const { client, calls } = fakeClient({ check: { data: { role: 'owner' } } });
+    const failure = await failureOf(signUpWithCode(client, { ...GOOD, platform: 'web' }));
+    expect(failure.code).toBe('INVALID_CODE');
+    expect(calls.map((c) => c.name)).toEqual(['check_invite_code']);
+  });
+
+  it('calls the exact names from the contract', async () => {
+    const { client, calls } = fakeClient();
+    const api = createApi(client);
+    await api.listMyFactories();
+    await api.switchFactory('f1');
+    await api.joinFactory('Blue Thread', ' abcdefghjk ');
+    await api.listFactoryOwners();
+    await api.removeFactoryOwner('u2');
+    expect(calls).toEqual([
+      { name: 'list_my_factories', args: undefined },
+      { name: 'switch_factory', args: { factory_id: 'f1' } },
+      { name: 'join_factory', args: { factory_name: 'Blue Thread', code: 'ABCDEFGHJK' } },
+      { name: 'list_factory_owners', args: undefined },
+      { name: 'remove_factory_owner', args: { person_id: 'u2' } },
+    ]);
+  });
+});

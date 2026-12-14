@@ -41,6 +41,8 @@ import type {
   InviteCode,
   ManagedPerson,
   InviteRole,
+  FactoryOwner,
+  MyFactory,
   Machine,
   MachineStateRow,
   OwnerSummary,
@@ -272,9 +274,24 @@ export function createApi(client: RpcClient) {
     listPlanPayments: () => call<PlanPayment[]>('list_plan_payments'),
 
     // 4.10 A new owner creates their factory
-    /** Only for a logged-in account with no factory yet. Returns the owner's profile. */
+    /** For a new account or an owner. The app then shows the new factory. */
     createFactory: (factoryName: string, location: string, phone: string) =>
       call<Profile>('create_factory', { factory_name: factoryName, location, phone }),
+
+    // 4.19 Several factories and several owners
+    listMyFactories: () => call<MyFactory[]>('list_my_factories'),
+    switchFactory: (factoryId: string) =>
+      call<Profile>('switch_factory', { factory_id: factoryId }),
+    /** An account that already exists joins a factory with its owner code. */
+    joinFactory: (factoryName: string, code: string) =>
+      call<Profile>('join_factory', {
+        factory_name: factoryName,
+        code: code.trim().toUpperCase(),
+      }),
+    listFactoryOwners: () => call<FactoryOwner[]>('list_factory_owners'),
+    /** Creator only. */
+    removeFactoryOwner: (personId: string) =>
+      call<{ id: string; removed: true }>('remove_factory_owner', { person_id: personId }),
   };
 }
 
@@ -309,6 +326,8 @@ export type SignUpClient = RpcClient & {
 };
 
 export type SignUpInput = {
+  /** Only for a partner owner's code: the factory's name (4.19). */
+  factoryName?: string;
   /** Which app is asking: workers and technicians sign up on mobile, managers on web. */
   platform: Platform;
   fullName: string;
@@ -387,6 +406,11 @@ export async function signUpWithCode(client: SignUpClient, input: SignUpInput): 
     throw new ApiError('WRONG_PLATFORM');
   }
 
+  // A partner owner types the factory's name too. Without it, stop here.
+  if (role === 'owner' && !input.factoryName?.trim()) {
+    throw new ApiError('INVALID_CODE');
+  }
+
   // 4. Sign up. The role comes from the code, never from us.
   const { data, error } = await client.auth.signUp({
     email,
@@ -395,6 +419,8 @@ export async function signUpWithCode(client: SignUpClient, input: SignUpInput): 
       data: {
         display_name: fullName,
         invite_code: code,
+        // An owner code also needs the factory's name.
+        ...(input.factoryName ? { factory_name: input.factoryName.trim() } : {}),
         // Only sent when the person wrote one.
         ...(fullNameBn ? { display_name_bn: fullNameBn } : {}),
       },
