@@ -95,7 +95,8 @@ const ENVIRONMENT_VARIABLES = [
 
 // ---- Reading the contract -----------------------------------------------------
 function readContract() {
-  const text = readFileSync(join(root, 'docs/api-contract.md'), 'utf8');
+  // Line endings are made the same (LF) so Windows and CI produce the same file.
+  const text = readFileSync(join(root, 'docs/api-contract.md'), 'utf8').replace(/\r\n/g, '\n');
   const sections = [];
   let section = null;
   const seen = new Map();
