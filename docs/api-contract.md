@@ -804,8 +804,9 @@ A manager or the owner who forgot the password asks for a reset link. Supabase A
 
 The manager sees the workers and technicians of the factory and can **ban** them. The owner does the same for managers. A banned person cannot use the apps. **A ban is final: there is no unban.** Nothing is deleted when someone is banned; their account and history stay in the database. The lists refresh by themselves every 5 seconds on the website.
 
-- **Rules:** the manager may ban workers and technicians only. The owner may ban managers only. Nobody can ban themselves, and nobody can touch a person of another factory (`NOT_FOUND`). A banned person's next sign-in is refused with `ACCOUNT_BANNED`, and the apps sign them out at once. Banning someone who is already banned changes nothing.
-- **Limit of this version:** a banned person who is already logged in keeps their session until the app next asks for their profile (their next sign-in is refused). Blocking them inside a running session is not built yet.
+- **Rules:** the manager may ban workers and technicians only. The owner may ban managers only. Nobody can ban themselves, and nobody can touch a person of another factory (`NOT_FOUND`). A banned person's next sign-in is refused with `ACCOUNT_BANNED`, and the apps sign them out when they next ask for the profile. Banning someone who is already banned changes nothing.
+- **The database refuses a banned person everywhere (task GP-91).** A banned person may still sign in to Supabase Auth, or already be logged in, but every function that needs a login answers `ACCOUNT_BANNED`, the direct reads and live updates (reports, expenses, machine states, old photos) show nothing, and no upload is accepted. `get_my_role()`, `my_factory_id()`, `is_in_my_factory()` and `am_i_admin()` answer with nothing or `false`. `check_invite_code` and `check_factory_key` answer as they do for any visitor.
+- **A ban cancels the person's unused invite codes.** They are not deleted; they simply stop working, and a worker code lets go of its machine.
 
 #### `list_people()` — Web (manager, owner)
 
@@ -968,7 +969,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |
-| `ACCOUNT_BANNED` | The person was banned by a manager or owner, so they cannot sign in. (Section 4.16) |
+| `ACCOUNT_BANNED` | The person was banned by a manager or owner. Every function that needs a login answers with this. (Section 4.16) |
 
 The four expense codes live in their own list, `EXPENSE_ERROR_CODES` (read them with `getApiErrorCode`), until both apps have their sentences.
 
