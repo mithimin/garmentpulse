@@ -6,7 +6,7 @@
 import type { Language } from '@garmentpulse/shared';
 
 const WORDS = {
-  open: { en: 'Design with AI', bn: 'এআই দিয়ে সাজান' },
+  open: { en: 'Suggest a layout', bn: 'এআই দিয়ে সাজান' },
   title: { en: 'Design the layout with AI', bn: 'এআই দিয়ে ফ্যাক্টরি সাজান' },
   intro: {
     en: 'Tell us the size of your factory. The AI suggests a layout. Nothing is saved until you press Save layout.',

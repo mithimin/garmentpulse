@@ -33,6 +33,8 @@ const VALUE_FOR_INPUT = {
   part_type_id: '{{part_type_id}}',
   machine_type_id: '{{machine_type_id}}',
   worker_id: '{{worker_id}}',
+  person_id: '{{person_id}}',
+  banned: true,
   floor_number: 4,
   amount: 100,
   reason: 'New needles',

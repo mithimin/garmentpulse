@@ -37,6 +37,17 @@ export default function ManagerCodesPage() {
   const [machineId, setMachineId] = useState('');
 
   // Read the codes and the free machines once the page is in the browser.
+  // Read the codes again every 5 seconds, so a code that was used by a new
+  // worker or technician disappears from the list by itself.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      myUnusedCodes()
+        .then((list) => setCodes(onlyMine(list)))
+        .catch(() => undefined);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
   useEffect(() => {
     myUnusedCodes()
       .then((list) => setCodes(onlyMine(list)))

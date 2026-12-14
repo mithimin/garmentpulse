@@ -2094,3 +2094,78 @@ html[lang='bn'] .map-desk {
   border-color: #7a1f2e;
   box-shadow: 0 0 6px 2px rgba(122, 31, 46, 0.85);
 }
+
+/* People page (components/PeopleList.tsx): role tabs and the name search. */
+.people-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.people-tab {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border, #c9b8a4);
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.people-tab-on {
+  background: var(--color-primary, #6b4226);
+  color: #fff;
+  border-color: transparent;
+}
+
+.people-search {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.people-search input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-border, #c9b8a4);
+  border-radius: 12px;
+  font: inherit;
+}
+
+/* People page list: plain rows, one person per line (not the tile look of code-list). */
+.people-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.people-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border, #e3d6c6);
+}
+
+.people-list li:last-child {
+  border-bottom: none;
+}
+
+.people-list .people-name {
+  font-weight: 600;
+}
+
+.people-list .people-meta {
+  color: var(--color-muted, #6b5a4b);
+  font-size: 0.9rem;
+}
+
+.people-list .people-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}

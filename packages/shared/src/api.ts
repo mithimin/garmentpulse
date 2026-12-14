@@ -39,6 +39,7 @@ import type {
   ExpenseLimit,
   ExpenseStatus,
   InviteCode,
+  ManagedPerson,
   InviteRole,
   Machine,
   MachineStateRow,
@@ -157,6 +158,13 @@ export function createApi(client: RpcClient) {
     listFreeMachines: () => call<Machine[]>('list_free_machines'),
     /** The caller's own codes that are not used and not expired. */
     listInviteCodes: () => call<InviteCode[]>('list_invite_codes'),
+
+    // 4.16 People and bans (manager: workers and technicians; owner: managers)
+    /** Lists the people this caller may ban. */
+    listPeople: () => call<ManagedPerson[]>('list_people'),
+    /** Bans one person of the same factory. A ban is final (there is no unban). */
+    banPerson: (personId: string) =>
+      call<{ id: string; banned: boolean }>('ban_person', { person_id: personId }),
 
     // 4.8 Expenses and owner approval
     /** Technician. No photos are needed. */
