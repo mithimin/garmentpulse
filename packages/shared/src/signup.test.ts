@@ -2,7 +2,7 @@
 //
 // Checks for sign-up with invite codes (docs/api-contract.md section 4.7):
 // the three code wrappers, the sign-up error codes, and the `signUpWithCode`
-// helper in api.ts, plus `signUpFactory` for a new factory (section 4.10).
+// helper in api.ts, plus `signUpOwner` and `createFactory` for a new factory (section 4.10).
 // They use a PRETEND Supabase client, so no real login
 // service is needed. The real thing is proven by the real client check in
 // supabase/tests. Run with: npm test
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import {
   ApiError,
   createApi,
-  signUpFactory,
+  signUpOwner,
   signUpWithCode,
   type RpcClient,
   type SignUpClient,
@@ -46,7 +46,6 @@ function fakeClient(
     check?: Reply;
     profile?: Reply;
     signUp?: SignUpReply;
-    keyCheck?: Reply;
   } = {},
 ) {
   const calls: { name: string; args?: unknown }[] = [];
@@ -56,11 +55,9 @@ function fakeClient(
       const reply =
         name === 'check_invite_code'
           ? (replies.check ?? { data: { role: 'worker' } })
-          : name === 'check_factory_key'
-            ? (replies.keyCheck ?? { data: { ok: true } })
-            : name === 'get_my_profile'
-              ? (replies.profile ?? { data: PROFILE })
-              : { data: [] };
+          : name === 'get_my_profile'
+            ? (replies.profile ?? { data: PROFILE })
+            : { data: [] };
       return Promise.resolve({ data: reply.data ?? null, error: reply.error ?? null });
     },
     auth: {
@@ -315,73 +312,51 @@ describe('signUpWithCode with an optional Bangla name', () => {
   });
 });
 
-describe('signUpFactory', () => {
-  const NEW = {
-    factoryName: '  Blue Thread Ltd ',
-    factoryKey: ' ABCD-EFGH-JKLM-NPQR ',
-    fullName: ' Sam Rahman ',
-    email: ' Sam@Example.com ',
-    password: 'secret1',
-  };
+describe('signUpOwner', () => {
+  const NEW = { fullName: ' Sam Rahman ', email: ' Sam@Example.com ', password: 'secret1' };
 
-  it('checks the pass key, signs up without a code, then reads the profile', async () => {
+  it('makes an account only: no code, no role and no factory', async () => {
     const { client, calls } = fakeClient();
 
-    await expect(signUpFactory(client, NEW)).resolves.toEqual(PROFILE);
+    await signUpOwner(client, NEW);
 
-    expect(calls.map((c) => c.name)).toEqual([
-      'check_factory_key',
-      'auth.signUp',
-      'get_my_profile',
-    ]);
-    expect(calls[0].args).toEqual({
-      factory_name: 'Blue Thread Ltd',
-      factory_key: 'ABCD-EFGH-JKLM-NPQR',
-    });
-    // Exactly these keys: no role, no factory id and no invite code.
-    expect(calls[1].args).toEqual({
-      email: 'sam@example.com',
-      password: 'secret1',
-      options: {
-        data: {
-          factory_name: 'Blue Thread Ltd',
-          factory_key: 'ABCD-EFGH-JKLM-NPQR',
-          display_name: 'Sam Rahman',
+    expect(calls).toEqual([
+      {
+        name: 'auth.signUp',
+        args: {
+          email: 'sam@example.com',
+          password: 'secret1',
+          options: { data: { signup_as: 'owner', display_name: 'Sam Rahman' } },
         },
       },
-    });
+    ]);
   });
 
   it.each([
-    ['factoryName', '   '],
-    ['factoryKey', '  '],
-    ['factoryName', 'x'.repeat(81)],
     ['fullName', ''],
     ['fullNameBn', 'ক'.repeat(81)],
     ['email', 'not-an-email'],
     ['password', '12345'],
   ])('refuses a bad %s before sending anything', async (field, value) => {
     const { client, calls } = fakeClient();
-    const failure = await failureOf(signUpFactory(client, { ...NEW, [field]: value }));
+    const failure = await failureOf(signUpOwner(client, { ...NEW, [field]: value }));
     expect(failure.code).toBe('INVALID_INPUT');
     expect(calls).toEqual([]);
   });
 
   it('says EMAIL_TAKEN for an email that has an account', async () => {
     const { client } = fakeClient({ signUp: { error: { message: 'User already registered' } } });
-    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('EMAIL_TAKEN');
+    expect((await failureOf(signUpOwner(client, NEW))).code).toBe('EMAIL_TAKEN');
   });
 
-  it('stops at a wrong pass key and creates no account', async () => {
-    const { client, calls } = fakeClient({ keyCheck: { error: { message: 'INVALID_KEY' } } });
-    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('INVALID_KEY');
-    expect(calls.map((c) => c.name)).toEqual(['check_factory_key']);
-  });
-
-  it('does not talk about invite codes when the database refuses', async () => {
-    const { client } = fakeClient({
-      signUp: { error: { message: 'Database error saving new user' } },
-    });
-    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('INVALID_KEY');
+  it('creates a factory with the exact names from the contract', async () => {
+    const { client, calls } = fakeClient();
+    await createApi(client).createFactory('Blue Thread Ltd', 'Gazipur', '01700 000000');
+    expect(calls).toEqual([
+      {
+        name: 'create_factory',
+        args: { factory_name: 'Blue Thread Ltd', location: 'Gazipur', phone: '01700 000000' },
+      },
+    ]);
   });
 });

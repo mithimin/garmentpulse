@@ -12,11 +12,26 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { FactorySignUpInput, Plan, PlanLimits, Profile, Role } from '@garmentpulse/shared';
+import type { OwnerSignUpInput, Plan, PlanLimits, Profile, Role } from '@garmentpulse/shared';
 import { api, backendIsReal } from '../lib/backend';
-import { fakeLogin, fakeSignUp, fakeSignUpFactory } from './fakeAuth';
-import { realLogin, realLogOut, realRestore, realSignUp, realSignUpFactory } from './realAuth';
-import type { SignUpInput } from './fakeAuth';
+import {
+  fakeCreateFactory,
+  fakeHasOwnerAccount,
+  fakeLogin,
+  fakeLogOutOwnerAccount,
+  fakeSignUp,
+  fakeSignUpOwner,
+} from './fakeAuth';
+import {
+  realCreateFactory,
+  realHasSession,
+  realLogin,
+  realLogOut,
+  realRestore,
+  realSignUp,
+  realSignUpOwner,
+} from './realAuth';
+import type { NewFactoryInput, SignUpInput } from './fakeAuth';
 
 const STORAGE_KEY = 'garmentpulse-web-user';
 
@@ -25,7 +40,11 @@ type AuthValue = {
   ready: boolean;
   logIn: (email: string, password: string, loginFor: Role) => Promise<Profile>;
   signUp: (input: SignUpInput) => Promise<Profile>;
-  signUpFactory: (input: FactorySignUpInput) => Promise<Profile>;
+  /** A new owner's account. It has no factory until createFactory. */
+  signUpOwner: (input: OwnerSignUpInput) => Promise<void>;
+  /** True when an account is logged in that has no factory yet (onboarding). */
+  hasOwnerAccount: () => Promise<boolean>;
+  createFactory: (input: NewFactoryInput) => Promise<Profile>;
   logOut: () => void;
   /** Changes the plan of the logged-in person's factory (fake mode only, see Plan page). */
   setFactoryPlan: (plan: Plan, limits: PlanLimits) => void;
@@ -89,13 +108,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return person;
   }, []);
 
-  const signUpFactory = useCallback(async (input: FactorySignUpInput) => {
+  const signUpOwner = useCallback(async (input: OwnerSignUpInput) => {
+    if (backendIsReal) await realSignUpOwner(input);
+    else await fakeSignUpOwner(input);
+  }, []);
+
+  const hasOwnerAccount = useCallback(
+    () => (backendIsReal ? realHasSession() : Promise.resolve(fakeHasOwnerAccount())),
+    [],
+  );
+
+  const createFactory = useCallback(async (input: NewFactoryInput) => {
     if (backendIsReal) {
-      const person = await realSignUpFactory(input);
+      const person = await realCreateFactory(input);
       setProfile(person);
       return person;
     }
-    const person = await fakeSignUpFactory(input);
+    const person = await fakeCreateFactory(input);
     setProfile(person);
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(person));
@@ -108,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logOut = useCallback(() => {
     setProfile(null);
     if (backendIsReal) void realLogOut();
+    else fakeLogOutOwnerAccount();
     try {
       window.sessionStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -142,12 +172,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       logIn,
       signUp,
-      signUpFactory,
+      signUpOwner,
+      hasOwnerAccount,
+      createFactory,
       logOut,
       setFactoryPlan,
       refreshProfile,
     }),
-    [profile, ready, logIn, signUp, signUpFactory, logOut, setFactoryPlan, refreshProfile],
+    [
+      profile,
+      ready,
+      logIn,
+      signUp,
+      signUpOwner,
+      hasOwnerAccount,
+      createFactory,
+      logOut,
+      setFactoryPlan,
+      refreshProfile,
+    ],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
