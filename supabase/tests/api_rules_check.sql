@@ -177,9 +177,9 @@
       {"name": "GUARD: set up an expired code", "role": "postgres", "call": "with x as (insert into public.invite_codes (factory_id, code, role, created_by, expires_at) values ('00000000-0000-4000-8000-000000000001', 'MNPQRSTUVW', 'worker', '$FARHAN', now() - interval '1 day') returning id) select to_jsonb(1)"},
       {"name": "GUARD: an expired code is not valid to check", "role": "anon", "call": "select public.check_invite_code('MNPQRSTUVW')", "error": "INVALID_CODE"},
       {"name": "GUARD: an expired code cannot sign anyone up", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'late@example.com', jsonb_build_object('invite_code', 'MNPQRSTUVW', 'display_name', 'Late')) returning id) select to_jsonb(1)", "error": "INVALID_CODE"},
-      {"name": "GUARD: set up a pre-approved owner email", "role": "postgres", "call": "with x as (insert into public.approved_accounts (factory_id, email, role, display_name) values ('00000000-0000-4000-8000-000000000001', 'newowner@example.com', 'owner', 'New Owner') returning email) select to_jsonb(1)"},
-      {"name": "GUARD: a pre-approved email gets in without a code (the typed name is ignored)", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'newowner@example.com', jsonb_build_object('display_name', 'Fake Name')) returning id) select to_jsonb(1)"},
-      {"name": "GUARD: the pre-approved profile has the role and name from Sakib's list", "role": "postgres", "call": "select to_jsonb(p) from public.profiles p where p.email = 'newowner@example.com'", "check": "$1->>'role' = 'owner' and $1->>'display_name' = 'New Owner'"},
+      {"name": "GUARD: set up a pre-approved owner email", "role": "postgres", "call": "with x as (insert into public.approved_accounts (factory_id, email, role, display_name) values ('00000000-0000-4000-8000-000000000001', 'preapproved-owner@example.com', 'owner', 'New Owner') returning email) select to_jsonb(1)"},
+      {"name": "GUARD: a pre-approved email gets in without a code (the typed name is ignored)", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'preapproved-owner@example.com', jsonb_build_object('display_name', 'Fake Name')) returning id) select to_jsonb(1)"},
+      {"name": "GUARD: the pre-approved profile has the role and name from Sakib's list", "role": "postgres", "call": "select to_jsonb(p) from public.profiles p where p.email = 'preapproved-owner@example.com'", "check": "$1->>'role' = 'owner' and $1->>'display_name' = 'New Owner'"},
       {"name": "BANGLA: a profile has the display_name_bn field, empty (null)", "email": "nila@example.com", "call": "select public.get_my_profile()", "check": "$1->'display_name_bn' = 'null'::jsonb"},
       {"name": "BANGLA: the machine list has name_bn, all empty (null)", "email": "nila@example.com", "call": "select public.list_machines()", "check": "jsonb_array_length($1) = 45 and not exists (select 1 from jsonb_array_elements($1) e where e->'name_bn' is distinct from 'null'::jsonb)"},
       {"name": "BANGLA: every report has the Bangla fields, all empty (null)", "email": "farhan@example.com", "call": "select public.list_reports()", "check": "jsonb_array_length($1) = 5 and not exists (select 1 from jsonb_array_elements($1) e where e->'machine'->'name_bn' is distinct from 'null'::jsonb or e->'reported_by'->'display_name_bn' is distinct from 'null'::jsonb)"},
@@ -830,10 +830,44 @@
       {"name": "BAN: the manager cannot ban a manager", "email": "farhan@example.com", "call": "select public.ban_person('$P_MGR')", "error": "NOT_ALLOWED"},
       {"name": "BAN: the owner cannot ban a worker", "email": "owner@example.com", "call": "select public.ban_person('$P_NILA')", "error": "NOT_ALLOWED"},
       {"name": "BAN: a person that does not exist", "email": "farhan@example.com", "call": "select public.ban_person(gen_random_uuid())", "error": "NOT_FOUND"},
+      {"name": "BAN: before the ban the worker reads reports directly", "email": "nila@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int > 0"},
+      {"name": "BAN: before the ban the worker reads machine colours directly", "email": "nila@example.com", "call": "select to_jsonb(count(*)) from public.machine_states", "check": "($1 #>> '{}')::int > 0"},
       {"name": "BAN: the manager bans a worker", "email": "farhan@example.com", "call": "select public.ban_person('$P_NILA')", "check": "$1->'banned' = 'true'::jsonb"},
       {"name": "BAN: the banned worker is refused", "email": "nila@example.com", "call": "select public.get_my_profile()", "error": "ACCOUNT_BANNED"},
       {"name": "BAN: the list shows the ban", "email": "farhan@example.com", "call": "select public.list_people()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'id' = '$P_NILA' and e->'banned' = 'true'::jsonb)"},
-      {"name": "BAN: the profile still tells the plan limits", "email": "farhan@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory' ? 'limits'"}
+      {"name": "BAN: the profile still tells the plan limits", "email": "farhan@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory' ? 'limits'"},
+      {"name": "BAN: the banned worker cannot list machines", "email": "nila@example.com", "call": "select public.list_machines()", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned worker cannot list her reports", "email": "nila@example.com", "call": "select public.list_my_reports()", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned worker cannot open her own report", "email": "nila@example.com", "call": "select public.get_report('$R_NEEDLE')", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned worker cannot report a machine", "email": "nila@example.com", "call": "select public.create_report('$M1', 'Still here')", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned worker reads no report directly", "email": "nila@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "BAN: the banned worker reads no machine colour directly", "email": "nila@example.com", "call": "select to_jsonb(count(*)) from public.machine_states", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "BAN: the factory is paid again, so the limit of people is not in the way", "role": "postgres", "call": "with x as (update public.factories set plan = 'paid' where id = '00000000-0000-4000-8000-000000000001' returning id) select to_jsonb(count(*)) from x", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "BAN: remember the technician", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.profiles where email = 'tariq@example.com'", "save": "P_TECH"},
+      {"name": "BAN: before the ban the technician reads costs directly", "email": "tariq@example.com", "call": "select to_jsonb(count(*)) from public.expenses", "check": "($1 #>> '{}')::int > 0"},
+      {"name": "BAN: before the ban the technician reads reports directly", "email": "tariq@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int > 0"},
+      {"name": "BAN: before the ban the technician sees his old photos", "email": "tariq@example.com", "call": "select to_jsonb(count(*)) from storage.objects where bucket_id = 'expense-photos'", "check": "($1 #>> '{}')::int > 0"},
+      {"name": "BAN: remember one of the technician's costs", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.expenses where technician_id = '$TARIQ' limit 1", "save": "P_COST"},
+      {"name": "BAN: the manager bans a technician", "email": "farhan@example.com", "call": "select public.ban_person('$P_TECH')", "check": "$1->'banned' = 'true'::jsonb"},
+      {"name": "BAN: the banned technician cannot list jobs", "email": "tariq@example.com", "call": "select public.list_my_jobs(true)", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned technician cannot open his cost", "email": "tariq@example.com", "call": "select public.get_expense('$P_COST')", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned technician cannot send a cost", "email": "tariq@example.com", "call": "select public.submit_expense('$R_NEEDLE', gen_random_uuid()::text, 10, 'Still here')", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned technician reads no cost directly", "email": "tariq@example.com", "call": "select to_jsonb(count(*)) from public.expenses", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "BAN: the banned technician reads no report directly", "email": "tariq@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "BAN: the banned technician sees no old photo", "email": "tariq@example.com", "call": "select to_jsonb(count(*)) from storage.objects where bucket_id = 'expense-photos'", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "BAN: the banned technician cannot upload a photo", "email": "tariq@example.com", "call": "with x as (insert into storage.objects (bucket_id, name) values ('expense-photos', '$TARIQ/chk-banned.jpg') returning 1) select to_jsonb(count(*)) from x", "error": "new row violates row-level security policy"},
+      {"name": "BAN: the manager makes a technician code before being banned", "email": "farhan@example.com", "call": "select public.create_invite_code('technician')", "check": "$1->>'role' = 'technician'", "save": "CODE_BANNED"},
+      {"name": "BAN: the code works before the ban", "role": "anon", "call": "select public.check_invite_code('$CODE_BANNED')", "check": "$1->>'role' = 'technician'"},
+      {"name": "BAN: the owner bans the manager", "email": "owner@example.com", "call": "select public.ban_person('$P_MGR')", "check": "$1->'banned' = 'true'::jsonb"},
+      {"name": "BAN: the banned manager cannot list reports", "email": "farhan@example.com", "call": "select public.list_reports()", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned manager cannot ban anyone", "email": "farhan@example.com", "call": "select public.ban_person('$P_TECH')", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned manager cannot make a new code", "email": "farhan@example.com", "call": "select public.create_invite_code('technician')", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the banned manager reads no report directly", "email": "farhan@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "BAN: the banned manager reads no cost directly", "email": "farhan@example.com", "call": "select to_jsonb(count(*)) from public.expenses", "check": "($1 #>> '{}')::int = 0"},
+      {"name": "BAN: the banned manager's unused code stops working", "role": "anon", "call": "select public.check_invite_code('$CODE_BANNED')", "error": "INVALID_CODE"},
+      {"name": "BAN: nobody can sign up with a banned manager's code", "role": "postgres", "call": "with x as (insert into auth.users (id, email, raw_user_meta_data) values (gen_random_uuid(), 'sneakback@example.com', jsonb_build_object('invite_code', '$CODE_BANNED', 'display_name', 'Sneak Back')) returning id) select to_jsonb(1)", "error": "INVALID_CODE"},
+      {"name": "BAN: the owner has no ban button, so set the mark by hand to try the owner's functions", "role": "postgres", "call": "with x as (update public.profiles set banned_at = now() where id = '$OWNER' returning 1) select to_jsonb(count(*)) from x", "check": "($1 #>> '{}')::int = 1"},
+      {"name": "BAN: a banned owner reads no report directly", "email": "owner@example.com", "call": "select to_jsonb(count(*)) from public.reports", "check": "($1 #>> '{}')::int = 0"}
     ]$json$;
   
     t         jsonb;
@@ -986,6 +1020,85 @@
                  || case when v_ok then '' else '   <-- ' || coalesce(v_detail, '(no detail)') end;
     end loop;
   
+    -- ---- BAN SWEEP: every function and every table, as each banned person -------
+    -- By now the worker, the technician, the manager and the owner are banned.
+    -- This finds the functions and tables by itself, so a NEW one that forgets
+    -- the ban is caught here too.
+    for t in
+      select jsonb_build_object('id', x.id, 'who', x.who)
+      from (values (v_nila, 'worker'), (v_tariq, 'technician'),
+                   (v_farhan, 'manager'), (v_owner, 'owner')) as x(id, who)
+    loop
+      v_sub := (t ->> 'id')::uuid;
+      perform set_config(
+        'request.jwt.claims',
+        jsonb_build_object('sub', v_sub, 'role', 'authenticated')::text, true);
+
+      -- Functions: each one a logged-in person may run, with empty inputs.
+      -- Left out: check_invite_code and check_factory_key answer any visitor.
+      for v_key, v_call in
+        select p.proname,
+               format('select to_jsonb(public.%I(%s))', p.proname, coalesce((
+                 select string_agg('null::' || format_type(a.type_id, null), ', ' order by a.n)
+                 from unnest(p.proargtypes::oid[]) with ordinality as a(type_id, n)), ''))
+        from pg_proc p
+        join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public'
+          and p.prorettype <> 'trigger'::regtype
+          and has_function_privilege('authenticated', p.oid, 'execute')
+          and p.proname not in ('check_invite_code', 'check_factory_key')
+        order by p.proname
+      loop
+        v_n := v_n + 1;
+        v_result := null;
+        v_err := null;
+        begin
+          set local role authenticated;
+          execute v_call into v_result;
+        exception when others then
+          v_err := sqlerrm;
+        end;
+        execute 'reset role';
+
+        -- The few that answer instead of refusing must answer "nothing".
+        v_ok := case
+          when v_key in ('get_my_role', 'my_factory_id') then v_err is null and v_result is null
+          when v_key = 'is_in_my_factory' then v_err is null and v_result = 'false'::jsonb
+          when v_key = 'am_i_admin' then v_err is null and v_result = '{"is_admin": false}'::jsonb
+          else coalesce(v_err = 'ACCOUNT_BANNED', false)
+        end;
+        if not v_ok then v_failed := v_failed + 1; end if;
+        v_lines := v_lines || E'\n' || case when v_ok then 'PASS ' else 'FAIL ' end
+                   || lpad(v_n::text, 3, '0') || '  BAN SWEEP: ' || (t ->> 'who') || ' calls ' || v_key
+                   || case when v_ok then ''
+                           else '   <-- got ' || coalesce(v_err, v_result::text, '(empty)') end;
+      end loop;
+
+      -- Tables: no row, or no permission at all.
+      for v_key in
+        select format('%I.%I', schemaname, tablename) from pg_tables where schemaname = 'public'
+        union all select 'storage.objects'
+      loop
+        v_n := v_n + 1;
+        v_err := null;
+        v_result := null;
+        begin
+          set local role authenticated;
+          execute 'select to_jsonb(count(*)) from ' || v_key into v_result;
+        exception when others then
+          v_err := sqlerrm;
+        end;
+        execute 'reset role';
+        v_ok := coalesce(v_result = '0'::jsonb, false)
+                or coalesce(v_err like 'permission denied%', false);
+        if not v_ok then v_failed := v_failed + 1; end if;
+        v_lines := v_lines || E'\n' || case when v_ok then 'PASS ' else 'FAIL ' end
+                   || lpad(v_n::text, 3, '0') || '  BAN SWEEP: ' || (t ->> 'who') || ' reads ' || v_key
+                   || case when v_ok then ''
+                           else '   <-- got ' || coalesce(v_err, v_result::text, '(empty)') end;
+      end loop;
+    end loop;
+
     -- Raising an error undoes every test change. The message is the report.
     raise exception E'\n=== RULES CHECK: % ===\n(This "error" is on purpose. It undoes all test changes. Your data is untouched.)\n%',
       case when v_failed = 0
