@@ -11,6 +11,7 @@
 
 import { useEffect, useState } from 'react';
 import type { InviteCode } from '@garmentpulse/shared';
+import { useAuth } from '../../../auth/AuthContext';
 import { makeCode, myUnusedCodes } from '../../../auth/inviteCodes';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
@@ -28,23 +29,24 @@ function onlyManagerCodes(list: InviteCode[]): InviteCode[] {
 
 export default function OwnerCodesPage() {
   const { language } = useLanguage();
+  const factoryName = useAuth().profile?.factory?.name;
   const [codes, setCodes] = useState<InviteCode[]>([]);
   const [errorText, setErrorText] = useState('');
   const [busy, setBusy] = useState(false);
 
   // Read the codes once the page is in the browser.
   useEffect(() => {
-    myUnusedCodes()
+    myUnusedCodes(factoryName)
       .then((list) => setCodes(onlyManagerCodes(list)))
       .catch((error) => setErrorText(errorSentence(error, language)));
-  }, [language]);
+  }, [language, factoryName]);
 
   async function handleCreateCode() {
     setBusy(true);
     setErrorText('');
     try {
-      await makeCode('manager');
-      setCodes(onlyManagerCodes(await myUnusedCodes()));
+      await makeCode('manager', undefined, factoryName);
+      setCodes(onlyManagerCodes(await myUnusedCodes(factoryName)));
     } catch (error) {
       setErrorText(errorSentence(error, language));
     }

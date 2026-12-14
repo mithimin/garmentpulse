@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Building2, Check, ChevronDown, KeyRound, Plus } from 'lucide-react';
+import { ApiError } from '@garmentpulse/shared';
 import type { MyFactory, Profile } from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
 import { addFactory, joinFactory, myFactories, switchFactory } from '../data/factoriesApi';
@@ -206,7 +207,11 @@ function FactoryDialog({
           : await joinFactory(person, name, code),
       );
     } catch (error) {
-      setErrorText(errorSentence(error, language));
+      setErrorText(
+        error instanceof ApiError && error.code === 'NAME_TAKEN'
+          ? screenText('factoryNameTaken', language)
+          : errorSentence(error, language),
+      );
       setBusy(false);
     }
   }

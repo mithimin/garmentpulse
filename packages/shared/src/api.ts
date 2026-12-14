@@ -406,8 +406,9 @@ export async function signUpWithCode(client: SignUpClient, input: SignUpInput): 
     throw new ApiError('WRONG_PLATFORM');
   }
 
-  // A partner owner types the factory's name too. Without it, stop here.
-  if (role === 'owner' && !input.factoryName?.trim()) {
+  // Only an owner code goes with a factory name. A partner form with a manager
+  // code must not quietly make a manager account. Nothing is created yet.
+  if ((role === 'owner') !== Boolean(input.factoryName?.trim())) {
     throw new ApiError('INVALID_CODE');
   }
 
