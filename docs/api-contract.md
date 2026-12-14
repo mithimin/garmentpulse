@@ -773,6 +773,14 @@ Paying happens in two steps. First the owner starts a payment: the server makes 
 
 ---
 
+### 4.17 Forgot password (manager and owner, website, added 2026-12-14)
+
+A manager or the owner who forgot the password asks for a reset link. Supabase Auth sends the email, and the link opens the new-password page. **There is no custom database function for this.** The website uses Supabase Auth's own calls.
+
+- **Request:** `resetPasswordForEmail(email, { redirectTo })`. The link opens `/reset-password` (manager) or `/owner-reset-password` (owner). The page always says "If this email has an account, a link has been sent", so nobody can find out which emails are registered.
+- **Set the new password:** `updateUser({ password })`, after the reset link has logged the person in. The password must be at least 6 letters or numbers. Afterwards the reset login is signed out, and the person logs in again.
+- **Setup:** the reset links need the two redirect addresses (`…/reset-password` and `…/owner-reset-password`) added in the Supabase dashboard under the authentication URL settings. This is a dashboard setting, not a database change.
+- **Errors on the page:** `INVALID_INPUT` (empty email or a short password), `NOT_AUTHENTICATED` (the link is old or already used).
 ### 4.16 People and bans (added 2026-12-14)
 
 The manager sees the workers and technicians of the factory and can **ban** them. The owner does the same for managers. A banned person cannot use the apps. **A ban is final: there is no unban.** Nothing is deleted when someone is banned; their account and history stay in the database. The lists refresh by themselves every 5 seconds on the website.

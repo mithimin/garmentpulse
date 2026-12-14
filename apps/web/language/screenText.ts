@@ -58,6 +58,29 @@ export const SCREEN_TEXT = {
   createCode: { en: 'Create a manager code', bn: 'ম্যানেজার কোড বানান' },
   codeValidUntil: { en: 'Works until', bn: 'মেয়াদ শেষ' },
   menuInviteCodes: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
+  forgotPasswordLink: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
+  forgotTitle: { en: 'Forgot your password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
+  forgotHelp: {
+    en: 'Type your email. We will send a link to make a new password.',
+    bn: 'আপনার ইমেইল লিখুন। নতুন পাসওয়ার্ড বানানোর একটি লিংক পাঠানো হবে।',
+  },
+  sendResetLink: { en: 'Send link', bn: 'লিংক পাঠান' },
+  resetLinkSent: {
+    en: 'If this email has an account, a link has been sent. Check your inbox.',
+    bn: 'এই ইমেইলের অ্যাকাউন্ট থাকলে একটি লিংক পাঠানো হয়েছে। ইনবক্স দেখুন।',
+  },
+  resetTitle: { en: 'Make a new password', bn: 'নতুন পাসওয়ার্ড বানান' },
+  resetHelp: {
+    en: 'Type a new password. It must be at least 6 letters or numbers.',
+    bn: 'নতুন পাসওয়ার্ড লিখুন। কমপক্ষে ৬টি অক্ষর বা সংখ্যা লাগবে।',
+  },
+  newPasswordLabel: { en: 'New password', bn: 'নতুন পাসওয়ার্ড' },
+  savePassword: { en: 'Save password', bn: 'পাসওয়ার্ড সেভ করুন' },
+  passwordChanged: {
+    en: 'Your password is changed. Log in with it now.',
+    bn: 'পাসওয়ার্ড বদলানো হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে লগইন করুন।',
+  },
+  backToLogin: { en: 'Back to login', bn: 'লগইনে ফিরে যান' },
   menuPeople: { en: 'People', bn: 'মানুষজন' },
   peopleHelpManager: {
     en: 'All workers and technicians of your factory. You can ban them. A ban is final and cannot be undone. A banned person cannot use the phone app. The list refreshes by itself.',
