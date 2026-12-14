@@ -18,6 +18,7 @@
 // Owned by Mithi.
 
 import { FAKE_PEOPLE, FREE_PLAN_LIMITS, PLATFORM_FOR_ROLE } from '@garmentpulse/shared';
+import { isFakeBanned } from './fakePeople';
 import type { FactorySignUpInput, Profile, Role } from '@garmentpulse/shared';
 import {
   addSignedUpAccount,
@@ -42,6 +43,11 @@ export async function fakeLogin(email: string, password: string, loginFor: Role)
   );
   if (!person) {
     throw new Error('NOT_AUTHENTICATED');
+  }
+
+  // A banned person cannot sign in (section 4.16). Same message as the real app.
+  if (isFakeBanned(person.id)) {
+    throw new Error('ACCOUNT_BANNED');
   }
 
   // Workers and technicians must use the phone app, not the website.

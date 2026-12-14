@@ -11,6 +11,7 @@
 import { useEffect, useState } from 'react';
 import type { ManagedPerson } from '@garmentpulse/shared';
 import { api } from '../lib/backend';
+import { listFakePeople, setFakeBanned } from '../auth/fakePeople';
 import { Button } from './Button';
 import { Card } from './Card';
 import { errorSentence } from '../language/errorText';
@@ -27,12 +28,14 @@ export function PeopleList(props: { mode: 'manager' | 'owner' }) {
   const [errorText, setErrorText] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  // The real list (api) or the fake list in this browser (no backend connected).
+  const readList = () => (api ? api.listPeople() : Promise.resolve(listFakePeople(props.mode)));
+
   useEffect(() => {
     let alive = true;
     async function load() {
-      if (!api) return;
       try {
-        const list = await api.listPeople();
+        const list = await readList();
         if (alive) setPeople(list);
       } catch (error) {
         if (alive) setErrorText(errorSentence(error, language));
@@ -44,15 +47,16 @@ export function PeopleList(props: { mode: 'manager' | 'owner' }) {
       alive = false;
       clearInterval(timer);
     };
-  }, [language]);
+    // readList only depends on props.mode, which never changes on this page.
+  }, [language, props.mode]);
 
   async function toggle(person: ManagedPerson) {
-    if (!api) return;
     setBusyId(person.id);
     setErrorText('');
     try {
-      await api.setPersonBanned(person.id, !person.banned);
-      setPeople(await api.listPeople());
+      if (api) await api.setPersonBanned(person.id, !person.banned);
+      else setFakeBanned(person.id, !person.banned);
+      setPeople(await readList());
     } catch (error) {
       setErrorText(errorSentence(error, language));
     }
@@ -70,11 +74,6 @@ export function PeopleList(props: { mode: 'manager' | 'owner' }) {
         <h1>{screenText('menuPeople', language)}</h1>
         <p className="greeting-line">{help}</p>
       </div>
-      {!api ? (
-        <p className="field-error" role="alert">
-          {screenText('noPeople', language)}
-        </p>
-      ) : null}
       {errorText ? (
         <p className="field-error" role="alert">
           {errorText}
