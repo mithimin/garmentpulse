@@ -1,5 +1,5 @@
 -- =============================================================================
--- 20261214140000_ban_everywhere.sql
+-- 20261214160000_ban_everywhere.sql
 --
 -- What this is for (task GP-91): until now a ban was only checked when the app
 -- asked for the person's profile (get_my_profile). A banned person could still
@@ -247,8 +247,71 @@ where p.id = c.created_by
   and c.expires_at > now();
 
 
+-- -----------------------------------------------------------------------------
+-- create_factory (20261214150000) is new and does not ask the shared helpers.
+-- A banned person was already refused (they are in a factory), but with another
+-- word. This gives the same answer as everywhere else.
+-- -----------------------------------------------------------------------------
+create or replace function public.create_factory(factory_name text, location text, phone text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_me       uuid := (select auth.uid());
+  v_factory  text := btrim(coalesce(create_factory.factory_name, ''));
+  v_location text := btrim(coalesce(create_factory.location, ''));
+  v_phone    text := btrim(coalesce(create_factory.phone, ''));
+  v_email    text;
+  v_meta     jsonb;
+  v_name     text;
+  v_id       uuid;
+begin
+  if v_me is null then
+    raise exception 'NOT_AUTHENTICATED';
+  end if;
+  perform public.refuse_banned();
+
+  -- One at a time for the same person, so a double click cannot make two.
+  perform pg_advisory_xact_lock(hashtext(v_me::text));
+
+  if exists (select 1 from public.profiles p where p.id = v_me) then
+    raise exception 'NOT_ALLOWED';
+  end if;
+
+  if length(v_factory) not between 1 and 80
+     or length(v_location) not between 1 and 200
+     or v_phone !~ '^\+?[0-9 -]{6,20}$' then
+    raise exception 'INVALID_INPUT';
+  end if;
+
+  select lower(btrim(u.email)), coalesce(u.raw_user_meta_data, '{}'::jsonb)
+  into v_email, v_meta
+  from auth.users u
+  where u.id = v_me;
+
+  v_name := btrim(coalesce(v_meta ->> 'display_name', ''));
+  if v_email is null or length(v_name) not between 1 and 80 then
+    raise exception 'INVALID_INPUT';
+  end if;
+
+  -- A trigger gives the new factory its five part types.
+  insert into public.factories (name, location, phone)
+  values (v_factory, v_location, v_phone)
+  returning id into v_id;
+
+  insert into public.profiles (id, display_name, display_name_bn, email, role, factory_id)
+  values (v_me, v_name, nullif(left(btrim(coalesce(v_meta ->> 'display_name_bn', '')), 80), ''),
+          v_email, 'owner', v_id);
+
+  return public.get_my_profile();
+end;
+$$;
+
+
 insert into public.applied_migrations (name, note) values
-  ('20261214140000_ban_everywhere.sql', 'this file')
+  ('20261214160000_ban_everywhere.sql', 'this file')
 on conflict (name) do nothing;
 
 commit;
