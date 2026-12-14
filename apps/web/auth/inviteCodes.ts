@@ -19,8 +19,15 @@ import {
  * Makes a new one-time code for the given role and returns it. A worker code
  * needs the machine the new worker will get.
  */
-export async function makeCode(role: InviteRole, machineId?: string): Promise<InviteCode> {
-  return api ? api.createInviteCode(role, machineId ?? null) : fakeCreate(role, machineId ?? null);
+export async function makeCode(
+  role: InviteRole,
+  machineId?: string,
+  /** Fake mode only: the factory being looked at. The database knows it by itself. */
+  factoryName?: string,
+): Promise<InviteCode> {
+  return api
+    ? api.createInviteCode(role, machineId ?? null)
+    : fakeCreate(role, machineId ?? null, factoryName);
 }
 
 /** The machines a manager may give to a new worker (fake mode hides machines already held). */
@@ -31,6 +38,7 @@ export async function freeMachines(): Promise<Machine[]> {
 }
 
 /** The unused, not-yet-expired codes this person made (newest first). */
-export async function myUnusedCodes(): Promise<InviteCode[]> {
-  return api ? api.listInviteCodes() : fakeList();
+export async function myUnusedCodes(factoryName?: string): Promise<InviteCode[]> {
+  if (api) return api.listInviteCodes();
+  return fakeList().filter((c) => !c.factory_name || c.factory_name === factoryName);
 }

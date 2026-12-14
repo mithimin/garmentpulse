@@ -23,7 +23,7 @@ export type InviteRole = 'worker' | 'technician' | 'manager' | 'owner';
 export type InviteCode = {
   code: string;
   role: InviteRole;
-  /** An owner code only: the factory it belongs to. */
+  /** Owner-made codes (owner and manager): the factory they belong to. */
   factory_name?: string;
   created_at: string;
   expires_at: string;
@@ -53,7 +53,9 @@ export function listSignedUpAccounts(): Profile[] {
 }
 
 export function addSignedUpAccount(profile: Profile): void {
-  writeList(ACCOUNTS_KEY, [...listSignedUpAccounts(), profile]);
+  // One account per email: a newer version replaces the old one.
+  const others = listSignedUpAccounts().filter((p) => p.email !== profile.email);
+  writeList(ACCOUNTS_KEY, [...others, profile]);
 }
 
 // A new owner who has not created a factory yet. The list is remembered by the
@@ -156,7 +158,7 @@ export function createInviteCode(
     created_at: now.toISOString(),
     expires_at: expires.toISOString(),
     machine_id: role === 'worker' ? machineId : null,
-    ...(role === 'owner' ? { factory_name: factoryName } : {}),
+    ...(factoryName ? { factory_name: factoryName } : {}),
   };
   writeList(CODES_KEY, [created, ...listInviteCodes()]);
   return created;
