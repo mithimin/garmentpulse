@@ -161,7 +161,6 @@ declare
     $q$create_invite_code('worker', '$A_FREE')$q$,
     $q$set_part_limit('$A_PART', 1)$q$,
     $q$get_part_limit_history('$A_PART')$q$,
-    $q$list_plan_payments()$q$,
     $q$rename_floor(71, 'x')$q$,
     $q$remove_floor(71)$q$,
     $q$restore_floor(72)$q$,
@@ -193,6 +192,7 @@ declare
     $q$add_part_type('B extra part')$q$,
     $q$set_expense_limit(60)$q$,
     $q$start_plan_payment()$q$,
+    $q$list_plan_payments()$q$,
     $q$use_assistant_quota()$q$,
     $q$my_factory_id()$q$,
     $q$am_i_admin()$q$
