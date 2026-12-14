@@ -31,7 +31,9 @@ import {
   MachineType,
 } from './types';
 import type {
+  AdminFactory,
   CodeCheck,
+  FactoryKey,
   Expense,
   PartLimitChange,
   PartType,
@@ -262,6 +264,23 @@ export function createApi(client: RpcClient) {
     startPlanPayment: () => call<PlanPayment>('start_plan_payment'),
     /** Owner. The factory's payments, newest first. */
     listPlanPayments: () => call<PlanPayment[]>('list_plan_payments'),
+
+    // 4.10 and 4.17 Factory pass keys and the team admin
+    /** Works BEFORE login. Fails with INVALID_KEY for a wrong name or key, or a used key. */
+    checkFactoryKey: (factoryName: string, factoryKey: string) =>
+      call<{ ok: true }>('check_factory_key', {
+        factory_name: factoryName,
+        factory_key: factoryKey,
+      }),
+    amIAdmin: () => call<{ is_admin: boolean }>('am_i_admin'),
+    /** Admin: every factory's name, plan and key state, newest first. */
+    adminListFactories: () => call<AdminFactory[]>('admin_list_factories'),
+    /** Admin: makes a factory. The key in the answer is never shown again. */
+    adminCreateFactory: (factoryName: string) =>
+      call<FactoryKey>('admin_create_factory', { factory_name: factoryName }),
+    /** Admin: a new key for a factory. The old one stops working. */
+    adminNewFactoryKey: (factoryId: string) =>
+      call<FactoryKey>('admin_new_factory_key', { factory_id: factoryId }),
   };
 }
 
@@ -406,8 +425,10 @@ export async function signUpWithCode(client: SignUpClient, input: SignUpInput): 
 }
 
 export type FactorySignUpInput = {
-  /** The name of the new factory, 1 to 80 letters. */
+  /** The factory's name, exactly as the admin made it. */
   factoryName: string;
+  /** The pass key the admin gave. Capitals, spaces and dashes do not matter. */
+  factoryKey: string;
   fullName: string;
   /** OPTIONAL: the owner's name in Bangla letters. */
   fullNameBn?: string;
@@ -416,17 +437,18 @@ export type FactorySignUpInput = {
 };
 
 /**
- * Registers a NEW factory and makes this person its owner (docs/api-contract.md
- * 4.10). Website only, because owners do not use the phone app. There is no
- * invite code: the database makes the factory and the owner in one step, so a
- * refused sign-up leaves nothing behind. Returns the new owner's profile; they
- * are already logged in. Problems: INVALID_INPUT, EMAIL_TAKEN.
+ * Registers the OWNER of a factory that an admin made (docs/api-contract.md
+ * 4.10). Website only, because owners do not use the phone app. The name and
+ * pass key are checked first, then the database checks them again at sign-up,
+ * so a refused sign-up leaves nothing behind. Returns the new owner's profile;
+ * they are already logged in. Problems: INVALID_KEY, INVALID_INPUT, EMAIL_TAKEN.
  */
 export async function signUpFactory(
   client: SignUpClient,
   input: FactorySignUpInput,
 ): Promise<Profile> {
   const factoryName = input.factoryName.trim();
+  const factoryKey = input.factoryKey.trim();
   const fullName = input.fullName.trim();
   const fullNameBn = (input.fullNameBn ?? '').trim();
   const email = input.email.trim().toLowerCase();
@@ -434,6 +456,7 @@ export async function signUpFactory(
   if (
     factoryName.length < 1 ||
     factoryName.length > MAX_NAME_LENGTH ||
+    factoryKey.length < 1 ||
     fullName.length < 1 ||
     fullName.length > MAX_NAME_LENGTH ||
     fullNameBn.length > MAX_NAME_LENGTH ||
@@ -443,21 +466,26 @@ export async function signUpFactory(
     throw new ApiError('INVALID_INPUT');
   }
 
+  const api = createApi(client);
+  await api.checkFactoryKey(factoryName, factoryKey);
+
   const { data, error } = await client.auth.signUp({
     email,
     password: input.password,
     options: {
       data: {
         factory_name: factoryName,
+        factory_key: factoryKey,
         display_name: fullName,
         ...(fullNameBn ? { display_name_bn: fullNameBn } : {}),
       },
     },
   });
   if (error) {
-    // No code is sent here, so "the database refused" is not about a code.
+    // No invite code is sent here. If the database refused, the key was used or
+    // replaced in the moment after we checked it.
     const code = signUpErrorCode(error.message);
-    throw new ApiError(code === 'INVALID_CODE' ? UNKNOWN_ERROR : code);
+    throw new ApiError(code === 'INVALID_CODE' ? 'INVALID_KEY' : code);
   }
   if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
     throw new ApiError('EMAIL_TAKEN');
@@ -466,5 +494,5 @@ export async function signUpFactory(
     throw new ApiError(UNKNOWN_ERROR);
   }
 
-  return createApi(client).getMyProfile();
+  return api.getMyProfile();
 }

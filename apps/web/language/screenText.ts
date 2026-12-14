@@ -47,6 +47,8 @@ export const SCREEN_TEXT = {
   registerFactoryTitle: { en: 'Register your factory', bn: 'আপনার ফ্যাক্টরি নিবন্ধন করুন' },
   factoryNameLabel: { en: 'Factory name', bn: 'ফ্যাক্টরির নাম' },
   factoryNameHint: { en: 'Type your factory name', bn: 'আপনার ফ্যাক্টরির নাম লিখুন' },
+  factoryKeyLabel: { en: 'Pass key', bn: 'পাস কী' },
+  factoryKeyHint: { en: 'Pass key from the admin', bn: 'অ্যাডমিনের দেওয়া পাস কী' },
   registerFactoryButton: { en: 'Register factory', bn: 'ফ্যাক্টরি নিবন্ধন করুন' },
   haveAccount: { en: 'Already have an account?', bn: 'আগেই অ্যাকাউন্ট আছে?' },
   loginLink: { en: 'Login', bn: 'লগইন' },

@@ -8,7 +8,8 @@ This file is read when a session works inside `apps/web/`. It adds to the root [
 
 - **Manager** can: log in, see reports and the Machine map live (new reports appear within 5 seconds), see each technician as free or busy, assign a free technician to a report, see the queue, make worker and technician invite codes, and (second step) see repair costs with their saved job details and **record** the approved ones.
 - **Owner** can: log in, see the three count boxes and a read-only list of all reports, make manager invite codes, and (second step) set a **limit for each part type** (and add part types) and **approve or reject** repair costs. The owner cannot change or assign any report.
-- Only **manager and owner accounts** work here. A worker or technician who logs in is signed out with a clear message (`WRONG_PLATFORM`).
+- **Team admin** (`/admin`, contract 4.17): makes factories and their pass keys. An admin is not a factory person and sees nothing inside a factory. Admins are made only with `node scripts/make-admin.mjs`.
+- For factory people, only **manager and owner accounts** work here. A worker or technician who logs in is signed out with a clear message (`WRONG_PLATFORM`).
 - A worker must not be able to open manager or owner pages, **even by typing the address**. The backend enforces this, and the pages must also redirect or refuse.
 - **Both languages (Bangla and English)** are needed on the main pages. The language switch is a small pill button in the **top-right corner of every page**.
 - Follow [`docs/design-system.md`](../../docs/design-system.md) for colours (manager and owner use the same blue), fonts and status labels.

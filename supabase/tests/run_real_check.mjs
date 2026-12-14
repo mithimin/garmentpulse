@@ -5,7 +5,7 @@
 // What it does, in plain words:
 //   1. Asks you for the project web address and the public anon key, if they
 //      are not already set.
-//   2. Asks you for the five test passwords, one at a time. You see a "*" for
+//   2. Asks you for the six test passwords, one at a time. You see a "*" for
 //      every letter you type, Backspace works, and an empty answer is refused,
 //      so you cannot get out of step.
 //   3. Starts the real check with those values. They live only inside this
@@ -26,6 +26,7 @@ const PASSWORDS = [
   ['GP_PW_HASAN', 'Hasan (hasan@example.com)'],
   ['GP_PW_FARHAN', 'Farhan (farhan@example.com)'],
   ['GP_PW_OWNER', 'Owner (owner@example.com)'],
+  ['GP_PW_ADMIN', 'Test admin (admin@example.com)'],
 ];
 
 /** Reads one line from the keyboard. With `hidden`, shows "*" instead of the letters. */

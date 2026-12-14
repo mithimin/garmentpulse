@@ -46,6 +46,7 @@ function fakeClient(
     check?: Reply;
     profile?: Reply;
     signUp?: SignUpReply;
+    keyCheck?: Reply;
   } = {},
 ) {
   const calls: { name: string; args?: unknown }[] = [];
@@ -55,9 +56,11 @@ function fakeClient(
       const reply =
         name === 'check_invite_code'
           ? (replies.check ?? { data: { role: 'worker' } })
-          : name === 'get_my_profile'
-            ? (replies.profile ?? { data: PROFILE })
-            : { data: [] };
+          : name === 'check_factory_key'
+            ? (replies.keyCheck ?? { data: { ok: true } })
+            : name === 'get_my_profile'
+              ? (replies.profile ?? { data: PROFILE })
+              : { data: [] };
       return Promise.resolve({ data: reply.data ?? null, error: reply.error ?? null });
     },
     auth: {
@@ -315,27 +318,43 @@ describe('signUpWithCode with an optional Bangla name', () => {
 describe('signUpFactory', () => {
   const NEW = {
     factoryName: '  Blue Thread Ltd ',
+    factoryKey: ' ABCD-EFGH-JKLM-NPQR ',
     fullName: ' Sam Rahman ',
     email: ' Sam@Example.com ',
     password: 'secret1',
   };
 
-  it('signs up with the factory name and no code, then reads the profile', async () => {
+  it('checks the pass key, signs up without a code, then reads the profile', async () => {
     const { client, calls } = fakeClient();
 
     await expect(signUpFactory(client, NEW)).resolves.toEqual(PROFILE);
 
-    expect(calls.map((c) => c.name)).toEqual(['auth.signUp', 'get_my_profile']);
-    // Exactly these keys: no role, no factory id and no invite code.
+    expect(calls.map((c) => c.name)).toEqual([
+      'check_factory_key',
+      'auth.signUp',
+      'get_my_profile',
+    ]);
     expect(calls[0].args).toEqual({
+      factory_name: 'Blue Thread Ltd',
+      factory_key: 'ABCD-EFGH-JKLM-NPQR',
+    });
+    // Exactly these keys: no role, no factory id and no invite code.
+    expect(calls[1].args).toEqual({
       email: 'sam@example.com',
       password: 'secret1',
-      options: { data: { factory_name: 'Blue Thread Ltd', display_name: 'Sam Rahman' } },
+      options: {
+        data: {
+          factory_name: 'Blue Thread Ltd',
+          factory_key: 'ABCD-EFGH-JKLM-NPQR',
+          display_name: 'Sam Rahman',
+        },
+      },
     });
   });
 
   it.each([
     ['factoryName', '   '],
+    ['factoryKey', '  '],
     ['factoryName', 'x'.repeat(81)],
     ['fullName', ''],
     ['fullNameBn', 'ক'.repeat(81)],
@@ -353,10 +372,16 @@ describe('signUpFactory', () => {
     expect((await failureOf(signUpFactory(client, NEW))).code).toBe('EMAIL_TAKEN');
   });
 
+  it('stops at a wrong pass key and creates no account', async () => {
+    const { client, calls } = fakeClient({ keyCheck: { error: { message: 'INVALID_KEY' } } });
+    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('INVALID_KEY');
+    expect(calls.map((c) => c.name)).toEqual(['check_factory_key']);
+  });
+
   it('does not talk about invite codes when the database refuses', async () => {
     const { client } = fakeClient({
       signUp: { error: { message: 'Database error saving new user' } },
     });
-    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('UNKNOWN');
+    expect((await failureOf(signUpFactory(client, NEW))).code).toBe('INVALID_KEY');
   });
 });
