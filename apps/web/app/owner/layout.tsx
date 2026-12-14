@@ -15,7 +15,15 @@
 
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { CreditCard, Factory, KeyRound, LayoutDashboard, Receipt, Wrench } from 'lucide-react';
+import {
+  CreditCard,
+  Factory,
+  KeyRound,
+  LayoutDashboard,
+  Receipt,
+  Users,
+  Wrench,
+} from 'lucide-react';
 import { canDecideExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
@@ -78,6 +86,14 @@ function OwnerFrame({ children }: { children: ReactNode }) {
     href: '/owner/codes',
     icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
     active: pathname.startsWith('/owner/codes'),
+  });
+
+  // The People page (/owner/people): the managers, with ban and unban (section 4.16).
+  menu.push({
+    label: screenText('menuPeople', language),
+    href: '/owner/people',
+    icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
+    active: pathname.startsWith('/owner/people'),
   });
 
   // The Plan page (/owner/plan): which plan the factory is on (GP-64).

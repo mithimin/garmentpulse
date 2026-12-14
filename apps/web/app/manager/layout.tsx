@@ -87,6 +87,12 @@ function ManagerFrame({ children }: { children: ReactNode }) {
     icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
     active: pathname.startsWith('/manager/codes'),
   });
+  menu.push({
+    label: screenText('menuPeople', language),
+    href: '/manager/people',
+    icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
+    active: pathname.startsWith('/manager/people'),
+  });
 
   return (
     <SidebarShell role="manager" menu={menu}>
