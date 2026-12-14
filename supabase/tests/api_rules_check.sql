@@ -840,7 +840,21 @@
       {"name": "ASSIGN MANY: all or nothing: the first worker still has no machine", "role": "postgres", "call": "select to_jsonb(count(*)) from public.profiles where id in ('$AW_ONE', '$AW_TWO') and machine_id is not null", "check": "$1 = '0'::jsonb"},
       {"name": "ASSIGN MANY: the manager saves two pairs at once", "email": "farhan@example.com", "call": "select public.apply_worker_assignments('[{\"worker_id\": \"$AW_ONE\", \"machine_id\": \"$AW_M1\"}, {\"worker_id\": \"$AW_TWO\", \"machine_id\": \"$AW_M2\"}]'::jsonb)", "check": "$1 = '{\"assigned\": 2}'::jsonb"},
       {"name": "ASSIGN MANY: both workers have their machines", "role": "postgres", "call": "select to_jsonb(count(*)) from public.profiles where (id = '$AW_ONE' and machine_id = '$AW_M1') or (id = '$AW_TWO' and machine_id = '$AW_M2')", "check": "$1 = '2'::jsonb"},
-      {"name": "ASSIGN MANY: a worker who has a machine is never moved", "email": "farhan@example.com", "call": "select public.apply_worker_assignments('[{\"worker_id\": \"$AW_ONE\", \"machine_id\": \"$AW_TAKEN\"}]'::jsonb)", "error": "INVALID_INPUT"}
+      {"name": "ASSIGN MANY: a worker who has a machine is never moved", "email": "farhan@example.com", "call": "select public.apply_worker_assignments('[{\"worker_id\": \"$AW_ONE\", \"machine_id\": \"$AW_TAKEN\"}]'::jsonb)", "error": "INVALID_INPUT"},
+      {"name": "BAN: remember the people", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.profiles where email = 'nila@example.com'", "save": "P_NILA"},
+      {"name": "BAN: remember the manager", "role": "postgres", "call": "select jsonb_build_object('id', id) from public.profiles where email = 'farhan@example.com'", "save": "P_MGR"},
+      {"name": "BAN: a visitor cannot list people", "role": "anon", "call": "select public.list_people()", "error": "permission denied"},
+      {"name": "BAN: a technician cannot list people", "email": "tariq@example.com", "call": "select public.list_people()", "error": "NOT_ALLOWED"},
+      {"name": "BAN: the manager sees workers and technicians only", "email": "farhan@example.com", "call": "select public.list_people()", "check": "jsonb_array_length($1) > 0 and not exists (select 1 from jsonb_array_elements($1) e where e->>'role' not in ('worker', 'technician'))"},
+      {"name": "BAN: the owner sees managers only", "email": "owner@example.com", "call": "select public.list_people()", "check": "jsonb_array_length($1) > 0 and not exists (select 1 from jsonb_array_elements($1) e where e->>'role' <> 'manager')"},
+      {"name": "BAN: a worker cannot ban", "email": "nila@example.com", "call": "select public.ban_person('$P_MGR')", "error": "NOT_ALLOWED"},
+      {"name": "BAN: the manager cannot ban a manager", "email": "farhan@example.com", "call": "select public.ban_person('$P_MGR')", "error": "NOT_ALLOWED"},
+      {"name": "BAN: the owner cannot ban a worker", "email": "owner@example.com", "call": "select public.ban_person('$P_NILA')", "error": "NOT_ALLOWED"},
+      {"name": "BAN: a person that does not exist", "email": "farhan@example.com", "call": "select public.ban_person(gen_random_uuid())", "error": "NOT_FOUND"},
+      {"name": "BAN: the manager bans a worker", "email": "farhan@example.com", "call": "select public.ban_person('$P_NILA')", "check": "$1->'banned' = 'true'::jsonb"},
+      {"name": "BAN: the banned worker is refused", "email": "nila@example.com", "call": "select public.get_my_profile()", "error": "ACCOUNT_BANNED"},
+      {"name": "BAN: the list shows the ban", "email": "farhan@example.com", "call": "select public.list_people()", "check": "exists (select 1 from jsonb_array_elements($1) e where e->>'id' = '$P_NILA' and e->'banned' = 'true'::jsonb)"},
+      {"name": "BAN: the profile still tells the plan limits", "email": "farhan@example.com", "call": "select public.get_my_profile()", "check": "$1->'factory' ? 'limits'"}
     ]$json$;
   
     t         jsonb;
