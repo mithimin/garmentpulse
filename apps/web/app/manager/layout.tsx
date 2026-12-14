@@ -81,7 +81,8 @@ function ManagerFrame({ children }: { children: ReactNode }) {
     icon: <Factory size={18} strokeWidth={1.8} aria-hidden="true" />,
     active: pathname.startsWith('/manager/factory'),
   });
-  menu.push({
+  // Invite codes is the third item in the sidebar (after Dashboard and Machines).
+  menu.splice(2, 0, {
     label: screenText('menuInviteCodes', language),
     href: '/manager/codes',
     icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,

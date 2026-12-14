@@ -138,16 +138,20 @@ export function PeopleList(props: { mode: 'manager' | 'owner' }) {
         ) : visible.length === 0 ? (
           <p>{screenText('searchPeopleNoMatch', language)}</p>
         ) : (
-          <ul className="code-list">
+          <ul className="people-list">
             {visible.map((person) => (
               <li key={person.id}>
-                <span>{(language === 'bn' && person.display_name_bn) || person.display_name}</span>
-                <span className="code-note">
-                  {screenText(roleKey(person.role), language)} ·{' '}
-                  {screenText(person.banned ? 'bannedTag' : 'activeTag', language)}
-                </span>
+                <div className="people-info">
+                  <span className="people-name">
+                    {(language === 'bn' && person.display_name_bn) || person.display_name}
+                  </span>
+                  <span className="people-meta">
+                    {screenText(roleKey(person.role), language)} ·{' '}
+                    {screenText(person.banned ? 'bannedTag' : 'activeTag', language)}
+                  </span>
+                </div>
                 {person.banned ? null : (
-                  <Button kind="main" onClick={() => ban(person)} disabled={busyId === person.id}>
+                  <Button kind="danger" onClick={() => ban(person)} disabled={busyId === person.id}>
                     {screenText('banPerson', language)}
                   </Button>
                 )}

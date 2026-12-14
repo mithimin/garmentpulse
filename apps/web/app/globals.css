@@ -2134,3 +2134,38 @@ html[lang='bn'] .map-desk {
   border-radius: 12px;
   font: inherit;
 }
+
+/* People page list: plain rows, one person per line (not the tile look of code-list). */
+.people-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.people-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--color-border, #e3d6c6);
+}
+
+.people-list li:last-child {
+  border-bottom: none;
+}
+
+.people-list .people-name {
+  font-weight: 600;
+}
+
+.people-list .people-meta {
+  color: var(--color-muted, #6b5a4b);
+  font-size: 0.9rem;
+}
+
+.people-list .people-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
