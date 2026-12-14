@@ -33,8 +33,6 @@ const ROWS: { label: PlanWord; free: PlanWord; paid: PlanWord }[] = [
   { label: 'reports', free: 'yes', paid: 'yes' },
   { label: 'costs', free: 'yes', paid: 'yes' },
   { label: 'chatbot', free: 'yes', paid: 'yes' },
-  // The camera feature is not built (docs/mvp.md section 3).
-  { label: 'camera', free: 'no', paid: 'later' },
   // The two rows below show the free plan's numbers (FREE_PLAN_LIMITS), see the page.
   { label: 'users', free: 'no', paid: 'unlimited' },
   { label: 'history', free: 'no', paid: 'twelveMonths' },
