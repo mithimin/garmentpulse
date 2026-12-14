@@ -38,10 +38,7 @@
 //        read -s "GP_PW_HASAN?Hasan password: "   && export GP_PW_HASAN
 //        read -s "GP_PW_FARHAN?Farhan password: " && export GP_PW_FARHAN
 //        read -s "GP_PW_OWNER?Owner password: "   && export GP_PW_OWNER
-//        read -s "GP_PW_ADMIN?Admin password: "   && export GP_PW_ADMIN
 //
-//      The admin is the test admin admin@example.com (make it once with
-//      `node scripts/make-admin.mjs`).
 //
 //   2. From the top folder of the project:
 //
@@ -77,7 +74,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   ApiError,
   createApi,
-  signUpFactory,
+  signUpOwner,
   signUpWithCode,
   type Api,
   type Role,
@@ -101,7 +98,6 @@ const missing = [
   ['GP_SUPABASE_URL', URL],
   ['GP_SUPABASE_ANON_KEY', ANON_KEY],
   ...Object.values(PEOPLE).map((p) => [p.passwordVar, process.env[p.passwordVar]] as const),
-  ['GP_PW_ADMIN', process.env.GP_PW_ADMIN] as const,
 ]
   .filter(([, value]) => !value)
   .map(([name]) => name);
@@ -425,23 +421,18 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     beforeAll(async () => {
       factoryA = (await apis.farhan.getMyProfile()).factory!.id;
 
-      // The team's test admin makes the factory and its pass key (GP-89).
-      const admin = newClient();
-      const signedIn = await admin.auth.signInWithPassword({
-        email: 'admin@example.com',
-        password: process.env.GP_PW_ADMIN ?? '',
-      });
-      expect(signedIn.error).toBeNull();
-      const { key } = await createApi(admin).adminCreateFactory(factoryName);
-
+      // A new owner makes an account, then creates the factory (GP-92).
       ownerB = newClient();
-      const owner = await signUpFactory(ownerB, {
-        factoryName,
-        factoryKey: key,
+      await signUpOwner(ownerB, {
         fullName: 'Pretend Owner B',
         email: `realcheck-factory-owner-${stamp}@example.com`,
         password,
       });
+      const owner = await createApi(ownerB).createFactory(
+        factoryName,
+        'Test place',
+        '01700 000000',
+      );
       factoryB = owner.factory!.id;
 
       managerB = newClient();

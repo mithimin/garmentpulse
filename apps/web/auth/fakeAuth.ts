@@ -19,14 +19,18 @@
 
 import { FAKE_PEOPLE, FREE_PLAN_LIMITS, PLATFORM_FOR_ROLE } from '@garmentpulse/shared';
 import { isFakeBanned } from './fakePeople';
-import type { FactorySignUpInput, Profile, Role } from '@garmentpulse/shared';
+import type { OwnerSignUpInput, Profile, Role } from '@garmentpulse/shared';
 import {
+  addNewOwner,
   addSignedUpAccount,
   checkInviteCode,
   crossOutInviteCode,
+  currentNewOwner,
+  listNewOwners,
   listSignedUpAccounts,
+  removeNewOwner,
+  setCurrentNewOwner,
 } from './fakeAccounts';
-import { fakeCheckFactoryKey, fakeUseFactoryKey } from './fakeFactories';
 
 /** Pretends to wait for the network, so the "Loading" message can be seen. */
 const FAKE_DELAY_MS = 400;
@@ -43,6 +47,11 @@ export async function fakeLogin(email: string, password: string, loginFor: Role)
     (p) => p.email.toLowerCase() === cleanEmail,
   );
   if (!person) {
+    // An owner who has no factory yet goes to onboarding.
+    if (loginFor === 'owner' && listNewOwners().some((o) => o.email === cleanEmail)) {
+      setCurrentNewOwner(cleanEmail);
+      throw new Error('NO_FACTORY');
+    }
     throw new Error('NOT_AUTHENTICATED');
   }
 
@@ -108,46 +117,60 @@ export async function fakeSignUp(input: SignUpInput): Promise<Profile> {
 }
 
 /**
- * A FAKE owner registration (docs/api-contract.md 4.10): the factory's name and
- * pass key must come from the fake admin page. Only the account is pretended. The
- * screens still show the shared demo data, while the real backend gives a new
- * factory an empty one.
+ * A FAKE owner account (docs/api-contract.md 4.10): no factory yet. Only the
+ * account is pretended.
  */
-export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Profile> {
+export async function fakeSignUpOwner(input: OwnerSignUpInput): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS));
 
-  const factoryName = input.factoryName.trim();
   const fullName = input.fullName.trim();
   const email = input.email.trim().toLowerCase();
-  if (
-    factoryName === '' ||
-    input.factoryKey.trim() === '' ||
-    fullName === '' ||
-    !email.includes('@') ||
-    input.password.length < 6
-  ) {
+  if (fullName === '' || !email.includes('@') || input.password.length < 6) {
     throw new Error('INVALID_INPUT');
   }
 
-  const taken = [...FAKE_PEOPLE, ...listSignedUpAccounts()].some(
-    (p) => p.email.toLowerCase() === email,
-  );
-  const factory = fakeCheckFactoryKey(factoryName, input.factoryKey);
+  const taken =
+    [...FAKE_PEOPLE, ...listSignedUpAccounts()].some((p) => p.email.toLowerCase() === email) ||
+    listNewOwners().some((o) => o.email === email);
   if (taken) throw new Error('EMAIL_TAKEN' satisfies SignUpErrorCode);
-  fakeUseFactoryKey(factory.id);
+
+  addNewOwner({ display_name: fullName, email });
+  setCurrentNewOwner(email);
+}
+
+export function fakeHasOwnerAccount(): boolean {
+  return currentNewOwner() !== null;
+}
+
+export function fakeLogOutOwnerAccount(): void {
+  setCurrentNewOwner(null);
+}
+
+export type NewFactoryInput = { factoryName: string; location: string; phone: string };
+
+/**
+ * A FAKE factory creation. The screens still show the shared demo data, while
+ * the real backend gives a new factory an empty one.
+ */
+export async function fakeCreateFactory(input: NewFactoryInput): Promise<Profile> {
+  await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS));
+
+  const owner = currentNewOwner();
+  if (!owner) throw new Error('NOT_AUTHENTICATED');
+  const name = input.factoryName.trim();
+  if (name === '' || input.location.trim() === '' || input.phone.trim() === '') {
+    throw new Error('INVALID_INPUT');
+  }
 
   const profile: Profile = {
     id: `u-new-${Date.now()}`,
-    display_name: fullName,
-    email,
+    display_name: owner.display_name,
+    email: owner.email,
     role: 'owner',
-    factory: {
-      id: factory.id,
-      name: factory.name,
-      plan: 'free',
-      limits: FREE_PLAN_LIMITS,
-    },
+    factory: { id: `f-new-${Date.now()}`, name, plan: 'free', limits: FREE_PLAN_LIMITS },
   };
   addSignedUpAccount(profile);
+  removeNewOwner(owner.email);
+  setCurrentNewOwner(null);
   return profile;
 }

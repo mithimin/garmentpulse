@@ -125,6 +125,7 @@ declare
     ["technician", "update_job_status('$#_REPORT', 'in_progress')"],
     ["technician", "submit_expense('$#_REPORT', '$#_PART', 500, '@ cost')", "#_EXPENSE"],
     ["technician", "use_assistant_quota()"],
+    ["owner", "start_plan_payment()", "#_PAY"],
     ["worker", "create_report('$#_MACHINE', '@ queued report')", "#_QUEUED"]
   ]$json$;
 
@@ -132,7 +133,7 @@ declare
   -- NOT_ALLOWED, never anything of A.
   c_reads constant text[] := array[
     'get_my_profile()', 'get_my_role()', 'get_owner_summary()', 'get_expense_limit()',
-    'list_expenses()', 'list_factory_machines()', 'list_floors()', 'list_free_machines()',
+    'list_expenses()', 'list_plan_payments()', 'list_factory_machines()', 'list_floors()', 'list_free_machines()',
     'list_invite_codes()', 'list_people()', 'list_machine_states()', 'list_machine_types()', 'list_machines()',
     'list_my_expenses()', 'list_my_jobs(true)', 'list_my_report_history()', 'list_my_reports()',
     'list_part_types()', 'list_removed_floors()', 'list_removed_machine_types()',
@@ -146,9 +147,7 @@ declare
     $q$get_report('$A_REPORT')$q$,
     $q$ban_person('$A_WORKER')$q$,
     $q$ban_person('$A_MANAGER')$q$,
-    $q$admin_list_factories()$q$,
-    $q$admin_create_factory('Walls thief')$q$,
-    $q$admin_new_factory_key('$A_FACTORY')$q$,
+    $q$create_factory('Walls thief', 'Nowhere', '01700 000000')$q$,
     $q$apply_layout('{"floors":[],"machine_types":[],"machines":[{"name":"Walls thief","type":"SECRET-A gone type","floor":71}]}'::jsonb)$q$,
     $q$get_expense('$A_EXPENSE')$q$,
     $q$accept_job('$A_REPORT')$q$,
@@ -194,10 +193,8 @@ declare
     $q$add_part_type('B extra part')$q$,
     $q$set_expense_limit(60)$q$,
     $q$start_plan_payment()$q$,
-    $q$list_plan_payments()$q$,
     $q$use_assistant_quota()$q$,
-    $q$my_factory_id()$q$,
-    $q$am_i_admin()$q$
+    $q$my_factory_id()$q$
   ];
 begin
   -- ---- 1. Two factories and their people ----------------------------------
@@ -528,8 +525,7 @@ begin
     and (has_function_privilege('authenticated', p.oid, 'execute')
          or has_function_privilege('anon', p.oid, 'execute'))
     -- check_invite_code answers only with a role, to anyone who has the code.
-    -- check_factory_key answers only yes, to anyone who has a factory's name and key.
-    and p.proname <> all (v_covered || array['check_invite_code', 'check_factory_key']);
+    and p.proname <> all (v_covered || array['check_invite_code']);
   v_n := v_n + 1;
   if v_leaks is not null then v_failed := v_failed + 1; end if;
   v_lines := v_lines || E'\n' || case when v_leaks is null then 'PASS ' else 'FAIL ' end
@@ -537,14 +533,14 @@ begin
 
   -- Every table has the row lock on, and says which factory each row is in.
   -- (factories IS the list of factories; applied_migrations is the team's
-  -- notebook of run files; admins belong to no factory. None holds factory data.)
+  -- notebook of run files. Neither holds factory data.)
   select string_agg(c.relname, ', ') into v_leaks
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f')
     and (
       not c.relrowsecurity
-      or c.relname not in ('factories', 'applied_migrations', 'admins', 'approved_admins') and not exists (
+      or c.relname not in ('factories', 'applied_migrations') and not exists (
         select 1 from pg_attribute a
         where a.attrelid = c.oid and a.attname = 'factory_id' and a.attnotnull
           and not a.attisdropped)

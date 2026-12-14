@@ -8,7 +8,7 @@
 // and a password. On success they go to their own start page. If the account
 // belongs to a worker or technician, we show the WRONG_PLATFORM sentence and do
 // not log them in (they use the phone app). Managers get a "Sign up" link to
-// /signup; the owner login links to /owner-signup, to register a new factory. The look is an exact copy of the login draft picture
+// /signup; the owner login links to /owner-signup, to make a new owner account. The look is an exact copy of the login draft picture
 // (components/LoginParts.tsx and app/login.css). With the real backend it uses the real
 // login; without it, the fake login (auth/fakeAuth.ts).
 // Owned by Mithi.
@@ -43,6 +43,11 @@ export function LoginForm({ role }: { role: 'manager' | 'owner' }) {
       const person = await logIn(email, password, role);
       router.replace(homePathFor(person.role));
     } catch (error) {
+      // An owner whose account has no factory yet goes on to create it.
+      if (error instanceof Error && error.message === 'NO_FACTORY') {
+        router.replace('/owner-onboarding');
+        return;
+      }
       setErrorText(errorSentence(error, language));
       setBusy(false);
     }

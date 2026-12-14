@@ -54,6 +54,46 @@ export function addSignedUpAccount(profile: Profile): void {
   writeList(ACCOUNTS_KEY, [...listSignedUpAccounts(), profile]);
 }
 
+// A new owner who has not created a factory yet. The list is remembered by the
+// browser; who is logged in right now is remembered by the tab.
+const OWNERS_KEY = 'garmentpulse-web-fake-new-owners';
+const CURRENT_OWNER_KEY = 'garmentpulse-web-fake-current-owner';
+
+export type NewOwner = { display_name: string; email: string };
+
+export function listNewOwners(): NewOwner[] {
+  return readList<NewOwner>(OWNERS_KEY);
+}
+
+export function addNewOwner(owner: NewOwner): void {
+  writeList(OWNERS_KEY, [...listNewOwners(), owner]);
+}
+
+export function removeNewOwner(email: string): void {
+  writeList(
+    OWNERS_KEY,
+    listNewOwners().filter((o) => o.email !== email),
+  );
+}
+
+export function currentNewOwner(): NewOwner | null {
+  try {
+    const email = window.sessionStorage.getItem(CURRENT_OWNER_KEY);
+    return listNewOwners().find((o) => o.email === email) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export function setCurrentNewOwner(email: string | null): void {
+  try {
+    if (email) window.sessionStorage.setItem(CURRENT_OWNER_KEY, email);
+    else window.sessionStorage.removeItem(CURRENT_OWNER_KEY);
+  } catch {
+    // Storage blocked: the fake login just will not be remembered.
+  }
+}
+
 /** Letters and numbers for codes: no look-alikes (no 0/O, 1/I/L). */
 const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 10;
