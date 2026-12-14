@@ -146,9 +146,10 @@ export type OwnerSummary = Record<ReportStatus, number>;
 // -----------------------------------------------------------------------------
 
 /** The roles an invite code can give. The owner is never created by a code. */
-export type InviteRole = 'worker' | 'technician' | 'manager';
+/** `owner` codes make a partner owner; only the factory's creator makes them. */
+export type InviteRole = 'worker' | 'technician' | 'manager' | 'owner';
 
-export const INVITE_ROLES: readonly InviteRole[] = ['worker', 'technician', 'manager'];
+export const INVITE_ROLES: readonly InviteRole[] = ['worker', 'technician', 'manager', 'owner'];
 
 /** An invite code as the owner or a manager sees it in their list. */
 // A person a manager or owner can ban (docs/api-contract.md section 4.16).
@@ -293,4 +294,30 @@ export type RemovedMachine = FactoryMachine & {
   removed_at: string;
   /** True when it was ever reported: then it can never be deleted for ever. */
   has_history: boolean;
+};
+
+// -----------------------------------------------------------------------------
+// Several factories and several owners (docs/api-contract.md section 4.19)
+// -----------------------------------------------------------------------------
+
+/** One of the logged-in owner's factories. */
+export type MyFactory = {
+  id: string;
+  name: string;
+  /** Empty for factories made before locations were asked. */
+  location: string | null;
+  plan: Plan;
+  /** True when this owner created it: only they add or remove owners. */
+  is_creator: boolean;
+  /** The one the owner is looking at now. */
+  current: boolean;
+};
+
+/** An owner of the factory the caller is looking at. */
+export type FactoryOwner = {
+  id: string;
+  display_name: string;
+  display_name_bn?: string | null;
+  email: string;
+  is_creator: boolean;
 };

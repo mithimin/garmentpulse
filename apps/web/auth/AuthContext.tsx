@@ -17,6 +17,7 @@ import { api, backendIsReal } from '../lib/backend';
 import {
   fakeCreateFactory,
   fakeHasOwnerAccount,
+  fakeJoinAsNewOwner,
   fakeLogin,
   fakeLogOutOwnerAccount,
   fakeSignUp,
@@ -25,6 +26,7 @@ import {
 import {
   realCreateFactory,
   realHasSession,
+  realJoinAsNewOwner,
   realLogin,
   realLogOut,
   realRestore,
@@ -45,6 +47,10 @@ type AuthValue = {
   /** True when an account is logged in that has no factory yet (onboarding). */
   hasOwnerAccount: () => Promise<boolean>;
   createFactory: (input: NewFactoryInput) => Promise<Profile>;
+  /** An account with no factory joins one with an owner code. */
+  joinAsOwner: (factoryName: string, code: string) => Promise<Profile>;
+  /** Keeps a changed profile, for example after switching factories. */
+  adoptProfile: (person: Profile) => void;
   logOut: () => void;
   /** Changes the plan of the logged-in person's factory (fake mode only, see Plan page). */
   setFactoryPlan: (plan: Plan, limits: PlanLimits) => void;
@@ -134,6 +140,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return person;
   }, []);
 
+  const adoptProfile = useCallback((person: Profile) => {
+    setProfile(person);
+    if (backendIsReal) return;
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(person));
+    } catch {
+      // Not saving is fine: it just does not survive a refresh.
+    }
+  }, []);
+
+  const joinAsOwner = useCallback(
+    async (factoryName: string, code: string) => {
+      const person = backendIsReal
+        ? await realJoinAsNewOwner(factoryName, code)
+        : await fakeJoinAsNewOwner(factoryName, code);
+      adoptProfile(person);
+      return person;
+    },
+    [adoptProfile],
+  );
+
   const logOut = useCallback(() => {
     setProfile(null);
     if (backendIsReal) void realLogOut();
@@ -175,6 +202,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUpOwner,
       hasOwnerAccount,
       createFactory,
+      joinAsOwner,
+      adoptProfile,
       logOut,
       setFactoryPlan,
       refreshProfile,
@@ -187,6 +216,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signUpOwner,
       hasOwnerAccount,
       createFactory,
+      joinAsOwner,
+      adoptProfile,
       logOut,
       setFactoryPlan,
       refreshProfile,

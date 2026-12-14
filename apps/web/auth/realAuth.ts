@@ -50,6 +50,7 @@ export async function realSignUp(input: {
   email: string;
   password: string;
   code: string;
+  factoryName?: string;
 }): Promise<Profile> {
   if (!supabase) throw new Error('NOT_AUTHENTICATED');
   return signUpWithCode(supabase, { platform: 'web', ...input });
@@ -88,4 +89,10 @@ export async function realRestore(): Promise<Profile | null> {
 
 export async function realLogOut(): Promise<void> {
   await supabase?.auth.signOut();
+}
+
+/** A logged-in account with no factory joins one with an owner code. */
+export async function realJoinAsNewOwner(name: string, code: string): Promise<Profile> {
+  if (!api) throw new Error('NOT_AUTHENTICATED');
+  return api.joinFactory(name, code);
 }

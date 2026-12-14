@@ -17,12 +17,14 @@ import type { Profile } from '@garmentpulse/shared';
 const ACCOUNTS_KEY = 'garmentpulse-web-fake-accounts';
 const CODES_KEY = 'garmentpulse-web-fake-invite-codes';
 
-export type InviteRole = 'worker' | 'technician' | 'manager';
+export type InviteRole = 'worker' | 'technician' | 'manager' | 'owner';
 
 /** Same shape as the planned real code (docs/api-contract.md 4.7). */
 export type InviteCode = {
   code: string;
   role: InviteRole;
+  /** An owner code only: the factory it belongs to. */
+  factory_name?: string;
   created_at: string;
   expires_at: string;
 };
@@ -135,7 +137,11 @@ export function takenFakeMachineIds(): Set<string> {
  * The same rules as the real backend (docs/api-contract.md 4.7): a worker code
  * needs a machine that no unused worker code holds; other codes take no machine.
  */
-export function createInviteCode(role: InviteRole, machineId?: string | null): InviteCode {
+export function createInviteCode(
+  role: InviteRole,
+  machineId?: string | null,
+  factoryName?: string,
+): InviteCode {
   if (role === 'worker') {
     if (!machineId) throw new ApiError('NOT_FOUND');
     if (takenFakeMachineIds().has(machineId)) throw new ApiError('MACHINE_TAKEN');
@@ -150,6 +156,7 @@ export function createInviteCode(role: InviteRole, machineId?: string | null): I
     created_at: now.toISOString(),
     expires_at: expires.toISOString(),
     machine_id: role === 'worker' ? machineId : null,
+    ...(role === 'owner' ? { factory_name: factoryName } : {}),
   };
   writeList(CODES_KEY, [created, ...listInviteCodes()]);
   return created;
@@ -169,4 +176,11 @@ export function crossOutInviteCode(code: string): void {
     CODES_KEY,
     listInviteCodes().filter((c) => c.code !== clean),
   );
+}
+
+/** The factory name a good owner code belongs to, or null. */
+export function ownerCodeFactory(code: string): string | null {
+  const clean = cleanCode(code);
+  const found = listInviteCodes().find((c) => c.code === clean && c.role === 'owner');
+  return found?.factory_name ?? null;
 }

@@ -136,6 +136,7 @@ declare
     'list_expenses()', 'list_plan_payments()', 'list_factory_machines()', 'list_floors()', 'list_free_machines()',
     'list_invite_codes()', 'list_people()', 'list_machine_states()', 'list_machine_types()', 'list_machines()',
     'list_my_expenses()', 'list_my_jobs(true)', 'list_my_report_history()', 'list_my_reports()',
+    'list_my_factories()', 'list_factory_owners()',
     'list_part_types()', 'list_removed_floors()', 'list_removed_machine_types()',
     'list_removed_machines()', 'list_reports()', 'list_technicians()', 'list_workers()'
   ];
@@ -147,7 +148,8 @@ declare
     $q$get_report('$A_REPORT')$q$,
     $q$ban_person('$A_WORKER')$q$,
     $q$ban_person('$A_MANAGER')$q$,
-    $q$create_factory('Walls thief', 'Nowhere', '01700 000000')$q$,
+    $q$switch_factory('$A_FACTORY')$q$,
+    $q$remove_factory_owner('$A_MANAGER')$q$,
     $q$apply_layout('{"floors":[],"machine_types":[],"machines":[{"name":"Walls thief","type":"SECRET-A gone type","floor":71}]}'::jsonb)$q$,
     $q$get_expense('$A_EXPENSE')$q$,
     $q$accept_job('$A_REPORT')$q$,
@@ -525,7 +527,9 @@ begin
     and (has_function_privilege('authenticated', p.oid, 'execute')
          or has_function_privilege('anon', p.oid, 'execute'))
     -- check_invite_code answers only with a role, to anyone who has the code.
-    and p.proname <> all (v_covered || array['check_invite_code']);
+    -- create_factory and join_factory would move B's owner to another factory in
+    -- the middle of these checks. api_rules_check.sql tests them.
+    and p.proname <> all (v_covered || array['check_invite_code', 'create_factory', 'join_factory']);
   v_n := v_n + 1;
   if v_leaks is not null then v_failed := v_failed + 1; end if;
   v_lines := v_lines || E'\n' || case when v_leaks is null then 'PASS ' else 'FAIL ' end

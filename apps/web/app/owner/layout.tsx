@@ -27,6 +27,7 @@ import {
 import { canDecideExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
+import { FactorySwitcher } from '../../components/FactorySwitcher';
 import { ExpenseNotices } from '../../components/ExpenseNotices';
 import { OwnerCostAlerts } from '../../components/OwnerCostAlerts';
 import { StatusAlerts } from '../../components/StatusAlerts';
@@ -82,7 +83,7 @@ function OwnerFrame({ children }: { children: ReactNode }) {
     active: pathname.startsWith('/owner/factory'),
   });
   menu.push({
-    label: screenText('codesTitle', language),
+    label: screenText('ownerCodesTitle', language),
     href: '/owner/codes',
     icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
     active: pathname.startsWith('/owner/codes'),
@@ -105,7 +106,7 @@ function OwnerFrame({ children }: { children: ReactNode }) {
   });
 
   return (
-    <SidebarShell role="owner" menu={menu}>
+    <SidebarShell role="owner" menu={menu} topExtra={<FactorySwitcher />}>
       <StatusAlerts reports={reports.data} />
       <OwnerCostAlerts expenses={expenses.data} />
       <ExpenseNotices role="owner" expenses={expenses.data} />
