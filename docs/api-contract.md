@@ -97,7 +97,7 @@ Many factories share one system. Think of one school building with many locked c
 - Emails stay unique across the whole system: one email is one account.
 - Each new factory starts with the five part types.
 - Everything that existed before this change is in the factory called **First factory**.
-- A new factory is made by an **admin**, and its owner registers with its **pass key** (sections 4.10 and 4.17).
+- A new factory is made by an **admin**, and its owner registers with its **pass key** (sections 4.10 and 4.18).
 - Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`) and what it allows (`factory.limits`). **Only the server changes a plan (section 4.15).** The database side of paying is built, but no payment company is connected yet, so the website's upgrade button stays hidden. The test-mode upgrade on the Plan page uses fake data only.
 - **The free plan's limits (added 2026-12-12, task GP-65)** are enforced by the database:
   - **At most 25 people** in a factory, every role counted. A code of a full factory is refused with `USER_LIMIT_REACHED`, both by `check_invite_code` (before the account exists) and by the sign-up guard. `create_invite_code` also refuses when people plus unused, unexpired codes reach the limit. Nobody already in is removed. People on the hand-approved list are not counted against the limit.
@@ -118,7 +118,7 @@ type TechnicianAvailability = 'free' | 'busy';
 
 type Plan = 'free' | 'paid';
 type PlanLimits = { users: number | null; history_months: number | null }; // null = no limit (paid)
-// Admin and pass keys (section 4.17)
+// Admin and pass keys (section 4.18)
 type KeyState = 'none' | 'waiting' | 'used';
 type AdminFactory = {
   id: string;
@@ -676,7 +676,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 
 ### 4.10 The owner of a new factory registers (task GP-68; pass keys added 2026-12-14, task GP-89)
 
-An **admin** first makes the factory and its **pass key** (section 4.17) and gives both to the owner. The owner then registers on the website. Without the right name and key, nobody can register a factory.
+An **admin** first makes the factory and its **pass key** (section 4.18) and gives both to the owner. The owner then registers on the website. Without the right name and key, nobody can register a factory.
 
 #### `check_factory_key(factory_name, factory_key)` — Web (works **before** login)
 
@@ -792,7 +792,40 @@ Paying happens in two steps. First the owner starts a payment: the server makes 
 
 ---
 
-### 4.17 Admin and factory pass keys (added 2026-12-14, task GP-89)
+### 4.17 Forgot password (manager and owner, website, added 2026-12-14)
+
+A manager or the owner who forgot the password asks for a reset link. Supabase Auth sends the email, and the link opens the new-password page. **There is no custom database function for this.** The website uses Supabase Auth's own calls.
+
+- **Request:** `resetPasswordForEmail(email, { redirectTo })`. The link opens `/reset-password` (manager) or `/owner-reset-password` (owner). The page always says "If this email has an account, a link has been sent", so nobody can find out which emails are registered.
+- **Set the new password:** `updateUser({ password })`, after the reset link has logged the person in. The password must be at least 6 letters or numbers. Afterwards the reset login is signed out, and the person logs in again.
+- **Setup:** the reset links need the two redirect addresses (`…/reset-password` and `…/owner-reset-password`) added in the Supabase dashboard under the authentication URL settings. This is a dashboard setting, not a database change.
+- **Errors on the page:** `INVALID_INPUT` (empty email or a short password), `NOT_AUTHENTICATED` (the link is old or already used).
+### 4.16 People and bans (added 2026-12-14)
+
+The manager sees the workers and technicians of the factory and can **ban** them. The owner does the same for managers. A banned person cannot use the apps. **A ban is final: there is no unban.** Nothing is deleted when someone is banned; their account and history stay in the database. The lists refresh by themselves every 5 seconds on the website.
+
+- **Rules:** the manager may ban workers and technicians only. The owner may ban managers only. Nobody can ban themselves, and nobody can touch a person of another factory (`NOT_FOUND`). A banned person's next sign-in is refused with `ACCOUNT_BANNED`, and the apps sign them out at once. Banning someone who is already banned changes nothing.
+- **Limit of this version:** a banned person who is already logged in keeps their session until the app next asks for their profile (their next sign-in is refused). Blocking them inside a running session is not built yet.
+
+#### `list_people()` — Web (manager, owner)
+
+- **Inputs:** none
+- **Returns:** `ManagedPerson[]` sorted by name. The manager gets workers and technicians; the owner gets managers. Only the caller's factory.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (worker or technician)
+
+#### `ban_person(person_id)` — Web (manager, owner)
+
+- **Inputs:** `person_id`
+- **Returns:** `{ id, banned: true }`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not allowed to ban this kind of person, or banning yourself), `NOT_FOUND` (no such person in this factory), `INVALID_INPUT`
+
+#### `get_my_profile()` change
+
+A banned person's `get_my_profile()` fails with `ACCOUNT_BANNED`. The apps treat it like any sign-in failure: they sign out and show the sentence for `ACCOUNT_BANNED`.
+
+---
+
+### 4.18 Admin and factory pass keys (added 2026-12-14, task GP-89)
 
 An **admin** is a person on the GarmentPulse team, not a member of any factory. An admin has no profile and belongs to no factory, so the database shows them **no** reports, costs, machines or people.
 
@@ -935,6 +968,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |
+| `ACCOUNT_BANNED` | The person was banned by a manager or owner, so they cannot sign in. (Section 4.16) |
 
 The four expense codes live in their own list, `EXPENSE_ERROR_CODES` (read them with `getApiErrorCode`), until both apps have their sentences.
 

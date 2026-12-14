@@ -18,6 +18,7 @@ export const ERROR_CODES = [
   'JOB_ALREADY_ACCEPTED',
   'INVALID_STATUS_CHANGE',
   'MACHINE_TAKEN',
+  'ACCOUNT_BANNED', // the person was banned by a manager or owner (section 4.16)
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

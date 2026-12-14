@@ -151,6 +151,16 @@ export type InviteRole = 'worker' | 'technician' | 'manager';
 export const INVITE_ROLES: readonly InviteRole[] = ['worker', 'technician', 'manager'];
 
 /** An invite code as the owner or a manager sees it in their list. */
+// A person a manager or owner can ban (docs/api-contract.md section 4.16).
+// The manager sees workers and technicians; the owner sees managers.
+export type ManagedPerson = {
+  id: string;
+  display_name: string;
+  display_name_bn?: string | null;
+  role: Role;
+  banned: boolean;
+};
+
 export type InviteCode = {
   /** 10 capital letters and digits, without look-alikes (no 0, O, 1 or I). */
   code: string;
@@ -286,7 +296,7 @@ export type RemovedMachine = FactoryMachine & {
 };
 
 // -----------------------------------------------------------------------------
-// Admin and factory pass keys (docs/api-contract.md section 4.17)
+// Admin and factory pass keys (docs/api-contract.md section 4.18)
 // -----------------------------------------------------------------------------
 
 /** none = no key made; waiting = made but not used yet; used = an owner registered with it. */

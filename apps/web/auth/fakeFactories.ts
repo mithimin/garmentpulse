@@ -1,6 +1,6 @@
 // apps/web/auth/fakeFactories.ts
 //
-// FAKE factories and pass keys (docs/api-contract.md 4.10 and 4.17), used only
+// FAKE factories and pass keys (docs/api-contract.md 4.10 and 4.18), used only
 // when no backend is connected. They are kept in this browser (localStorage), so
 // a key made on the /admin page can be typed on the registration page. The real
 // database stores only a scrambled key; this pretend list keeps it as text,

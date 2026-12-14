@@ -41,6 +41,7 @@ import type {
   ExpenseLimit,
   ExpenseStatus,
   InviteCode,
+  ManagedPerson,
   InviteRole,
   Machine,
   MachineStateRow,
@@ -160,6 +161,13 @@ export function createApi(client: RpcClient) {
     /** The caller's own codes that are not used and not expired. */
     listInviteCodes: () => call<InviteCode[]>('list_invite_codes'),
 
+    // 4.16 People and bans (manager: workers and technicians; owner: managers)
+    /** Lists the people this caller may ban. */
+    listPeople: () => call<ManagedPerson[]>('list_people'),
+    /** Bans one person of the same factory. A ban is final (there is no unban). */
+    banPerson: (personId: string) =>
+      call<{ id: string; banned: boolean }>('ban_person', { person_id: personId }),
+
     // 4.8 Expenses and owner approval
     /** Technician. No photos are needed. */
     submitExpense: (expense: NewExpense) =>
@@ -265,7 +273,7 @@ export function createApi(client: RpcClient) {
     /** Owner. The factory's payments, newest first. */
     listPlanPayments: () => call<PlanPayment[]>('list_plan_payments'),
 
-    // 4.10 and 4.17 Factory pass keys and the team admin
+    // 4.10 and 4.18 Factory pass keys and the team admin
     /** Works BEFORE login. Fails with INVALID_KEY for a wrong name or key, or a used key. */
     checkFactoryKey: (factoryName: string, factoryKey: string) =>
       call<{ ok: true }>('check_factory_key', {

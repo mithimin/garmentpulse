@@ -1,6 +1,6 @@
 // apps/web/data/adminApi.ts
 //
-// Everything the /admin page asks for (docs/api-contract.md 4.17), from the real
+// Everything the /admin page asks for (docs/api-contract.md 4.18), from the real
 // backend or from the fake factories when none is connected. An admin is not a
 // factory person (no profile), so this login is kept apart from AuthContext.
 // The database is the real lock: every call checks that the caller is an admin.

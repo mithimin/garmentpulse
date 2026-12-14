@@ -3,7 +3,7 @@
 // apps/web/components/AdminPanel.tsx
 //
 // The /admin page: a login, then the list of factories. The admin makes a factory
-// and its pass key, or a new key for an old factory (docs/api-contract.md 4.17).
+// and its pass key, or a new key for an old factory (docs/api-contract.md 4.18).
 // A key is shown once, so its box closes only with the Done button.
 
 import { useCallback, useEffect, useState } from 'react';

@@ -16,6 +16,10 @@ import {
 type Words = Record<Language, string>;
 
 export const ERROR_TEXT: Record<ErrorCode | typeof UNKNOWN_ERROR, Words> = {
+  ACCOUNT_BANNED: {
+    en: 'This account has been blocked. Talk to the manager or owner of your factory.',
+    bn: 'এই অ্যাকাউন্ট বন্ধ করা হয়েছে। আপনার কারখানার ব্যবস্থাপক বা মালিকের সাথে কথা বলুন।',
+  },
   MACHINE_TAKEN: {
     en: 'This machine already has a worker or a worker code. Choose another machine.',
     bn: 'এই মেশিনের জন্য আগে থেকেই একজন শ্রমিক বা শ্রমিক কোড আছে। অন্য মেশিন বাছুন।',

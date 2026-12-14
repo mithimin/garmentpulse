@@ -4,7 +4,7 @@
 -- What this is for (task GP-89): a factory can no longer be registered by just
 -- anyone. A team ADMIN makes the factory and its PASS KEY, and only somebody
 -- with that name and key can register as its owner.
--- Contract: docs/api-contract.md sections 4.10 and 4.17.
+-- Contract: docs/api-contract.md sections 4.10 and 4.18.
 --
 --   1. Admins: people who belong to NO factory. They have no profile, so every
 --      factory rule already shows them nothing.
