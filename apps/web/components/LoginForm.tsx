@@ -70,6 +70,12 @@ export function LoginForm({ role }: { role: 'manager' | 'owner' }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
+        <p className="lc-switch">
+          {/* A plain link (full page load), so the right login storage is used. */}
+          <a href={role === 'owner' ? '/owner-forgot-password' : '/forgot-password'}>
+            {screenText('forgotPasswordLink', language)}
+          </a>
+        </p>
         {errorText ? (
           <p className="lc-error" role="alert">
             {errorText}

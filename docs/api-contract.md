@@ -773,6 +773,17 @@ Paying happens in two steps. First the owner starts a payment: the server makes 
 
 ---
 
+### 4.17 Forgot password (manager and owner, website, added 2026-12-14)
+
+A manager or the owner who forgot the password asks for a reset link. Supabase Auth sends the email, and the link opens the new-password page. **There is no custom database function for this.** The website uses Supabase Auth's own calls.
+
+- **Request:** `resetPasswordForEmail(email, { redirectTo })`. The link opens `/reset-password` (manager) or `/owner-reset-password` (owner). The page always says "If this email has an account, a link has been sent", so nobody can find out which emails are registered.
+- **Set the new password:** `updateUser({ password })`, after the reset link has logged the person in. The password must be at least 6 letters or numbers. Afterwards the reset login is signed out, and the person logs in again.
+- **Setup:** the reset links need the two redirect addresses (`…/reset-password` and `…/owner-reset-password`) added in the Supabase dashboard under the authentication URL settings. This is a dashboard setting, not a database change.
+- **Errors on the page:** `INVALID_INPUT` (empty email or a short password), `NOT_AUTHENTICATED` (the link is old or already used).
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
