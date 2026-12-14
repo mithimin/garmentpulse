@@ -31,7 +31,7 @@ import {
   removeNewOwner,
   setCurrentNewOwner,
 } from './fakeAccounts';
-import { fakeJoinFactory } from './fakeFactoryStore';
+import { fakeJoinFactory, fakeOwnerAfterLogin } from './fakeFactoryStore';
 
 /** Pretends to wait for the network, so the "Loading" message can be seen. */
 const FAKE_DELAY_MS = 400;
@@ -73,6 +73,17 @@ export async function fakeLogin(email: string, password: string, loginFor: Role)
     throw new Error('NOT_AUTHENTICATED');
   }
 
+  if (person.role === 'owner') {
+    const shown = fakeOwnerAfterLogin(person);
+    if (shown) return shown;
+    // Removed from their only factory: they are like a new account again.
+    if (!listNewOwners().some((o) => o.email === cleanEmail)) {
+      addNewOwner({ display_name: person.display_name, email: cleanEmail });
+    }
+    setCurrentNewOwner(cleanEmail);
+    throw new Error('NO_FACTORY');
+  }
+
   return person;
 }
 
@@ -107,6 +118,9 @@ export async function fakeSignUp(input: SignUpInput): Promise<Profile> {
   const role = checkInviteCode(input.code);
   if (role === null) throw new Error('INVALID_CODE' satisfies SignUpErrorCode);
   if (PLATFORM_FOR_ROLE[role] !== 'web') throw new Error('WRONG_PLATFORM');
+  if ((role === 'owner') !== Boolean(input.factoryName?.trim())) {
+    throw new Error('INVALID_CODE' satisfies SignUpErrorCode);
+  }
 
   const taken = [...FAKE_PEOPLE, ...listSignedUpAccounts()].some(
     (p) => p.email.toLowerCase() === email,
