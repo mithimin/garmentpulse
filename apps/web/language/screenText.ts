@@ -72,6 +72,10 @@ export const SCREEN_TEXT = {
   bannedTag: { en: 'Banned', bn: 'বন্ধ' },
   activeTag: { en: 'Active', bn: 'সক্রিয়' },
   roleWorker: { en: 'Worker', bn: 'শ্রমিক' },
+  filterWorkers: { en: 'Workers', bn: 'শ্রমিক' },
+  filterTechnicians: { en: 'Technicians', bn: 'প্রযুক্তিবিদ' },
+  searchPeopleLabel: { en: 'Search by name', bn: 'নাম দিয়ে খুঁজুন' },
+  searchPeopleNoMatch: { en: 'No one matches this search.', bn: 'এই খোঁজের সাথে কেউ মেলেনি।' },
   roleTechnician: { en: 'Technician', bn: 'প্রযুক্তিবিদ' },
   roleManager: { en: 'Manager', bn: 'ম্যানেজার' },
   inviteCodesHelp: {
