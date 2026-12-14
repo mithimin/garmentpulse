@@ -118,14 +118,14 @@
           }
         },
         {
-          "name": "Register the owner of a factory (with its pass key)",
+          "name": "Create an owner account (no factory yet)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Registered', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
+                  "pm.test('Signed up', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
                   "try { const t = pm.response.json().access_token; if (t) pm.environment.set(\"access_token\", t); } catch (e) {}"
                 ]
               }
@@ -147,7 +147,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"founder@example.com\",\n  \"password\": \"a-password-of-6-or-more\",\n  \"data\": {\n    \"factory_name\": \"{{factory_name}}\",\n    \"factory_key\": \"{{factory_key}}\",\n    \"display_name\": \"Founder\"\n  }\n}",
+              "raw": "{\n  \"email\": \"founder@example.com\",\n  \"password\": \"a-password-of-6-or-more\",\n  \"data\": {\n    \"signup_as\": \"owner\",\n    \"display_name\": \"Founder\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -165,7 +165,7 @@
                 "signup"
               ]
             },
-            "description": "No invite code is sent. An admin makes the factory and key first. Contract section 4.10."
+            "description": "No invite code is sent. Run create_factory next. Contract section 4.10."
           }
         },
         {
@@ -3333,10 +3333,10 @@
       ]
     },
     {
-      "name": "4.10 The owner of a new factory registers",
+      "name": "4.10 A new owner makes an account, then creates a factory",
       "item": [
         {
-          "name": "check_factory_key(factory_name, factory_key)",
+          "name": "create_factory(factory_name, location, phone)",
           "event": [
             {
               "listen": "test",
@@ -3358,6 +3358,11 @@
                 "type": "text"
               },
               {
+                "key": "Authorization",
+                "value": "Bearer {{access_token}}",
+                "type": "text"
+              },
+              {
                 "key": "Content-Type",
                 "value": "application/json",
                 "type": "text"
@@ -3365,7 +3370,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"factory_name\": \"{{factory_name}}\",\n  \"factory_key\": \"{{factory_key}}\"\n}",
+              "raw": "{\n  \"factory_name\": \"{{factory_name}}\",\n  \"location\": \"Gazipur\",\n  \"phone\": \"01700 000000\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -3373,7 +3378,7 @@
               }
             },
             "url": {
-              "raw": "{{url}}/rest/v1/rpc/check_factory_key",
+              "raw": "{{url}}/rest/v1/rpc/create_factory",
               "host": [
                 "{{url}}"
               ],
@@ -3381,10 +3386,10 @@
                 "rest",
                 "v1",
                 "rpc",
-                "check_factory_key"
+                "create_factory"
               ]
             },
-            "description": "Who may call it: Web (works before login).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
+            "description": "Who may call it: Web.\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
           }
         }
       ]
@@ -3808,254 +3813,6 @@
               ]
             },
             "description": "Who may call it: Web (manager, owner).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
-          }
-        }
-      ]
-    },
-    {
-      "name": "4.18 Admin and factory pass keys",
-      "item": [
-        {
-          "name": "am_i_admin()",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "apikey",
-                "value": "{{publishable_key}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{url}}/rest/v1/rpc/am_i_admin",
-              "host": [
-                "{{url}}"
-              ],
-              "path": [
-                "rest",
-                "v1",
-                "rpc",
-                "am_i_admin"
-              ]
-            },
-            "description": "Who may call it: Web (admin page).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
-          }
-        },
-        {
-          "name": "admin_list_factories()",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
-                  "try {",
-                  "  const answer = pm.response.json();",
-                  "  const value = answer[0] && answer[0].id;",
-                  "  if (value) pm.environment.set('factory_id', value);",
-                  "} catch (e) {}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "apikey",
-                "value": "{{publishable_key}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{url}}/rest/v1/rpc/admin_list_factories",
-              "host": [
-                "{{url}}"
-              ],
-              "path": [
-                "rest",
-                "v1",
-                "rpc",
-                "admin_list_factories"
-              ]
-            },
-            "description": "Who may call it: Web (admin).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
-          }
-        },
-        {
-          "name": "admin_create_factory(factory_name)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
-                  "try {",
-                  "  const answer = pm.response.json();",
-                  "  const value = answer.key;",
-                  "  if (value) pm.environment.set('factory_key', value);",
-                  "} catch (e) {}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "apikey",
-                "value": "{{publishable_key}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"factory_name\": \"{{factory_name}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{url}}/rest/v1/rpc/admin_create_factory",
-              "host": [
-                "{{url}}"
-              ],
-              "path": [
-                "rest",
-                "v1",
-                "rpc",
-                "admin_create_factory"
-              ]
-            },
-            "description": "Who may call it: Web (admin).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
-          }
-        },
-        {
-          "name": "admin_new_factory_key(factory_id)",
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('The call worked (status 2xx)', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",
-                  "if (pm.response.code >= 400) { console.log('Error code from the backend:', pm.response.text()); }",
-                  "try {",
-                  "  const answer = pm.response.json();",
-                  "  const value = answer.key;",
-                  "  if (value) pm.environment.set('factory_key', value);",
-                  "} catch (e) {}"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "apikey",
-                "value": "{{publishable_key}}",
-                "type": "text"
-              },
-              {
-                "key": "Authorization",
-                "value": "Bearer {{access_token}}",
-                "type": "text"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json",
-                "type": "text"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"factory_id\": \"{{factory_id}}\"\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "url": {
-              "raw": "{{url}}/rest/v1/rpc/admin_new_factory_key",
-              "host": [
-                "{{url}}"
-              ],
-              "path": [
-                "rest",
-                "v1",
-                "rpc",
-                "admin_new_factory_key"
-              ]
-            },
-            "description": "Who may call it: Web (admin).\n\nThe exact rules and error codes are in docs/api-contract.md. A failed call answers with a short CAPITAL code in \"message\"."
           }
         }
       ]

@@ -26,7 +26,6 @@ const PASSWORDS = [
   ['GP_PW_HASAN', 'Hasan (hasan@example.com)'],
   ['GP_PW_FARHAN', 'Farhan (farhan@example.com)'],
   ['GP_PW_OWNER', 'Owner (owner@example.com)'],
-  ['GP_PW_ADMIN', 'Test admin (admin@example.com)'],
 ];
 
 /** Reads one line from the keyboard. With `hidden`, shows "*" instead of the letters. */
