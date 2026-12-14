@@ -33,6 +33,8 @@ const VALUE_FOR_INPUT = {
   part_type_id: '{{part_type_id}}',
   machine_type_id: '{{machine_type_id}}',
   worker_id: '{{worker_id}}',
+  person_id: '{{person_id}}',
+  banned: true,
   floor_number: 4,
   amount: 100,
   reason: 'New needles',
@@ -93,7 +95,8 @@ const ENVIRONMENT_VARIABLES = [
 
 // ---- Reading the contract -----------------------------------------------------
 function readContract() {
-  const text = readFileSync(join(root, 'docs/api-contract.md'), 'utf8');
+  // Line endings are made the same (LF) so Windows and CI produce the same file.
+  const text = readFileSync(join(root, 'docs/api-contract.md'), 'utf8').replace(/\r\n/g, '\n');
   const sections = [];
   let section = null;
   const seen = new Map();

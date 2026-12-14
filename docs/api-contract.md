@@ -773,6 +773,31 @@ Paying happens in two steps. First the owner starts a payment: the server makes 
 
 ---
 
+### 4.16 People and bans (added 2026-12-14)
+
+The manager sees the workers and technicians of the factory and can **ban** them. The owner does the same for managers. A banned person cannot use the apps. **A ban is final: there is no unban.** Nothing is deleted when someone is banned; their account and history stay in the database. The lists refresh by themselves every 5 seconds on the website.
+
+- **Rules:** the manager may ban workers and technicians only. The owner may ban managers only. Nobody can ban themselves, and nobody can touch a person of another factory (`NOT_FOUND`). A banned person's next sign-in is refused with `ACCOUNT_BANNED`, and the apps sign them out at once. Banning someone who is already banned changes nothing.
+- **Limit of this version:** a banned person who is already logged in keeps their session until the app next asks for their profile (their next sign-in is refused). Blocking them inside a running session is not built yet.
+
+#### `list_people()` — Web (manager, owner)
+
+- **Inputs:** none
+- **Returns:** `ManagedPerson[]` sorted by name. The manager gets workers and technicians; the owner gets managers. Only the caller's factory.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (worker or technician)
+
+#### `ban_person(person_id)` — Web (manager, owner)
+
+- **Inputs:** `person_id`
+- **Returns:** `{ id, banned: true }`
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not allowed to ban this kind of person, or banning yourself), `NOT_FOUND` (no such person in this factory), `INVALID_INPUT`
+
+#### `get_my_profile()` change
+
+A banned person's `get_my_profile()` fails with `ACCOUNT_BANNED`. The apps treat it like any sign-in failure: they sign out and show the sentence for `ACCOUNT_BANNED`.
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -875,6 +900,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
 | `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |
+| `ACCOUNT_BANNED` | The person was banned by a manager or owner, so they cannot sign in. (Section 4.16) |
 
 The four expense codes live in their own list, `EXPENSE_ERROR_CODES` (read them with `getApiErrorCode`), until both apps have their sentences.
 

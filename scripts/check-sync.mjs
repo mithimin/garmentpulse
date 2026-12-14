@@ -33,7 +33,7 @@ function readAllFiles(dir, ends) {
 }
 
 // 1. Contract functions must exist in the migrations.
-const contract = readFileSync(join(root, 'docs/api-contract.md'), 'utf8');
+const contract = readFileSync(join(root, 'docs/api-contract.md'), 'utf8').replace(/\r\n/g, '\n');
 const contractFunctions = [...contract.matchAll(/^####\s+`([a-z_]+)\(/gm)].map((m) => m[1]);
 const migrations = readAllFiles(join(root, 'supabase/migrations'), ['.sql']);
 const dbFunctions = new Set(

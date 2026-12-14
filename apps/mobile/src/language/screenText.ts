@@ -210,6 +210,10 @@ export const TECH_TEXT = {
  * The app never shows a raw code like WRONG_PLATFORM to a person.
  */
 export const ERROR_TEXT: Record<ErrorCode | typeof UNKNOWN_ERROR, Words> = {
+  ACCOUNT_BANNED: {
+    en: 'This account has been blocked. Talk to the manager of your factory.',
+    bn: 'এই অ্যাকাউন্ট বন্ধ করা হয়েছে। আপনার কারখানার ব্যবস্থাপকের সাথে কথা বলুন।',
+  },
   MACHINE_TAKEN: {
     en: 'This machine already has a worker. Please ask your manager.',
     bn: 'এই মেশিনে আগে থেকেই একজন শ্রমিক আছে। ম্যানেজারকে বলুন।',
