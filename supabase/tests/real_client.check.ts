@@ -38,6 +38,10 @@
 //        read -s "GP_PW_HASAN?Hasan password: "   && export GP_PW_HASAN
 //        read -s "GP_PW_FARHAN?Farhan password: " && export GP_PW_FARHAN
 //        read -s "GP_PW_OWNER?Owner password: "   && export GP_PW_OWNER
+//        read -s "GP_PW_ADMIN?Admin password: "   && export GP_PW_ADMIN
+//
+//      The admin is the test admin admin@example.com (make it once with
+//      `node scripts/make-admin.mjs`).
 //
 //   2. From the top folder of the project:
 //
@@ -70,7 +74,14 @@
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { ApiError, createApi, signUpWithCode, type Api, type Role } from '@garmentpulse/shared';
+import {
+  ApiError,
+  createApi,
+  signUpFactory,
+  signUpWithCode,
+  type Api,
+  type Role,
+} from '@garmentpulse/shared';
 
 const URL = process.env.GP_SUPABASE_URL;
 const ANON_KEY = process.env.GP_SUPABASE_ANON_KEY;
@@ -90,6 +101,7 @@ const missing = [
   ['GP_SUPABASE_URL', URL],
   ['GP_SUPABASE_ANON_KEY', ANON_KEY],
   ...Object.values(PEOPLE).map((p) => [p.passwordVar, process.env[p.passwordVar]] as const),
+  ['GP_PW_ADMIN', process.env.GP_PW_ADMIN] as const,
 ]
   .filter(([, value]) => !value)
   .map(([name]) => name);
@@ -413,14 +425,24 @@ describe.skipIf(missing.length > 0)('real client check', () => {
     beforeAll(async () => {
       factoryA = (await apis.farhan.getMyProfile()).factory!.id;
 
+      // The team's test admin makes the factory and its pass key (GP-89).
+      const admin = newClient();
+      const signedIn = await admin.auth.signInWithPassword({
+        email: 'admin@example.com',
+        password: process.env.GP_PW_ADMIN ?? '',
+      });
+      expect(signedIn.error).toBeNull();
+      const { key } = await createApi(admin).adminCreateFactory(factoryName);
+
       ownerB = newClient();
-      const { error } = await ownerB.auth.signUp({
+      const owner = await signUpFactory(ownerB, {
+        factoryName,
+        factoryKey: key,
+        fullName: 'Pretend Owner B',
         email: `realcheck-factory-owner-${stamp}@example.com`,
         password,
-        options: { data: { factory_name: factoryName, display_name: 'Pretend Owner B' } },
       });
-      expect(error).toBeNull();
-      factoryB = (await createApi(ownerB).getMyProfile()).factory!.id;
+      factoryB = owner.factory!.id;
 
       managerB = newClient();
       const { code } = await createApi(ownerB).createInviteCode('manager');

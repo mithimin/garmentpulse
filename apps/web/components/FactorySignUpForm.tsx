@@ -2,16 +2,17 @@
 
 // apps/web/components/FactorySignUpForm.tsx
 //
-// The "Register your factory" form (page /owner-signup, task GP-68). The person
-// types the factory's name, their own name, an email and a password. There is no
-// invite code: the database makes a new, empty factory and makes this person its
-// owner (docs/api-contract.md 4.10). It looks like the sign-up page
+// The "Register your factory" form (page /owner-signup, tasks GP-68 and GP-89).
+// The person types the factory's name and pass key (both given by a team admin),
+// their own name, an email and a password. The database checks the key and makes
+// this person the factory's owner (docs/api-contract.md 4.10). It looks like the
+// sign-up page
 // (components/LoginParts.tsx and app/login.css).
 
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
-import { Building2, ChevronRight, Mail, ShieldCheck, UserRound } from 'lucide-react';
+import { Building2, ChevronRight, KeyRound, Mail, ShieldCheck, UserRound } from 'lucide-react';
 import { CardBrand, LoginShell, PasswordField, PillField } from './LoginParts';
 import { useAuth } from '../auth/AuthContext';
 import { homePathFor } from '../auth/homePath';
@@ -25,6 +26,7 @@ export function FactorySignUpForm() {
   const router = useRouter();
 
   const [factoryName, setFactoryName] = useState('');
+  const [factoryKey, setFactoryKey] = useState('');
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -41,7 +43,7 @@ export function FactorySignUpForm() {
     setBusy(true);
     setErrorText('');
     try {
-      const person = await signUpFactory({ factoryName, fullName, email, password });
+      const person = await signUpFactory({ factoryName, factoryKey, fullName, email, password });
       router.replace(homePathFor(person.role));
     } catch (error) {
       setErrorText(errorSentence(error, language));
@@ -61,6 +63,16 @@ export function FactorySignUpForm() {
           maxLength={80}
           value={factoryName}
           onChange={(e) => setFactoryName(e.target.value)}
+        />
+        <PillField
+          icon={<KeyRound strokeWidth={1.8} />}
+          label={screenText('factoryKeyLabel', language)}
+          autoComplete="off"
+          spellCheck={false}
+          placeholder={screenText('factoryKeyHint', language)}
+          maxLength={40}
+          value={factoryKey}
+          onChange={(e) => setFactoryKey(e.target.value)}
         />
         <PillField
           icon={<UserRound strokeWidth={1.8} />}

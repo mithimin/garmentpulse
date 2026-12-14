@@ -144,6 +144,9 @@ declare
   -- (Floor 71 and the removed floor 72 exist only in A.)
   c_attacks constant text[] := array[
     $q$get_report('$A_REPORT')$q$,
+    $q$admin_list_factories()$q$,
+    $q$admin_create_factory('Walls thief')$q$,
+    $q$admin_new_factory_key('$A_FACTORY')$q$,
     $q$apply_layout('{"floors":[],"machine_types":[],"machines":[{"name":"Walls thief","type":"SECRET-A gone type","floor":71}]}'::jsonb)$q$,
     $q$get_expense('$A_EXPENSE')$q$,
     $q$accept_job('$A_REPORT')$q$,
@@ -158,7 +161,6 @@ declare
     $q$create_invite_code('worker', '$A_FREE')$q$,
     $q$set_part_limit('$A_PART', 1)$q$,
     $q$get_part_limit_history('$A_PART')$q$,
-    $q$list_plan_payments()$q$,
     $q$rename_floor(71, 'x')$q$,
     $q$remove_floor(71)$q$,
     $q$restore_floor(72)$q$,
@@ -190,8 +192,10 @@ declare
     $q$add_part_type('B extra part')$q$,
     $q$set_expense_limit(60)$q$,
     $q$start_plan_payment()$q$,
+    $q$list_plan_payments()$q$,
     $q$use_assistant_quota()$q$,
-    $q$my_factory_id()$q$
+    $q$my_factory_id()$q$,
+    $q$am_i_admin()$q$
   ];
 begin
   -- ---- 1. Two factories and their people ----------------------------------
@@ -306,6 +310,8 @@ begin
                     from public.%I t where t.factory_id = $1', v_table) into v_after using v_a;
     v_before := v_before || jsonb_build_object(v_table, v_after);
   end loop;
+
+  v_vars := v_vars || jsonb_build_object('A_FACTORY', v_a);
 
   -- ---- 3. Every read ----------------------------------------------------------
   foreach v_call in array c_reads loop
@@ -520,7 +526,8 @@ begin
     and (has_function_privilege('authenticated', p.oid, 'execute')
          or has_function_privilege('anon', p.oid, 'execute'))
     -- check_invite_code answers only with a role, to anyone who has the code.
-    and p.proname <> all (v_covered || 'check_invite_code'::text);
+    -- check_factory_key answers only yes, to anyone who has a factory's name and key.
+    and p.proname <> all (v_covered || array['check_invite_code', 'check_factory_key']);
   v_n := v_n + 1;
   if v_leaks is not null then v_failed := v_failed + 1; end if;
   v_lines := v_lines || E'\n' || case when v_leaks is null then 'PASS ' else 'FAIL ' end
@@ -528,14 +535,14 @@ begin
 
   -- Every table has the row lock on, and says which factory each row is in.
   -- (factories IS the list of factories; applied_migrations is the team's
-  -- notebook of run files and holds no factory data.)
+  -- notebook of run files; admins belong to no factory. None holds factory data.)
   select string_agg(c.relname, ', ') into v_leaks
   from pg_class c
   join pg_namespace n on n.oid = c.relnamespace
   where n.nspname = 'public' and c.relkind in ('r', 'p', 'v', 'm', 'f')
     and (
       not c.relrowsecurity
-      or c.relname not in ('factories', 'applied_migrations') and not exists (
+      or c.relname not in ('factories', 'applied_migrations', 'admins', 'approved_admins') and not exists (
         select 1 from pg_attribute a
         where a.attrelid = c.oid and a.attname = 'factory_id' and a.attnotnull
           and not a.attisdropped)

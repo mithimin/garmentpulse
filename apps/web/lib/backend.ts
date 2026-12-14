@@ -23,13 +23,14 @@ export const backendIsReal = Boolean(url && anonKey);
 /**
  * The owner and the manager each keep their login under their own name in the
  * browser, so both can be logged in at the same time in one browser. The name
- * comes from the address the page was opened at (/owner... is the owner's portal).
+ * comes from the address the page was opened at (/owner... is the owner's portal,
+ * /admin is the team admin's page).
  * The login pages switch portals with a full page load, so this is read again.
  */
 function loginStorageKey(): string {
-  const onOwnerPortal =
-    typeof window !== 'undefined' && window.location.pathname.startsWith('/owner');
-  return onOwnerPortal ? 'garmentpulse-owner-auth' : 'garmentpulse-manager-auth';
+  const path = typeof window !== 'undefined' ? window.location.pathname : '';
+  if (path.startsWith('/admin')) return 'garmentpulse-admin-auth';
+  return path.startsWith('/owner') ? 'garmentpulse-owner-auth' : 'garmentpulse-manager-auth';
 }
 
 /** The Supabase client, or null in fake mode. */

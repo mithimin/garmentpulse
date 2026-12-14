@@ -294,3 +294,24 @@ export type RemovedMachine = FactoryMachine & {
   /** True when it was ever reported: then it can never be deleted for ever. */
   has_history: boolean;
 };
+
+// -----------------------------------------------------------------------------
+// Admin and factory pass keys (docs/api-contract.md section 4.18)
+// -----------------------------------------------------------------------------
+
+/** none = no key made; waiting = made but not used yet; used = an owner registered with it. */
+export type KeyState = 'none' | 'waiting' | 'used';
+
+/** What a team admin sees about one factory. Never anything from inside it. */
+export type AdminFactory = {
+  id: string;
+  name: string;
+  plan: Plan;
+  created_at: string;
+  has_owner: boolean;
+  key_state: KeyState;
+  key_created_at: string | null;
+};
+
+/** A new pass key. It is shown once: only a scrambled copy is stored. */
+export type FactoryKey = { factory: { id: string; name: string }; key: string };

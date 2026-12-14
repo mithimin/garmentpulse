@@ -23,6 +23,9 @@ export const ENVIRONMENT_FILE = 'supabase/postman/garmentpulse.postman_environme
 // {{name}} is a Postman variable. Ids are filled by hand or by the "saves" below.
 const VALUE_FOR_INPUT = {
   code: '{{code}}',
+  factory_name: '{{factory_name}}',
+  factory_key: '{{factory_key}}',
+  factory_id: '{{factory_id}}',
   role: 'technician',
   machine_id: '{{machine_id}}',
   description: 'The needle keeps breaking',
@@ -64,6 +67,9 @@ const VALUE_FOR_CALL = {
 // the next call can use it. [variable, JavaScript to read it from `answer`]
 const SAVES = {
   create_report: ['report_id', 'answer.id'],
+  admin_create_factory: ['factory_key', 'answer.key'],
+  admin_new_factory_key: ['factory_key', 'answer.key'],
+  admin_list_factories: ['factory_id', 'answer[0] && answer[0].id'],
   create_invite_code: ['code', 'answer.code'],
   add_machine: ['machine_id', 'answer.id'],
   add_machine_type: ['machine_type_id', 'answer.id'],
@@ -84,6 +90,9 @@ const ENVIRONMENT_VARIABLES = [
   ['password', 'Their password'],
   ['access_token', 'Filled by the Log in request'],
   ['code', 'An invite code (filled by Create invite code)'],
+  ['factory_name', 'The name of a factory an admin made'],
+  ['factory_key', 'Its pass key (filled by admin_create_factory)'],
+  ['factory_id', ''],
   ['report_id', ''],
   ['machine_id', ''],
   ['technician_id', ''],
@@ -203,8 +212,9 @@ function rpcRequest(call) {
     );
   }
   // The code check works before login, so it needs the public key only.
-  const headers =
-    call.name === 'check_invite_code' ? [API_KEY, JSON_BODY] : [...LOGGED_IN, JSON_BODY];
+  const headers = ['check_invite_code', 'check_factory_key'].includes(call.name)
+    ? [API_KEY, JSON_BODY]
+    : [...LOGGED_IN, JSON_BODY];
   return request(
     `${call.name}(${call.inputs.map((i) => i.name + (i.optional ? '?' : '')).join(', ')})`,
     description,
@@ -251,15 +261,19 @@ function authFolder() {
         ],
       ),
       request(
-        'Register a new factory (its first person becomes the owner)',
-        'No invite code is sent. Contract section 4.10.',
+        'Register the owner of a factory (with its pass key)',
+        'No invite code is sent. An admin makes the factory and key first. Contract section 4.10.',
         'POST',
         '/auth/v1/signup',
         [API_KEY, JSON_BODY],
         {
           email: 'founder@example.com',
           password: 'a-password-of-6-or-more',
-          data: { factory_name: 'My test factory', display_name: 'Founder' },
+          data: {
+            factory_name: '{{factory_name}}',
+            factory_key: '{{factory_key}}',
+            display_name: 'Founder',
+          },
         },
         [
           "pm.test('Registered', function () { pm.expect(pm.response.code).to.be.within(200, 299); });",

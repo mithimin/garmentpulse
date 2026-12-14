@@ -80,6 +80,10 @@ const SIGNUP_ERROR_TEXT: Record<string, Words> = {
     en: 'This factory is on the free plan and has reached its limit of people. The owner can upgrade the plan.',
     bn: 'এই ফ্যাক্টরি ফ্রি প্ল্যানে আছে এবং জনসংখ্যার সীমায় পৌঁছে গেছে। মালিক প্ল্যান আপগ্রেড করতে পারেন।',
   },
+  INVALID_KEY: {
+    en: 'The factory name and pass key do not match, or the key was already used. Ask the admin.',
+    bn: 'ফ্যাক্টরির নাম ও পাস কী মিলছে না, অথবা কীটি আগেই ব্যবহার হয়েছে। অ্যাডমিনকে জানান।',
+  },
   INVALID_CODE: {
     en: 'That code is wrong, already used or too old. Ask the owner for a new code.',
     bn: 'কোডটি ভুল, আগেই ব্যবহার করা হয়েছে অথবা মেয়াদ শেষ। মালিকের কাছে নতুন কোড চান।',

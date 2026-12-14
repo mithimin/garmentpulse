@@ -26,6 +26,7 @@ import {
   crossOutInviteCode,
   listSignedUpAccounts,
 } from './fakeAccounts';
+import { fakeCheckFactoryKey, fakeUseFactoryKey } from './fakeFactories';
 
 /** Pretends to wait for the network, so the "Loading" message can be seen. */
 const FAKE_DELAY_MS = 400;
@@ -107,9 +108,10 @@ export async function fakeSignUp(input: SignUpInput): Promise<Profile> {
 }
 
 /**
- * A FAKE new factory (docs/api-contract.md 4.10): the person becomes its owner.
- * Only the account is pretended. The screens still show the shared demo data,
- * while the real backend gives a new factory an empty one.
+ * A FAKE owner registration (docs/api-contract.md 4.10): the factory's name and
+ * pass key must come from the fake admin page. Only the account is pretended. The
+ * screens still show the shared demo data, while the real backend gives a new
+ * factory an empty one.
  */
 export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Profile> {
   await new Promise((resolve) => setTimeout(resolve, FAKE_DELAY_MS));
@@ -119,7 +121,7 @@ export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Prof
   const email = input.email.trim().toLowerCase();
   if (
     factoryName === '' ||
-    factoryName.length > 80 ||
+    input.factoryKey.trim() === '' ||
     fullName === '' ||
     !email.includes('@') ||
     input.password.length < 6
@@ -130,7 +132,9 @@ export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Prof
   const taken = [...FAKE_PEOPLE, ...listSignedUpAccounts()].some(
     (p) => p.email.toLowerCase() === email,
   );
+  const factory = fakeCheckFactoryKey(factoryName, input.factoryKey);
   if (taken) throw new Error('EMAIL_TAKEN' satisfies SignUpErrorCode);
+  fakeUseFactoryKey(factory.id);
 
   const profile: Profile = {
     id: `u-new-${Date.now()}`,
@@ -138,8 +142,8 @@ export async function fakeSignUpFactory(input: FactorySignUpInput): Promise<Prof
     email,
     role: 'owner',
     factory: {
-      id: `f-new-${Date.now()}`,
-      name: factoryName,
+      id: factory.id,
+      name: factory.name,
       plan: 'free',
       limits: FREE_PLAN_LIMITS,
     },

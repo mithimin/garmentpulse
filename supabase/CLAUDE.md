@@ -29,7 +29,7 @@ The **backend** is the hidden part of GarmentPulse that stores information and e
 - **Roles are checked on the server.** Never trust a role sent by an app.
 - **Never put the service-role (secret) key in an app or in git.**
 - **Run both checks before and after every backend change.** First clean the data (`reset_demo_data.sql`, then `seed.sql`), then run `api_rules_check.sql` and `node supabase/tests/run_real_check.mjs`. Add a check for every new rule.
-- **The sign-up guard applies to everybody.** A new login is accepted only with a good invite code or with an email on `approved_accounts`.
+- **The sign-up guard applies to everybody.** A new login is accepted only with a good invite code, a factory pass key, an email on `approved_accounts`, or an admin approval made by `scripts/make-admin.mjs`.
 - **Watch out for empty values in SQL.** Use `coalesce(...)` or `is distinct from` so a permission check cannot silently let people in.
 - **Live updates need the login on the connection** (`realtime.setAuth`). The apps do this before they subscribe.
 - **Database changes are made by running the migration files,** not by hand in the Supabase dashboard.

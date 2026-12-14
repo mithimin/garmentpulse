@@ -82,7 +82,7 @@ Everyone uses the same three words: `waiting`, `in_progress`, `resolved`.
 
 ### 2.7 Not in the MVP
 
-The AI chatbot, voice input, camera presence alerts, push notifications, free/paid plans, and the 12-month history limit. (Sign-up with invite codes **is** in the MVP: see section 4.7. An **owner** account comes from registering a new factory (section 4.10) or is made by hand. Invoices, receipts and owner approval were not in the MVP; they are the second step, section 4.8.)
+The AI chatbot, voice input, camera presence alerts, push notifications, free/paid plans, and the 12-month history limit. (Sign-up with invite codes **is** in the MVP: see section 4.7. An **owner** account comes from registering a new factory (section 4.10) or is made by hand. Since 2026-12-14 registering needs the factory's **pass key** from an **admin**. Invoices, receipts and owner approval were not in the MVP; they are the second step, section 4.8.)
 
 ### 2.8 Many factories (added 2026-12-11, task GP-67)
 
@@ -97,7 +97,7 @@ Many factories share one system. Think of one school building with many locked c
 - Emails stay unique across the whole system: one email is one account.
 - Each new factory starts with the five part types.
 - Everything that existed before this change is in the factory called **First factory**.
-- A new factory signs itself up (section 4.10).
+- A new factory is made by an **admin**, and its owner registers with its **pass key** (sections 4.10 and 4.18).
 - Each factory has a plan, `free` by default. `get_my_profile()` says which (`factory.plan`) and what it allows (`factory.limits`). **Only the server changes a plan (section 4.15).** The database side of paying is built, but no payment company is connected yet, so the website's upgrade button stays hidden. The test-mode upgrade on the Plan page uses fake data only.
 - **The free plan's limits (added 2026-12-12, task GP-65)** are enforced by the database:
   - **At most 25 people** in a factory, every role counted. A code of a full factory is refused with `USER_LIMIT_REACHED`, both by `check_invite_code` (before the account exists) and by the sign-up guard. `create_invite_code` also refuses when people plus unused, unexpired codes reach the limit. Nobody already in is removed. People on the hand-approved list are not counted against the limit.
@@ -118,7 +118,20 @@ type TechnicianAvailability = 'free' | 'busy';
 
 type Plan = 'free' | 'paid';
 type PlanLimits = { users: number | null; history_months: number | null }; // null = no limit (paid)
-type Factory = { id: string; name: string; plan?: Plan; limits?: PlanLimits }; // section 2.8; plan for GP-64, limits for GP-65
+// Admin and pass keys (section 4.18)
+type KeyState = 'none' | 'waiting' | 'used';
+type AdminFactory = {
+  id: string;
+  name: string;
+  plan: Plan;
+  created_at: string;
+  has_owner: boolean;
+  key_state: KeyState; // waiting = made but not used yet
+  key_created_at: string | null;
+};
+type FactoryKey = { factory: { id: string; name: string }; key: string }; // the key is shown once
+
+type Factory = { id: string; name: string; name: string; plan?: Plan; limits?: PlanLimits }; // section 2.8; plan for GP-64, limits for GP-65
 
 // Paying for the paid plan (section 4.15)
 type PlanPaymentStatus = 'pending' | 'paid' | 'failed';
@@ -661,24 +674,30 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 
 ---
 
-### 4.10 A new factory signs up (task GP-68, added 2026-12-11)
+### 4.10 The owner of a new factory registers (task GP-68; pass keys added 2026-12-14, task GP-89)
 
-Anyone may register a **new** factory on the website. The first person becomes its **owner**. No invite code is needed, and nobody can join a factory that already exists this way.
+An **admin** first makes the factory and its **pass key** (section 4.18) and gives both to the owner. The owner then registers on the website. Without the right name and key, nobody can register a factory.
+
+#### `check_factory_key(factory_name, factory_key)` — Web (works **before** login)
+
+- **Inputs:** `factory_name` (text); `factory_key` (text; capitals, spaces and dashes do not matter)
+- **Returns:** `{ ok: true }`
+- **Errors:** `INVALID_KEY` (wrong name, wrong key, a key already used or replaced; the answer never says which)
 
 #### Registration (Supabase Auth, no custom function) — Web
 
-Apps use the ready-made helper `signUpFactory(client, { factoryName, fullName, fullNameBn?, email, password })` in `packages/shared`. It returns the new owner's `Profile`, and they are logged in. Under the hood it calls Supabase Auth's `signUp` with `{ factory_name, display_name }`.
+Apps use the ready-made helper `signUpFactory(client, { factoryName, factoryKey, fullName, fullNameBn?, email, password })` in `packages/shared`. It calls `check_factory_key`, then Supabase Auth's `signUp` with `{ factory_name, factory_key, display_name }`, and returns the new owner's `Profile`.
 
 **Rules** (checked by the database's sign-up guard):
 
-- It happens only when **no** `invite_code` is sent. A wrong or empty code is refused; it never becomes a new factory.
-- The factory name and the person's name are 1 to 80 characters. Two factories may have the same name.
-- A role or factory id sent by the app is ignored.
-- The factory starts **empty** (no machines, floors, people, reports or costs), on the **free** plan, with the five part types and no part limits.
-- A refused sign-up leaves nothing behind: no account and no factory.
+- It happens only when **no** `invite_code` is sent. A wrong or empty code is refused.
+- The factory name must match the name the admin typed (capitals and spaces at the ends do not matter).
+- A key works for **one** registration. Two people cannot use it at the same moment.
+- The person's name is 1 to 80 characters. A role or factory id sent by the app is ignored.
+- A refused sign-up leaves nothing behind and does not use up the key.
 - An email that was approved by hand keeps its approved role and factory.
 
-**Errors from the helper:** `INVALID_INPUT`, `EMAIL_TAKEN`
+**Errors from the helper:** `INVALID_KEY`, `INVALID_INPUT`, `EMAIL_TAKEN`
 
 ---
 
@@ -806,6 +825,44 @@ A banned person's `get_my_profile()` fails with `ACCOUNT_BANNED`. The apps treat
 
 ---
 
+### 4.18 Admin and factory pass keys (added 2026-12-14, task GP-89)
+
+An **admin** is a person on the GarmentPulse team, not a member of any factory. An admin has no profile and belongs to no factory, so the database shows them **no** reports, costs, machines or people.
+
+**Rules**
+
+- Nobody can sign up as an admin. The team makes an admin with `node scripts/make-admin.mjs`, which needs the secret key.
+- Every factory has at most one pass key, and no two factories share one.
+- A pass key is 16 letters and numbers made by the database, shown as `XXXX-XXXX-XXXX-XXXX`. It is shown **once**. Only a scrambled copy (a hash) is stored.
+- A key does not run out. It stays until an admin makes a new one for that factory. The old key then stops working.
+- A key registers **one** owner. After that it cannot open another account.
+- Making a new key does not remove an owner who already registered.
+- Factories that existed before pass keys keep working and need none.
+
+#### `am_i_admin()` — Web (admin page)
+
+- **Returns:** `{ is_admin: boolean }`
+- **Errors:** `NOT_AUTHENTICATED`
+
+#### `admin_list_factories()` — Web (admin)
+
+- **Returns:** `AdminFactory[]`, newest first
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`
+
+#### `admin_create_factory(factory_name)` — Web (admin)
+
+- **Inputs:** `factory_name` (1 to 80 characters after trimming; a name already in use, ignoring capitals, is refused)
+- **Returns:** `FactoryKey`. The factory starts empty, on the free plan, with the five part types.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `NAME_TAKEN`
+
+#### `admin_new_factory_key(factory_id)` — Web (admin)
+
+- **Inputs:** `factory_id`
+- **Returns:** `FactoryKey` with the new key
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`
+
+---
+
 ### 4.11 The chatbot (FR-07)
 
 Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) directly: they call a small server program, the **Edge Function** `assistant` (`supabase/functions/assistant/`), which holds the secret key. **Every role** may use it: workers and technicians on the phone, the manager and the owner on the website (added for GP-56).
@@ -851,6 +908,8 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `accept_job` | no | yes | no | no |
 | `update_job_status` | no | yes | no | no |
 | `get_owner_summary` | no | no | no | yes |
+| `check_factory_key` | no | no | no | before login |
+| `am_i_admin`, `admin_list_factories`, `admin_create_factory`, `admin_new_factory_key` | admin only (no factory role) | | | |
 | `check_invite_code` | before login | before login | before login | no (owners use no code) |
 | `create_invite_code` | no | no | yes (worker codes with a free machine, and technician codes) | yes (manager codes) |
 | `list_free_machines` | no | no | yes | no |
@@ -892,6 +951,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `JOB_ALREADY_ACCEPTED` | The technician already accepted this job. |
 | `INVALID_STATUS_CHANGE` | That status move is not allowed (backwards, or the report is already resolved). |
 | `MACHINE_TAKEN` | The machine already belongs to a worker, or an unused worker code holds it. (Section 4.7, added 2026-12-03) |
+| `INVALID_KEY` | The factory name and pass key do not match, or the key was used or replaced. (Section 4.10) |
 | `INVALID_CODE` | The invite code is wrong, already used, or expired. |
 | `NAME_TAKEN` | That floor number, name or machine code is already used. (Section 4.9) |
 | `SEAT_TAKEN` | Another machine stands on that seat of that floor. (Section 4.9) |

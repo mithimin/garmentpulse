@@ -134,6 +134,20 @@ export function isPlanErrorCode(value: unknown): value is PlanErrorCode {
   return typeof value === 'string' && (PLAN_ERROR_CODES as readonly string[]).includes(value);
 }
 
+// -----------------------------------------------------------------------------
+// Factory pass key error (docs/api-contract.md section 4.10, task GP-89)
+// -----------------------------------------------------------------------------
+// Only the website registers factories, so the phone app needs no sentence for it.
+
+export const KEY_ERROR_CODES = ['INVALID_KEY'] as const;
+
+export type KeyErrorCode = (typeof KEY_ERROR_CODES)[number];
+
+/** True when the text is the pass key error code. */
+export function isKeyErrorCode(value: unknown): value is KeyErrorCode {
+  return typeof value === 'string' && (KEY_ERROR_CODES as readonly string[]).includes(value);
+}
+
 /** Every code a backend call or a sign-up can fail with. */
 export type ApiErrorCode =
   | ErrorCode
@@ -142,6 +156,7 @@ export type ApiErrorCode =
   | FactoryErrorCode
   | AssistantErrorCode
   | PlanErrorCode
+  | KeyErrorCode
   | typeof UNKNOWN_ERROR;
 
 /**
@@ -160,7 +175,8 @@ export function getApiErrorCode(error: unknown): ApiErrorCode {
     isExpenseErrorCode(message) ||
     isFactoryErrorCode(message) ||
     isAssistantErrorCode(message) ||
-    isPlanErrorCode(message)
+    isPlanErrorCode(message) ||
+    isKeyErrorCode(message)
   ) {
     return message;
   }
