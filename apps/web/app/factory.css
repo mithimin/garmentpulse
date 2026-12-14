@@ -198,45 +198,6 @@ body:has(.topbar)::before {
   position: relative;
   z-index: 1;
 }
-/* The page content sits above the corner cloth, so the cards are never hidden behind it.
-   (The Machine map pages below still put the cloth in front on purpose.) */
-.shell > .page {
-  position: relative;
-  z-index: 1;
-}
-/* Brown cloth with two thread spools in the bottom-left corner of the SCREEN. It stays put
-   while the page scrolls. On the pages with the Machine map, on a wide screen (1600px and more,
-   where nothing sits in that corner) and where the browser can do it, it sits IN FRONT of the cards like the draft and fades away as
-   soon as the page is scrolled, so it never hides anything. Everywhere else it stays behind. */
-.shell::before {
-  content: '';
-  position: fixed;
-  left: 0;
-  bottom: 0;
-  width: 300px;
-  height: 229px;
-  background: url('/factory-cloth.png') left bottom / contain no-repeat;
-  /* The cloth fades out on its right side, so it never ends in a hard straight edge. */
-  -webkit-mask-image: linear-gradient(to right, #000 82%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 82%, transparent 100%);
-  pointer-events: none;
-  z-index: 0;
-}
-@media (min-width: 1600px) {
-  @supports (animation-timeline: scroll()) {
-    .shell:has(.map-layout)::before {
-      z-index: 3;
-      animation: cloth-away linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 240px;
-    }
-  }
-}
-@keyframes cloth-away {
-  to {
-    opacity: 0;
-  }
-}
 .shell-open::before {
   display: none;
 }
