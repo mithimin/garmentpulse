@@ -48,11 +48,10 @@ export function listFakePeople(callerRole: Role): ManagedPerson[] {
     .sort((a, b) => a.display_name.localeCompare(b.display_name));
 }
 
-/** Bans or unbans one fake person. Returns the new state, like the real function. */
-export function setFakeBanned(personId: string, banned: boolean): { id: string; banned: boolean } {
+/** Bans one fake person. A ban is final, like the real function (no unban). */
+export function banFakePerson(personId: string): { id: string; banned: boolean } {
   const ids = bannedIds();
-  if (banned) ids.add(personId);
-  else ids.delete(personId);
+  ids.add(personId);
   saveBannedIds(ids);
-  return { id: personId, banned };
+  return { id: personId, banned: true };
 }

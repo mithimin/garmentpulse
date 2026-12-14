@@ -60,16 +60,15 @@ export const SCREEN_TEXT = {
   menuInviteCodes: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
   menuPeople: { en: 'People', bn: 'মানুষজন' },
   peopleHelpManager: {
-    en: 'All workers and technicians of your factory. You can ban or unban them. A banned person cannot use the phone app. The list refreshes by itself.',
+    en: 'All workers and technicians of your factory. You can ban them. A ban is final and cannot be undone. A banned person cannot use the phone app. The list refreshes by itself.',
     bn: 'আপনার কারখানার সব শ্রমিক ও প্রযুক্তিবিদ। আপনি তাদের বন্ধ বা চালু করতে পারেন। বন্ধ করা মানুষ ফোন অ্যাপ ব্যবহার করতে পারে না। তালিকা নিজে থেকে নতুন হয়।',
   },
   peopleHelpOwner: {
-    en: 'All managers of your factory. You can ban or unban them. A banned manager cannot use the website. The list refreshes by itself.',
+    en: 'All managers of your factory. You can ban them. A ban is final and cannot be undone. A banned manager cannot use the website. The list refreshes by itself.',
     bn: 'আপনার কারখানার সব ম্যানেজার। আপনি তাদের বন্ধ বা চালু করতে পারেন। বন্ধ করা ম্যানেজার ওয়েবসাইট ব্যবহার করতে পারেন না। তালিকা নিজে থেকে নতুন হয়।',
   },
   noPeople: { en: 'No people to show yet.', bn: 'এখনো দেখানোর মতো কেউ নেই।' },
   banPerson: { en: 'Ban', bn: 'বন্ধ করুন' },
-  unbanPerson: { en: 'Unban', bn: 'চালু করুন' },
   bannedTag: { en: 'Banned', bn: 'বন্ধ' },
   activeTag: { en: 'Active', bn: 'সক্রিয়' },
   roleWorker: { en: 'Worker', bn: 'শ্রমিক' },

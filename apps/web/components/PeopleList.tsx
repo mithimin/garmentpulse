@@ -3,15 +3,15 @@
 // apps/web/components/PeopleList.tsx
 //
 // The "People" list used by the manager (workers and technicians) and the owner
-// (managers). It reads the list with `list_people` and bans or unbans one person
-// with `set_person_banned` (docs/api-contract.md section 4.16). The list is read
+// (managers). It reads the list with `list_people` and bans one person
+// with `ban_person` (docs/api-contract.md section 4.16). The list is read
 // again every 5 seconds, so a new code signup or a ban shows up by itself.
 // Owned by Mithi.
 
 import { useEffect, useState } from 'react';
 import type { ManagedPerson } from '@garmentpulse/shared';
 import { api } from '../lib/backend';
-import { listFakePeople, setFakeBanned } from '../auth/fakePeople';
+import { banFakePerson, listFakePeople } from '../auth/fakePeople';
 import { Button } from './Button';
 import { Card } from './Card';
 import { errorSentence } from '../language/errorText';
@@ -50,12 +50,13 @@ export function PeopleList(props: { mode: 'manager' | 'owner' }) {
     // readList only depends on props.mode, which never changes on this page.
   }, [language, props.mode]);
 
-  async function toggle(person: ManagedPerson) {
+  // A ban is final: only active people get a Ban button.
+  async function ban(person: ManagedPerson) {
     setBusyId(person.id);
     setErrorText('');
     try {
-      if (api) await api.setPersonBanned(person.id, !person.banned);
-      else setFakeBanned(person.id, !person.banned);
+      if (api) await api.banPerson(person.id);
+      else banFakePerson(person.id);
       setPeople(await readList());
     } catch (error) {
       setErrorText(errorSentence(error, language));
@@ -91,9 +92,11 @@ export function PeopleList(props: { mode: 'manager' | 'owner' }) {
                   {screenText(roleKey(person.role), language)} ·{' '}
                   {screenText(person.banned ? 'bannedTag' : 'activeTag', language)}
                 </span>
-                <Button kind="main" onClick={() => toggle(person)} disabled={busyId === person.id}>
-                  {screenText(person.banned ? 'unbanPerson' : 'banPerson', language)}
-                </Button>
+                {person.banned ? null : (
+                  <Button kind="main" onClick={() => ban(person)} disabled={busyId === person.id}>
+                    {screenText('banPerson', language)}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

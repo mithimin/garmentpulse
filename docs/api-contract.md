@@ -775,9 +775,9 @@ Paying happens in two steps. First the owner starts a payment: the server makes 
 
 ### 4.16 People and bans (added 2026-12-14)
 
-The manager sees the workers and technicians of the factory and can **ban** them. The owner does the same for managers. A banned person cannot use the apps. Banning can be undone (unban). The lists refresh by themselves every 5 seconds on the website.
+The manager sees the workers and technicians of the factory and can **ban** them. The owner does the same for managers. A banned person cannot use the apps. **A ban is final: there is no unban.** Nothing is deleted when someone is banned; their account and history stay in the database. The lists refresh by themselves every 5 seconds on the website.
 
-- **Rules:** the manager may ban and unban workers and technicians only. The owner may ban and unban managers only. Nobody can ban themselves, and nobody can touch a person of another factory (`NOT_FOUND`). A banned person's next sign-in is refused with `ACCOUNT_BANNED`, and the apps sign them out at once.
+- **Rules:** the manager may ban workers and technicians only. The owner may ban managers only. Nobody can ban themselves, and nobody can touch a person of another factory (`NOT_FOUND`). A banned person's next sign-in is refused with `ACCOUNT_BANNED`, and the apps sign them out at once. Banning someone who is already banned changes nothing.
 - **Limit of this version:** a banned person who is already logged in keeps their session until the app next asks for their profile (their next sign-in is refused). Blocking them inside a running session is not built yet.
 
 #### `list_people()` — Web (manager, owner)
@@ -786,10 +786,10 @@ The manager sees the workers and technicians of the factory and can **ban** them
 - **Returns:** `ManagedPerson[]` sorted by name. The manager gets workers and technicians; the owner gets managers. Only the caller's factory.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (worker or technician)
 
-#### `set_person_banned(person_id, banned)` — Web (manager, owner)
+#### `ban_person(person_id)` — Web (manager, owner)
 
-- **Inputs:** `person_id`; `banned` (true = ban, false = unban)
-- **Returns:** `{ id, banned }`
+- **Inputs:** `person_id`
+- **Returns:** `{ id, banned: true }`
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not allowed to ban this kind of person, or banning yourself), `NOT_FOUND` (no such person in this factory), `INVALID_INPUT`
 
 #### `get_my_profile()` change

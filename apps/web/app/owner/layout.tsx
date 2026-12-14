@@ -88,7 +88,7 @@ function OwnerFrame({ children }: { children: ReactNode }) {
     active: pathname.startsWith('/owner/codes'),
   });
 
-  // The People page (/owner/people): the managers, with ban and unban (section 4.16).
+  // The People page (/owner/people): the managers, with ban (section 4.16).
   menu.push({
     label: screenText('menuPeople', language),
     href: '/owner/people',

@@ -162,12 +162,9 @@ export function createApi(client: RpcClient) {
     // 4.16 People and bans (manager: workers and technicians; owner: managers)
     /** Lists the people this caller may ban. */
     listPeople: () => call<ManagedPerson[]>('list_people'),
-    /** Bans (banned = true) or unbans (false) one person of the same factory. */
-    setPersonBanned: (personId: string, banned: boolean) =>
-      call<{ id: string; banned: boolean }>('set_person_banned', {
-        person_id: personId,
-        banned,
-      }),
+    /** Bans one person of the same factory. A ban is final (there is no unban). */
+    banPerson: (personId: string) =>
+      call<{ id: string; banned: boolean }>('ban_person', { person_id: personId }),
 
     // 4.8 Expenses and owner approval
     /** Technician. No photos are needed. */
