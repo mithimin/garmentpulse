@@ -23,6 +23,7 @@ import { Sidebar } from './Sidebar';
 import type { MenuItem } from './Sidebar';
 import { TopBar } from './TopBar';
 import { AssistantWidget } from './AssistantWidget';
+import { WelcomeTour } from './WelcomeTour';
 
 type SidebarShellProps = {
   /** The role shown on the nameplate in the top bar. */
@@ -58,6 +59,7 @@ export function SidebarShell({ role, menu, children, topExtra }: SidebarShellPro
 
   return (
     <>
+      <WelcomeTour role={role} />
       <TopBar
         role={role}
         onLogOut={logOut}
