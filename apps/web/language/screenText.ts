@@ -71,7 +71,7 @@ export const SCREEN_TEXT = {
   haveOwnerCode: { en: 'I have an owner code', bn: 'আমার কাছে মালিক কোড আছে' },
   myFactories: { en: 'My factories', bn: 'আমার ফ্যাক্টরিগুলো' },
   addFactory: { en: 'Create factory', bn: 'নতুন ফ্যাক্টরি খুলুন' },
-  ownerCodesTitle: { en: 'Codes and owners', bn: 'কোড ও মালিক' },
+  ownerCodesTitle: { en: 'Codes', bn: 'কোড' },
   ownersTitle: { en: 'Owners of this factory', bn: 'এই ফ্যাক্টরির মালিকগণ' },
   creatorWord: { en: 'Creator', bn: 'প্রতিষ্ঠাতা' },
   partnerWord: { en: 'Partner', bn: 'পার্টনার' },
