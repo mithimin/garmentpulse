@@ -2,19 +2,19 @@
 
 // apps/web/components/WelcomeTour.tsx
 //
-// A short guided demo for a manager or an owner who opens the website for the
-// first time. It has one card for the welcome and then one card for EVERY item in
+// A short guided demo for a manager or an owner who has JUST signed up (not for a
+// normal login). It has one card for the welcome and then one card for EVERY item in
 // that role's sidebar, in the same order as the menu, so the person knows what each
-// page can do. It is shown in English or Bangla. It opens once per person and is
-// remembered in this browser (a flag in local storage, keyed by the person's id).
-// The person can skip it at any time. Opening it again from the Settings menu is
-// not built yet.
+// page can do. It is shown in English or Bangla. It opens only right after a sign-up
+// (the mark is set in auth/tourMarker.ts) and the mark is cleared when it closes.
+// The person can skip it at any time. Opening it again later is not built yet.
 // It only describes the pages. It changes nothing and calls no backend function.
 // Owned by Mithi.
 
 import { useEffect, useState } from 'react';
 import type { Role } from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
+import { clearPendingTour, hasPendingTour } from '../auth/tourMarker';
 import { useLanguage } from '../language/LanguageContext';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -149,25 +149,16 @@ const TOUR: Record<'manager' | 'owner', Card[]> = {
   ],
 };
 
-/** The name of the remembered flag for one person. */
-function flagKey(personId: string): string {
-  return `garmentpulse-web-tour-done:${personId}`;
-}
-
 export function WelcomeTour({ role }: { role: Role }) {
   const { profile } = useAuth();
   const { language } = useLanguage();
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
 
-  // Open once, the first time this person is seen on this device.
+  // Open only when this person has just signed up on this device.
   useEffect(() => {
     if (!profile || (role !== 'manager' && role !== 'owner')) return;
-    try {
-      if (!window.localStorage.getItem(flagKey(profile.id))) setOpen(true);
-    } catch {
-      // Storage blocked: the tour simply does not remember itself.
-    }
+    if (hasPendingTour(profile.id)) setOpen(true);
   }, [profile, role]);
 
   if (!open || !profile || (role !== 'manager' && role !== 'owner')) return null;
@@ -178,11 +169,7 @@ export function WelcomeTour({ role }: { role: Role }) {
   const isBangla = language === 'bn';
 
   function finish() {
-    try {
-      if (profile) window.localStorage.setItem(flagKey(profile.id), 'yes');
-    } catch {
-      // Not remembering is fine: it opens again next time.
-    }
+    if (profile) clearPendingTour(profile.id);
     setOpen(false);
   }
 
