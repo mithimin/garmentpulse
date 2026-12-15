@@ -176,8 +176,6 @@ export default function OwnerPlanPage() {
         ))}
       </div>
       <PaymentsCard payments={payments} language={language} problem={loadProblem} />
-      <p className="greeting-line">{planText('noteHistory', language)}</p>
-      <p className="greeting-line">{planText('noteFull', language)}</p>
 
       {upgradeOpen && profile ? (
         <UpgradeDialog
