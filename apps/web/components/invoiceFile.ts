@@ -66,35 +66,52 @@ export function buildInvoiceHtml(expense: Expense, language: Language): string {
 <meta charset="utf-8">
 <title>${L(LABELS.title)}</title>
 <style>
-  body { font-family: sans-serif; margin: 32px; color: #222; }
-  h1 { font-size: 22px; margin-bottom: 4px; }
-  .amount { font-size: 20px; font-weight: bold; margin: 12px 0 20px; }
-  table { border-collapse: collapse; width: 100%; max-width: 680px; }
-  th, td { border: 1px solid #ccc; padding: 8px 10px; text-align: left; vertical-align: top; }
-  th { width: 36%; background: #f4f1ec; }
+  @page { size: A4; margin: 18mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", "Nirmala UI", "Noto Sans Bengali", Arial, sans-serif; color: #2b2118; margin: 0; padding: 28px; background: #fff; }
+  .header { border-bottom: 3px solid #4a2f1d; padding-bottom: 12px; margin-bottom: 22px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .brand { font-size: 13px; letter-spacing: 2px; text-transform: uppercase; color: #7a5a40; }
+  h1 { font-size: 24px; margin: 4px 0 0; color: #4a2f1d; }
+  .amount-box { background: #f4efe8; border-radius: 8px; padding: 14px 18px; margin-bottom: 22px; }
+  .amount-box .label { font-size: 12px; color: #7a5a40; text-transform: uppercase; letter-spacing: 1px; }
+  .amount-box .value { font-size: 26px; font-weight: bold; color: #2b2118; margin-top: 2px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border-bottom: 1px solid #e2d8cc; padding: 10px 12px; text-align: left; vertical-align: top; font-size: 14px; }
+  th { width: 30%; color: #5b4632; background: #faf7f3; font-weight: 600; }
+  td { color: #2b2118; }
+  tr { page-break-inside: avoid; }
+  .footer { margin-top: 28px; font-size: 11px; color: #8a7666; }
+  @media print { body { padding: 0; } .no-print { display: none; } }
 </style>
 </head>
 <body>
-<h1>${L(LABELS.title)}</h1>
-<p class="amount">${escapeHtml(formatTaka(expense.amount, language))}</p>
+<div class="header">
+  <div><div class="brand">GarmentPulse</div><h1>${L(LABELS.title)}</h1></div>
+</div>
+<div class="amount-box">
+  <div class="label">${L(LABELS.amount)}</div>
+  <div class="value">${escapeHtml(formatTaka(expense.amount, language))}</div>
+</div>
 <table>
 ${rows}
 </table>
+<p class="footer">${escapeHtml(formatDateTime(expense.created_at, language))}</p>
 </body>
 </html>
 `;
 }
 
-/** Saves the invoice of one cost as an .html file on this computer. */
-export function downloadInvoice(expense: Expense, language: Language): void {
+/**
+ * Opens the invoice in a new tab, formatted for A4 paper, and opens the print
+ * dialog. The manager picks "Save as PDF" there. This keeps the formatting and
+ * the Bangla letters, which the browser draws correctly.
+ */
+export function saveInvoiceAsPdf(expense: Expense, language: Language): void {
   const html = buildInvoiceHtml(expense, language);
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `invoice-${expense.id}.html`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
+  const win = window.open('', '_blank');
+  if (!win) return;
+  win.document.open();
+  win.document.write(html);
+  win.document.close();
+  win.onload = () => win.print();
 }
