@@ -1,0 +1,95 @@
+# .github/workflows/expo-update.yml
+#
+# Sends the newest phone app to Expo, so testers can open it in the Expo Go app.
+#
+# When: every time something is pushed or merged into main. It can also be run
+# by hand (GitHub, Actions, "Expo update", Run workflow).
+# What: it publishes an "update" (the app's newest code and pictures) to the
+# Expo branch called "preview". It does not build an installable app.
+#
+# Setup (done once, in GitHub: Settings, Secrets and variables, Actions):
+#   EXPO_TOKEN         an access token made at expo.dev, Account settings,
+#                      Access tokens. The account must belong to the
+#                      "garmentpulse" Expo organization.
+#   SUPABASE_URL       the project web address (also used by keep-alive)
+#   SUPABASE_ANON_KEY  the PUBLIC key (never the service-role key)
+# If one is missing the robot shows a warning and publishes nothing.
+#
+# Good to know: Expo Go opens only apps made for its own SDK version, so
+# apps/mobile/app.json uses the "sdkVersion" runtime version policy.
+
+name: Expo update
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Only the newest code matters: a newer run replaces one that is still going.
+concurrency:
+  group: expo-update
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    # A run started by hand must also use main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+    steps:
+      - name: Check the settings are there
+        id: settings
+        run: |
+          if [ -z "$EXPO_TOKEN" ] || [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+            echo "::warning::Nothing was published. Add EXPO_TOKEN, SUPABASE_URL and SUPABASE_ANON_KEY to the repository secrets."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Get the code
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.settings.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install libraries
+        if: steps.settings.outputs.ready == 'true'
+        run: npm ci
+
+      # Pack the app here, where the two database values above are set. If the
+      # Expo tool packed it during publishing, it could leave them out, and the
+      # app would stop at its first screen.
+      - name: Pack the app
+        if: steps.settings.outputs.ready == 'true'
+        working-directory: apps/mobile
+        run: npx expo export --platform all --output-dir dist
+
+      - name: Check the database address is inside
+        if: steps.settings.outputs.ready == 'true'
+        working-directory: apps/mobile
+        run: |
+          count=0
+          for bundle in $(find dist -name '*.hbc'); do
+            grep -qaF "$EXPO_PUBLIC_SUPABASE_URL" "$bundle" || { echo "::error::$bundle has no database address. Nothing was published."; exit 1; }
+            count=$((count + 1))
+          done
+          [ "$count" -ge 2 ] || { echo "::error::Expected an Android and an iPhone bundle. Nothing was published."; exit 1; }
+
+      - name: Publish the update
+        if: steps.settings.outputs.ready == 'true'
+        working-directory: apps/mobile
+        run: |
+          message="$(git log -1 --pretty=%s)"
+          npx --yes eas-cli@28 update --branch preview --environment preview --skip-bundler --input-dir dist --message "$message" --non-interactive

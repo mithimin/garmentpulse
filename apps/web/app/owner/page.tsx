@@ -43,6 +43,10 @@ const TEXT = {
     fromStock: 'From stock',
     outsideInstruments: 'Outside instruments',
     sourceNotRecorded: 'Not recorded yet',
+    waitingOwner: 'Waiting for your decision',
+    waitingCount: (n: number) => (n === 1 ? '1 cost to decide' : `${n} costs to decide`),
+    rejectedCosts: 'Rejected costs',
+    rejectedCount: (n: number) => (n === 1 ? '1 cost rejected' : `${n} costs rejected`),
     share: (p: number) => `${p}% of total`,
     purchaseCount: (n: number) => (n === 1 ? '1 purchase' : `${n} purchases`),
     hiredTool: (n: number) => (n === 1 ? '1 hired tool' : `${n} hired tools`),
@@ -82,6 +86,10 @@ const TEXT = {
     fromStock: 'স্টক থেকে',
     outsideInstruments: 'বাইরের যন্ত্রপাতি',
     sourceNotRecorded: 'এখনো লেখা হয়নি',
+    waitingOwner: 'আপনার সিদ্ধান্তের অপেক্ষায়',
+    waitingCount: (n: number) => `${n}টি খরচ সিদ্ধান্তের অপেক্ষায়`,
+    rejectedCosts: 'বাতিল খরচ',
+    rejectedCount: (n: number) => `${n}টি খরচ বাতিল`,
     share: (p: number) => `মোটের ${p}%`,
     purchaseCount: (n: number) => `${n}টি কেনা`,
     hiredTool: (n: number) => `${n}টি ভাড়ার যন্ত্র`,
@@ -239,11 +247,17 @@ export default function OwnerPage() {
   const total = monthRows.reduce((sum, r) => sum + r.amount, 0);
   const outsideRows = monthRows.filter((r) => r.source === 'outside');
   const stockRows = monthRows.filter((r) => r.source === 'stock');
-  const instrumentRows = monthRows.filter((r) => r.kind === 'instrument');
   const outsideTotal = outsideRows.reduce((sum, r) => sum + r.amount, 0);
-  const stockTotal = stockRows.reduce((sum, r) => sum + r.amount, 0);
-  const instrumentTotal = instrumentRows.reduce((sum, r) => sum + r.amount, 0);
   const outsidePercent = total > 0 ? Math.floor((outsideTotal / total) * 100) : 0;
+
+  // Costs waiting for the owner now (all time, not only this month), and costs rejected in the period.
+  // Only the real backend has these; the fake data shows zero.
+  const allExpenses = api ? (expenses.data ?? []) : [];
+  const waitingRows = allExpenses.filter((e: Expense) => e.status === 'waiting');
+  const waitingTotal = waitingRows.reduce((sum: number, e: Expense) => sum + e.amount, 0);
+  const rejectedCount = allExpenses.filter(
+    (e: Expense) => e.status === 'rejected' && inPeriod(new Date(e.created_at), period, view),
+  ).length;
 
   // The table follows the filter pills.
   const tableRows =
@@ -401,21 +415,17 @@ export default function OwnerPage() {
           </div>
         </div>
         <div className="owner-cost-box">
-          <div className="owner-cost-label">{t.fromStock}</div>
-          <div className="owner-cost-number">
-            {api ? notRecorded : `BDT ${money(stockTotal, language)}`}
-          </div>
+          <div className="owner-cost-label">{t.waitingOwner}</div>
+          <div className="owner-cost-number">BDT {money(waitingTotal, language)}</div>
           <div className="owner-cost-note">
-            {api ? '' : localizeDigits(t.purchaseCount(stockRows.length), language)}
+            {localizeDigits(t.waitingCount(waitingRows.length), language)}
           </div>
         </div>
         <div className="owner-cost-box">
-          <div className="owner-cost-label">{t.outsideInstruments}</div>
-          <div className="owner-cost-number">
-            {api ? notRecorded : `BDT ${money(instrumentTotal, language)}`}
-          </div>
+          <div className="owner-cost-label">{t.rejectedCosts}</div>
+          <div className="owner-cost-number">{localizeDigits(String(rejectedCount), language)}</div>
           <div className="owner-cost-note">
-            {api ? '' : localizeDigits(t.hiredTool(instrumentRows.length), language)}
+            {localizeDigits(t.rejectedCount(rejectedCount), language)}
           </div>
         </div>
       </div>

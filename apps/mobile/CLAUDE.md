@@ -37,6 +37,10 @@ This file is read when a session works inside `apps/mobile/`. It adds to the roo
 - Every file starts with a short comment saying what it is for, in plain words.
 - Keep screens simple. Prefer small files that do one thing.
 
+## Testing on a phone with Expo Go
+
+Every push or merge to `main` publishes a new Expo update to the branch `preview` (see `.github/workflows/expo-update.yml`). Open the Expo Go app, sign in with an Expo account that belongs to the `garmentpulse` organization, and open the newest `preview` update. A new Expo SDK version needs the matching Expo Go app.
+
 ## Status
 
 The phone app runs on the real backend: login, reports, jobs, sign-up with invite codes, the chatbot, and live updates. A full free-plan factory refuses new sign-ups with a friendly sentence. The repair-cost form is built but not yet tried on a phone with the real database. The current picture lives in **Insprint**.

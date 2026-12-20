@@ -33,6 +33,8 @@ type TopBarProps = {
   sidebarOpen?: boolean;
   /** Extra control beside the sidebar button. */
   extra?: ReactNode;
+  /** Extra control on the right, just before the bell. */
+  rightExtra?: ReactNode;
 };
 
 /**
@@ -182,6 +184,7 @@ export function TopBar({
   onToggleSidebar,
   sidebarOpen = false,
   extra,
+  rightExtra,
 }: TopBarProps) {
   const { language } = useLanguage();
   return (
@@ -221,6 +224,7 @@ export function TopBar({
             <span className="btn-label">{screenText('logOut', language)}</span>
           </button>
         ) : null}
+        {rightExtra}
         <NotificationBell />
 
         {/* The language switch lives in the sidebar on pages that have one. */}

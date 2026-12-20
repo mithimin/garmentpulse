@@ -36,14 +36,6 @@ const WORDS = {
   later: { en: 'Later', bn: 'পরে আসবে' },
   unlimited: { en: 'Unlimited', bn: 'সীমাহীন' },
   twelveMonths: { en: 'Kept for at least 12 months', bn: 'কমপক্ষে ১২ মাস রাখা হয়' },
-  noteFull: {
-    en: 'When a free factory is full, new invite codes and sign-ups are refused. Nobody is removed.',
-    bn: 'ফ্রি ফ্যাক্টরি ভরে গেলে নতুন ইনভাইট কোড ও সাইন-আপ বন্ধ থাকে। কাউকে সরানো হয় না।',
-  },
-  noteHistory: {
-    en: 'On the free plan, finished reports and costs older than the history limit are hidden, not deleted. Work that is not finished always shows.',
-    bn: 'ফ্রি প্ল্যানে সীমার চেয়ে পুরোনো শেষ হওয়া রিপোর্ট ও খরচ লুকানো থাকে, মোছা হয় না। শেষ হয়নি এমন কাজ সবসময় দেখা যায়।',
-  },
   testMode: {
     en: 'Test mode: pretend money only. No real money is taken and no bank is used yet.',
     bn: 'টেস্ট মোড: শুধু নকল টাকা। এখনো কোনো আসল টাকা কাটা হয় না এবং কোনো ব্যাংক ব্যবহার হয় না।',
