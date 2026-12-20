@@ -4,6 +4,7 @@
     "slug": "garmentpulse-mobile",
     "scheme": "garmentpulse",
     "version": "0.0.0",
+    "platforms": ["ios", "android"],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -32,7 +33,7 @@
       }
     },
     "runtimeVersion": {
-      "policy": "appVersion"
+      "policy": "sdkVersion"
     },
     "updates": {
       "url": "https://u.expo.dev/ac29f466-f815-4d8c-b9ab-26bbafecf63e"
