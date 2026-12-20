@@ -68,9 +68,28 @@ jobs:
         if: steps.settings.outputs.ready == 'true'
         run: npm ci
 
+      # Pack the app here, where the two database values above are set. If the
+      # Expo tool packed it during publishing, it could leave them out, and the
+      # app would stop at its first screen.
+      - name: Pack the app
+        if: steps.settings.outputs.ready == 'true'
+        working-directory: apps/mobile
+        run: npx expo export --platform all --output-dir dist
+
+      - name: Check the database address is inside
+        if: steps.settings.outputs.ready == 'true'
+        working-directory: apps/mobile
+        run: |
+          count=0
+          for bundle in $(find dist -name '*.hbc'); do
+            grep -qaF "$EXPO_PUBLIC_SUPABASE_URL" "$bundle" || { echo "::error::$bundle has no database address. Nothing was published."; exit 1; }
+            count=$((count + 1))
+          done
+          [ "$count" -ge 2 ] || { echo "::error::Expected an Android and an iPhone bundle. Nothing was published."; exit 1; }
+
       - name: Publish the update
         if: steps.settings.outputs.ready == 'true'
         working-directory: apps/mobile
         run: |
           message="$(git log -1 --pretty=%s)"
-          npx --yes eas-cli@28 update --branch preview --environment preview --message "$message" --non-interactive
+          npx --yes eas-cli@28 update --branch preview --environment preview --skip-bundler --input-dir dist --message "$message" --non-interactive
