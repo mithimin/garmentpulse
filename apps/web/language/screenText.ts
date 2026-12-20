@@ -25,6 +25,7 @@ export const SCREEN_TEXT = {
     bn: 'এই পেজটি খুঁজে পাওয়া যায়নি। ঠিকানাটি ভুল হতে পারে।',
   },
   goToStart: { en: 'Go to the start', bn: 'শুরুতে ফিরে যান' },
+  saveInvoicePdf: { en: 'Save PDF', bn: 'PDF সেভ করুন' },
   chooseRole: { en: 'Choose who is logging in', bn: 'কে লগইন করছেন বেছে নিন' },
   settings: { en: 'Settings', bn: 'সেটিংস' },
   languageSetting: { en: 'Language', bn: 'ভাষা' },

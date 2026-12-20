@@ -28,6 +28,7 @@ import { screenText } from '../language/screenText';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Field, TextAreaInput } from './Field';
+import { downloadInvoicePdf } from './invoiceFile';
 import { ExpenseStatusLabel } from './StatusLabel';
 
 type ExpenseDialogProps = {
@@ -214,6 +215,11 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
       ) : (
         <div className="dialog-actions">
           <Button onClick={onClose}>{screenText('close', language)}</Button>
+          {role === 'manager' ? (
+            <Button onClick={() => downloadInvoicePdf(expense, language)}>
+              {screenText('saveInvoicePdf', language)}
+            </Button>
+          ) : null}
           {canDecide ? (
             <>
               <Button kind="danger" onClick={() => setStep('reject')}>
