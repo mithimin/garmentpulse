@@ -65,7 +65,7 @@ export function SidebarShell({ role, menu, children, topExtra }: SidebarShellPro
         onLogOut={logOut}
         onToggleSidebar={toggle}
         sidebarOpen={open}
-        extra={topExtra}
+        rightExtra={topExtra}
       />
       <div className={open ? 'shell shell-open' : 'shell'}>
         {open ? (
