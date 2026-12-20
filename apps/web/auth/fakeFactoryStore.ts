@@ -84,13 +84,45 @@ export function fakeAddFactory(person: Profile, name: string, location: string):
     owners: [asOwner(person, true)],
   };
   write([...list, factory]);
+  remember(person, factory.id);
   return lookingAt(person, factory);
 }
 
 export function fakeSwitchFactory(person: Profile, factoryId: string): Profile {
   const factory = ensure(person).find((f) => f.id === factoryId && owns(f, person));
   if (!factory) throw new ApiError('NOT_FOUND');
+  remember(person, factory.id);
   return lookingAt(person, factory);
+}
+
+const LAST_KEY = 'garmentpulse-web-fake-last-factory';
+
+function lastChoices(): Record<string, string> {
+  try {
+    return JSON.parse(window.localStorage.getItem(LAST_KEY) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+/** Like the database: the factory last looked at is shown again after logging in. */
+function remember(person: Profile, factoryId: string): void {
+  try {
+    window.localStorage.setItem(
+      LAST_KEY,
+      JSON.stringify({ ...lastChoices(), [person.email]: factoryId }),
+    );
+  } catch {
+    // Storage blocked: the choice just will not be remembered.
+  }
+}
+
+/** What an owner sees after logging in, or null when they own no factory any more. */
+export function fakeOwnerAfterLogin(person: Profile): Profile | null {
+  const mine = ensure(person).filter((f) => owns(f, person));
+  const wanted = [lastChoices()[person.email], person.factory?.id];
+  const factory = wanted.map((id) => mine.find((f) => f.id === id)).find(Boolean) ?? mine[0];
+  return factory ? lookingAt(person, factory) : null;
 }
 
 /** Joins with an owner code, for a new partner or an existing account. */
@@ -105,6 +137,7 @@ export function fakeJoinFactory(person: Profile, name: string, code: string): Pr
   factory.owners.push(asOwner(person, false));
   write(list);
   crossOutInviteCode(code);
+  remember(person, factory.id);
   return lookingAt(person, factory);
 }
 

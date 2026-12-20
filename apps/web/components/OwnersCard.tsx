@@ -8,8 +8,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FactoryOwner, InviteCode } from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
-import { createInviteCode as fakeCreateCode } from '../auth/fakeAccounts';
-import { myUnusedCodes } from '../auth/inviteCodes';
+import {
+  createInviteCode as fakeCreateCode,
+  listInviteCodes as fakeCodes,
+} from '../auth/fakeAccounts';
 import { factoryOwners, removeOwner } from '../data/factoriesApi';
 import { errorSentence } from '../language/errorText';
 import { formatDateTime } from '../language/format';
@@ -34,7 +36,11 @@ export function OwnersCard() {
     if (!profile) return;
     try {
       setOwners(await factoryOwners(profile));
-      setCodes((await myUnusedCodes()).filter((c) => c.role === 'owner'));
+      // The database already lists only this factory's codes; the fake list is filtered here.
+      const all = api
+        ? await api.listInviteCodes()
+        : fakeCodes().filter((c) => c.factory_name === profile.factory?.name);
+      setCodes(all.filter((c) => c.role === 'owner'));
     } catch (error) {
       setErrorText(errorSentence(error, language));
     }

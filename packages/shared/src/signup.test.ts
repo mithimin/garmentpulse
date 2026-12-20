@@ -377,6 +377,15 @@ describe('partner owners and several factories', () => {
     expect(calls.map((c) => c.name)).toEqual(['check_invite_code']);
   });
 
+  it('refuses a manager code on the partner form, creating nothing', async () => {
+    const { client, calls } = fakeClient({ check: { data: { role: 'manager' } } });
+    const failure = await failureOf(
+      signUpWithCode(client, { ...GOOD, platform: 'web', factoryName: 'Blue Thread' }),
+    );
+    expect(failure.code).toBe('INVALID_CODE');
+    expect(calls.map((c) => c.name)).toEqual(['check_invite_code']);
+  });
+
   it('calls the exact names from the contract', async () => {
     const { client, calls } = fakeClient();
     const api = createApi(client);
