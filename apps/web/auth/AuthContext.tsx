@@ -34,6 +34,7 @@ import {
   realSignUpOwner,
 } from './realAuth';
 import type { NewFactoryInput, SignUpInput } from './fakeAuth';
+import { markNewSignUp } from './tourMarker';
 
 const STORAGE_KEY = 'garmentpulse-web-user';
 
@@ -102,10 +103,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (backendIsReal) {
       const person = await realSignUp(input);
       setProfile(person);
+      markNewSignUp(person.id);
       return person;
     }
     const person = await fakeSignUp(input);
     setProfile(person);
+    markNewSignUp(person.id);
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(person));
     } catch {
@@ -128,10 +131,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (backendIsReal) {
       const person = await realCreateFactory(input);
       setProfile(person);
+      markNewSignUp(person.id);
       return person;
     }
     const person = await fakeCreateFactory(input);
     setProfile(person);
+    markNewSignUp(person.id);
     try {
       window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(person));
     } catch {
@@ -156,6 +161,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? await realJoinAsNewOwner(factoryName, code)
         : await fakeJoinAsNewOwner(factoryName, code);
       adoptProfile(person);
+      markNewSignUp(person.id);
       return person;
     },
     [adoptProfile],
