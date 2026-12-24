@@ -7,6 +7,7 @@
 // have resolved. The top bar comes from app/manager/layout.tsx. Owned by Mithi.
 
 import { DataGate } from '../../../components/DataGate';
+import { InviteCodeLink } from '../../../components/InviteCodeLink';
 import { TechniciansPanel } from '../../../components/TechniciansPanel';
 import { useManagerData } from '../../../data/ManagerData';
 import { useLanguage } from '../../../language/LanguageContext';
@@ -22,6 +23,7 @@ export default function TechniciansPage() {
         <h1>{screenText('techniciansPageTitle', language)}</h1>
         <p className="greeting-line">{screenText('techniciansPageSub', language)}</p>
       </div>
+      <InviteCodeLink role="manager" />
       <DataGate state={reports}>
         {(rows) => (
           <DataGate state={technicians}>

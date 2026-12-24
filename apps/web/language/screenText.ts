@@ -98,6 +98,7 @@ export const SCREEN_TEXT = {
   },
   createCode: { en: 'Create a manager code', bn: 'ম্যানেজার কোড বানান' },
   codeValidUntil: { en: 'Works until', bn: 'মেয়াদ শেষ' },
+  inviteWithCode: { en: 'Invite with a code', bn: 'কোড দিয়ে আমন্ত্রণ করুন' },
   menuInviteCodes: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
   forgotPasswordLink: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
   forgotTitle: { en: 'Forgot your password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },

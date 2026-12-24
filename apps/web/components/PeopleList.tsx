@@ -16,6 +16,7 @@ import { api } from '../lib/backend';
 import { banFakePerson, listFakePeople } from '../auth/fakePeople';
 import { Button } from './Button';
 import { Card } from './Card';
+import { InviteCodeLink } from './InviteCodeLink';
 import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
@@ -93,6 +94,7 @@ export function PeopleList(props: { mode: 'manager' | 'owner' }) {
         <h1>{screenText('menuPeople', language)}</h1>
         <p className="greeting-line">{help}</p>
       </div>
+      <InviteCodeLink role={props.mode} />
       {errorText ? (
         <p className="field-error" role="alert">
           {errorText}
