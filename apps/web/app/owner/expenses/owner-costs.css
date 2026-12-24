@@ -299,7 +299,7 @@
   margin: 0;
 }
 
-/* The limit box on the left, the set limits and every cost on the right. */
+/* The limit box on the left, the list of set limits on the right. */
 .owner-limits-row {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
@@ -317,29 +317,6 @@
   margin: 0;
 }
 
-.owner-limits-side {
-  display: flex;
-  flex-direction: column;
-  gap: 22px;
-  min-width: 0;
-}
-
-.cost-limit-card .limit-help {
-  margin: 8px 0 12px;
-  font-size: 14px;
-}
-
-/* A long list scrolls inside its box, so the cost cards below stay close. */
-.cost-limit-scroll {
-  max-height: 420px;
-  overflow-y: auto;
-}
-
-/* The machine name sits under the part name. */
-.cost-limit-card .table .cell-sub {
-  display: block;
-}
-
 .cost-limit-card .table th,
 .cost-limit-card .table td {
   padding-left: 10px;
@@ -354,7 +331,6 @@
 }
 
 /* An amount of money never breaks in two on a narrow phone. */
-.cost-limit-card .table td:nth-child(2),
-.cost-limit-card .table td:nth-child(3) {
+.cost-limit-card .table td:nth-child(2) {
   white-space: nowrap;
 }
