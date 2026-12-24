@@ -2,7 +2,7 @@
 
 // apps/web/app/manager/layout.tsx
 //
-// The frame shared by ALL manager pages (Dashboard, Machines, Technicians, Repair
+// The frame shared by ALL manager pages (Dashboard, Machines, Repair
 // costs, Factory setup, Invite codes):
 //   - the role door (only a manager gets in; others are sent away),
 //   - one shared copy of the reports and technicians (data/ManagerData.tsx) and of
@@ -60,12 +60,6 @@ function ManagerFrame({ children }: { children: ReactNode }) {
       href: '/manager/machines',
       icon: <Cog size={18} strokeWidth={1.8} aria-hidden="true" />,
       active: pathname.startsWith('/manager/machines'),
-    },
-    {
-      label: screenText('menuTechnicians', language),
-      href: '/manager/technicians',
-      icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
-      active: pathname.startsWith('/manager/technicians'),
     },
     {
       label: screenText('menuExpenses', language),

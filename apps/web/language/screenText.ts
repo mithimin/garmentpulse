@@ -167,7 +167,6 @@ export const SCREEN_TEXT = {
   menuName: { en: 'Main menu', bn: 'প্রধান মেনু' },
   menuDashboard: { en: 'Dashboard', bn: 'ড্যাশবোর্ড' },
   menuReports: { en: 'Reports', bn: 'রিপোর্ট' },
-  menuTechnicians: { en: 'Technicians', bn: 'টেকনিশিয়ান' },
   greetDay: { en: 'Have a good day', bn: 'আপনার দিনটি ভালো কাটুক' },
   queueOne: { en: '1 report needs a technician', bn: '১টি রিপোর্টে একজন টেকনিশিয়ান লাগবে' },
   queueMany: { en: '{n} reports need a technician', bn: '{n}টি রিপোর্টে টেকনিশিয়ান লাগবে' },
@@ -196,11 +195,6 @@ export const SCREEN_TEXT = {
   reportsPageSub: {
     en: 'Every report, with the ones that need a technician first.',
     bn: 'সব রিপোর্ট, যেগুলোতে টেকনিশিয়ান লাগবে সেগুলো আগে।',
-  },
-  techniciansPageTitle: { en: 'Technicians', bn: 'টেকনিশিয়ান' },
-  techniciansPageSub: {
-    en: 'Who is free, who is busy, and what they are working on.',
-    bn: 'কে ফ্রি, কে ব্যস্ত, আর কে কী কাজ করছেন।',
   },
   techJobsDone: { en: 'Reports resolved: {n}', bn: 'সমাধান করেছেন: {n}টি' },
   filterAll: { en: 'All', bn: 'সব' },

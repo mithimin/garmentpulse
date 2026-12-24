@@ -2183,3 +2183,8 @@ html[lang='bn'] .map-desk {
     display: none;
   }
 }
+
+/* The name stays beside the picture, and the labels and buttons go to the right. */
+.people-list .people-info {
+  flex: 1;
+}
