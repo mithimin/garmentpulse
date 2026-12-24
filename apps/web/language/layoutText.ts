@@ -58,6 +58,7 @@ const WORDS = {
     en: 'An unused worker code is holding a machine here. Wait until it is used or expires.',
     bn: 'একটি অব্যবহৃত শ্রমিক কোড এখানকার একটি মেশিন ধরে আছে। কোড ব্যবহার বা মেয়াদ শেষ হওয়া পর্যন্ত অপেক্ষা করুন।',
   },
+  removeAsk: { en: 'Remove "{name}"?', bn: '"{name}" সরাবেন?' },
   removeWarning: {
     en: '{count} machine(s) will be removed.',
     bn: '{count}টি মেশিন সরানো হবে।',

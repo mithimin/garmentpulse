@@ -17,6 +17,8 @@ import { banFakePerson, listFakePeople } from '../auth/fakePeople';
 import { Button } from './Button';
 import { Card } from './Card';
 import { InviteCodeLink } from './InviteCodeLink';
+import { ConfirmDialog } from './LayoutDialogs';
+import type { ConfirmRequest } from './LayoutDialogs';
 import { AvailabilityLabel } from './StatusLabel';
 import { initialsOf, technicianJobsDone, technicianLine } from './TechniciansPanel';
 import { errorSentence } from '../language/errorText';
@@ -38,7 +40,7 @@ export function PeopleList(props: {
   const { language } = useLanguage();
   const [people, setPeople] = useState<ManagedPerson[]>([]);
   const [errorText, setErrorText] = useState('');
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
   const [roleTab, setRoleTab] = useState<RoleTab>('all');
   const [query, setQuery] = useState('');
 
@@ -66,16 +68,18 @@ export function PeopleList(props: {
 
   // A ban is final: only active people get a Ban button.
   async function ban(person: ManagedPerson) {
-    setBusyId(person.id);
-    setErrorText('');
-    try {
-      if (api) await api.banPerson(person.id);
-      else banFakePerson(person.id);
-      setPeople(await readList());
-    } catch (error) {
-      setErrorText(errorSentence(error, language));
-    }
-    setBusyId(null);
+    if (api) await api.banPerson(person.id);
+    else banFakePerson(person.id);
+    setPeople(await readList());
+  }
+
+  /** The box in the middle of the screen; a failure is written inside it. */
+  function askBan(person: ManagedPerson, name: string) {
+    setConfirm({
+      title: screenText('banPerson', language),
+      text: screenText('banSure', language).replace('{name}', name),
+      run: () => ban(person),
+    });
   }
 
   // The dashboard's "View all technicians" link opens this tab straight away.
@@ -194,11 +198,7 @@ export function PeopleList(props: {
                   </div>
                   {technician ? <AvailabilityLabel availability={technician.availability} /> : null}
                   {person.banned ? null : (
-                    <Button
-                      kind="danger"
-                      onClick={() => ban(person)}
-                      disabled={busyId === person.id}
-                    >
+                    <Button kind="danger" onClick={() => askBan(person, name)}>
                       {screenText('banPerson', language)}
                     </Button>
                   )}
@@ -208,6 +208,13 @@ export function PeopleList(props: {
           </ul>
         )}
       </Card>
+      {confirm ? (
+        <ConfirmDialog
+          request={confirm}
+          onClose={() => setConfirm(null)}
+          onDone={() => setConfirm(null)}
+        />
+      ) : null}
     </>
   );
 }
