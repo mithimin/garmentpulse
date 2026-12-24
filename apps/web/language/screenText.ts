@@ -344,6 +344,18 @@ export const SCREEN_TEXT = {
     en: 'An AI writes these answers. They can be wrong. Do not type names or phone numbers.',
     bn: 'উত্তরগুলো এআই লেখে। ভুল হতে পারে। নাম বা ফোন নম্বর লিখবেন না।',
   },
+  assistantAskTitle: { en: 'Should I do this?', bn: 'এটা করবো?' },
+  assistantYes: { en: 'Yes, do it', bn: 'হ্যাঁ, করো' },
+  assistantCheck: {
+    en: 'Please check this, then choose Yes or No.',
+    bn: 'এটা দেখে নিন, তারপর হ্যাঁ বা না বেছে নিন।',
+  },
+  assistantDone: { en: 'Done.', bn: 'হয়ে গেছে।' },
+  assistantPartDone: {
+    en: 'Only some of this was done.',
+    bn: 'এর কিছুটা মাত্র হয়েছে।',
+  },
+  assistantNotDone: { en: 'Not done.', bn: 'করা হয়নি।' },
   assistantThinking: { en: 'Thinking...', bn: 'ভাবছি...' },
   assistantBusy: {
     en: 'Too many questions. Please try again later.',
