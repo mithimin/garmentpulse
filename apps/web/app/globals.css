@@ -2272,8 +2272,3 @@ html[lang='bn'] .map-desk {
   gap: var(--space-3);
   padding: var(--space-2) 0;
 }
-
-/* The name stays beside the picture, and the labels and buttons go to the right. */
-.people-list .people-info {
-  flex: 1;
-}
