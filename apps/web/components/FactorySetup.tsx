@@ -37,6 +37,14 @@ import { hintText } from '../language/hintText';
 const TABS = ['floors', 'types', 'machines', 'workers'] as const;
 type Tab = (typeof TABS)[number];
 
+/**
+ * Nobody types a Bangla name any more. One saved earlier is kept while the English
+ * name stays the same, so changing a floor or seat does not wipe it.
+ */
+function keptNameBn(old: { name: string; name_bn?: string | null } | undefined, name: string) {
+  return old && old.name === name.trim() ? (old.name_bn ?? null) : null;
+}
+
 export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const { language } = useLanguage();
   const layout = useBackendData(loadLayout);
@@ -118,18 +126,11 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
         maxLength: 40,
         hint: hintText('typeName', language),
       },
-      {
-        key: 'nameBn',
-        label: t('nameBn'),
-        value: type?.name_bn ?? '',
-        maxLength: 40,
-        hint: hintText('typeNameBn', language),
-      },
     ],
     save: (v) =>
       type
-        ? layoutApi.renameMachineType(type.id, v.name, v.nameBn || null)
-        : layoutApi.addMachineType(v.name, v.nameBn || null),
+        ? layoutApi.renameMachineType(type.id, v.name, keptNameBn(type, v.name))
+        : layoutApi.addMachineType(v.name, null),
   });
 
   const machineForm = (data: Layout, machine?: FactoryMachine): FormRequest => ({
@@ -176,13 +177,6 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
         maxLength: 3,
         hint: hintText('machineSeat', language),
       },
-      {
-        key: 'nameBn',
-        label: t('nameBn'),
-        value: machine?.name_bn ?? '',
-        maxLength: 80,
-        hint: hintText('typeNameBn', language),
-      },
     ],
     save: (v) => {
       const input = {
@@ -191,7 +185,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
         floorNumber: Number(v.floor),
         code: v.code || null,
         seat: v.seat || null,
-        nameBn: v.nameBn || null,
+        nameBn: keptNameBn(machine, v.name),
       };
       return machine ? layoutApi.updateMachine(machine.id, input) : layoutApi.addMachine(input);
     },

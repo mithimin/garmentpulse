@@ -30,7 +30,6 @@ const WORDS = {
   floorNumber: { en: 'Floor number (1 to 99)', bn: 'ফ্লোর নম্বর (১ থেকে ৯৯)' },
   name: { en: 'Name', bn: 'নাম' },
   nameOptional: { en: 'Name (optional)', bn: 'নাম (ইচ্ছা হলে)' },
-  nameBn: { en: 'Name in Bangla (optional)', bn: 'বাংলায় নাম (ইচ্ছা হলে)' },
   type: { en: 'Type', bn: 'ধরন' },
   code: { en: 'Code, like SM-01 (optional)', bn: 'কোড, যেমন SM-01 (ইচ্ছা হলে)' },
   codeShort: { en: 'Code', bn: 'কোড' },
