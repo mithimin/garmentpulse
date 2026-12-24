@@ -1,6 +1,7 @@
 -- A factory's phone number must have exactly 11 digits (for example
 -- 01712 345678). Spaces and dashes are allowed and not counted. Before this,
--- anything from 6 to 20 characters was accepted.
+-- anything from 6 to 20 characters was accepted. Bangla digits are accepted too
+-- and are saved as English digits.
 --
 -- Only create_factory changes. Factories that already exist keep their number.
 
@@ -14,7 +15,8 @@ declare
   v_me       uuid := (select auth.uid());
   v_factory  text := btrim(coalesce(create_factory.factory_name, ''));
   v_location text := btrim(coalesce(create_factory.location, ''));
-  v_phone    text := btrim(coalesce(create_factory.phone, ''));
+  v_phone    text := btrim(translate(coalesce(create_factory.phone, ''),
+                                     '০১২৩৪৫৬৭৮৯', '0123456789'));
   v_profile  public.profiles;
   v_email    text;
   v_meta     jsonb;

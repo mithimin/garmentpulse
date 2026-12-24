@@ -686,7 +686,7 @@ Apps use the ready-made helper `signUpOwner(client, { fullName, fullNameBn?, ema
 
 #### `create_factory(factory_name, location, phone)` — Web
 
-- **Inputs:** `factory_name` (1 to 80 characters after trimming); `location` (1 to 200 characters); `phone` (exactly 11 digits; spaces or dashes may be typed between them and are not counted; no `+`)
+- **Inputs:** `factory_name` (1 to 80 characters after trimming); `location` (1 to 200 characters); `phone` (exactly 11 digits, English or Bangla, saved as English; spaces or dashes may be typed between them and are not counted; no `+`)
 - **Returns:** the new owner's `Profile`. The factory starts empty, on the free plan, with the five part types.
 - **Rules:** a new account, or an owner adding another factory (section 4.19). Two factories may have the same name, but not two of the same owner (`NAME_TAKEN`).
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not an owner), `INVALID_INPUT`, `NAME_TAKEN`

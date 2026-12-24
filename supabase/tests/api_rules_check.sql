@@ -681,7 +681,7 @@
       {"name": "ONBOARD: 12 digits are too many", "email": "founder@example.com", "call": "select public.create_factory('Third factory', 'Gazipur', '017000000000')", "error": "INVALID_INPUT"},
       {"name": "ONBOARD: a + number is refused", "email": "founder@example.com", "call": "select public.create_factory('Third factory', 'Gazipur', '+8801700000000')", "error": "INVALID_INPUT"},
       {"name": "ONBOARD: a manager who has a factory cannot create one", "email": "farhan@example.com", "call": "select public.create_factory('Third factory', 'Gazipur', '01700 000000')", "error": "NOT_ALLOWED"},
-      {"name": "ONBOARD: the new owner creates the factory", "email": "founder@example.com", "call": "select public.create_factory('  Third factory ', ' Gazipur ', '01700 000000')", "check": "$1->>'role' = 'owner' and $1->'factory'->>'name' = 'Third factory'"},
+      {"name": "ONBOARD: the new owner creates the factory", "email": "founder@example.com", "call": "select public.create_factory('  Third factory ', ' Gazipur ', '০১৭০০ ০০০০০০')", "check": "$1->>'role' = 'owner' and $1->'factory'->>'name' = 'Third factory'"},
       {"name": "ONBOARD: the location and phone are saved", "role": "postgres", "call": "select to_jsonb(location || '|' || phone) from public.factories where name = 'Third factory'", "check": "$1 #>> '{}' = 'Gazipur|01700 000000'"},
       {"name": "ONBOARD: pressing the button twice makes no second factory", "email": "founder@example.com", "call": "select public.create_factory('Third factory', 'Gazipur', '01700 000000')", "error": "NAME_TAKEN"},
       {"name": "NEWFACTORY: exactly one factory was added", "role": "postgres", "call": "select to_jsonb(count(*)) from public.factories", "check": "($1 #>> '{}')::int = $NF_BEFORE + 1"},
