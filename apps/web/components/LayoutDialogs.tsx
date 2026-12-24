@@ -38,6 +38,10 @@ export type FormRequest = {
 export type ConfirmRequest = {
   title: string;
   text: string;
+  /** The word on the red button, when it is not the title. */
+  yes?: string;
+  /** Why it cannot be done now: shown in the box, and the button is off. */
+  blocked?: string;
   run: () => Promise<unknown>;
 };
 
@@ -163,15 +167,19 @@ export function ConfirmDialog({
     <Dialog label={request.title} onClose={onClose}>
       <h2>{request.title}</h2>
       <p className="dialog-sub">{request.text}</p>
-      {problem.text ? (
+      {request.blocked || problem.text ? (
         <p className="field-error" role="alert">
-          {problem.text}
+          {request.blocked ?? problem.text}
         </p>
       ) : null}
       <div className="dialog-actions layout-actions">
         <Button onClick={onClose}>{screenText('cancel', language)}</Button>
-        <Button kind="danger" onClick={() => void run()} disabled={busy}>
-          {request.title}
+        <Button
+          kind="danger"
+          onClick={() => void run()}
+          disabled={busy || Boolean(request.blocked)}
+        >
+          {request.yes ?? request.title}
         </Button>
       </div>
     </Dialog>

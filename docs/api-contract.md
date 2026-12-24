@@ -535,6 +535,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 - A floor is a number from 1 to 99 with an optional name (1 to 40 characters).
 - A machine type is a name (1 to 40 characters, unique ignoring capitals) with an optional Bangla name.
 - A machine needs a name (1 to 80, unique), a type and a floor. Its code, seat and Bangla name are optional. Codes and seats are saved in capitals. A code is unique; a seat is unique on its floor.
+- **Removing a machine in use (website, added 2026-12-24).** The database rule below stays. To remove a machine a worker has, or a floor or type with machines on it, the website first asks the manager, takes each machine from its worker (`set_worker_machine` with no machine), removes the machines and then the floor or type. It stops before changing anything when one has an unfinished report or an unused worker code. The manager then gives those workers a machine by hand from a notice. The phone asks for the profile every 10 seconds, so the machine updates there.
 - **Remove only hides.** Nothing is lost, and the manager can bring it back.
 - **Delete for ever** is a second step: it works only on something already removed (`NOT_REMOVED` otherwise).
 - A machine can be removed only when it has **no unfinished report**, **no worker** and **no unused worker code**. A removed machine leaves every list and the map and frees its seat, but old reports and repair costs still show it. Its name and code stay taken.
@@ -871,14 +872,19 @@ Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) dir
 Apps use the ready-made call `askAssistant` in `packages/shared`.
 
 - **Inputs:** `message` (text, 1 to 500 characters after trimming); `language` (`en` or `bn`); `history` (optional: up to the last 6 turns, each `{ from: 'user' | 'assistant', text }`)
-- **Returns:** `{ reply: string }`. A suggestion from an AI: it may be wrong.
+- **Returns:** `{ reply: string, actions?: AssistantAction[] }`. A suggestion from an AI: it may be wrong. `actions` is work the AI proposes (manager and owner only, see below).
 - **What the AI sees:** only what the person may already read.
   - A worker: their machine and their latest reports on it.
   - A technician: their open jobs, earlier problems on those machines that they handled, their own repair costs and the part limits.
   - The manager: report counts, machines by floor and type, open and newest resolved reports, which technicians are free or busy, repair costs and part limits.
   - The owner: the same, but without the free or busy list.
 - **Names:** email addresses and the names of workers, managers and owners are never sent. Technician names are swapped for codes (`TECH-1`) before sending and swapped back in the answer. Emails, long numbers and known names are removed from typed text. (Names the server does not know cannot be recognised.)
-- **Nothing is changed or saved:** the chatbot cannot create a report, change a job or send a cost, and chats are not stored.
+- **The server changes nothing,** and chats are not stored.
+- **Proposed work (added 2026-12-24).** The AI may propose work; the website shows each piece in a box and does it **only after the person presses Yes**, with the normal functions as that person, so every database rule still applies. The shape of `AssistantAction` is in `packages/shared/src/assistant.ts`. At most 20 in one answer.
+  - Manager: assign a technician; record an approved cost; add, rename or remove a floor or machine type; add, change, remove or bring back a machine; give or take a worker's machine.
+  - Owner: add a part type; set a part's limit.
+  - Never: approve or reject a cost, make an invite code, ban a person, delete for ever, remove an owner. Workers and technicians get no proposals. A whole layout is still designed with `design_layout` (4.13).
+  - For the manager, worker names are swapped for codes (`WORKER-1`) like technician names.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)
 
 #### `use_assistant_quota()` — called by the chatbot server

@@ -45,7 +45,7 @@ async function loadExpenseLimit(): Promise<ExpenseLimit> {
 export const useExpenses = () => useBackendData(loadExpenses, true, 'expenses');
 export const useExpenseLimit = () => useBackendData(loadExpenseLimit);
 
-async function loadPartTypes(): Promise<PartType[]> {
+export async function loadPartTypes(): Promise<PartType[]> {
   return api ? api.listPartTypes() : getFakePartTypes();
 }
 

@@ -861,7 +861,8 @@ html {
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  /* Above the chat panel (60), which can open a box too. */
+  z-index: 70;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -879,6 +880,7 @@ html {
   color: var(--text);
 }
 .dialog-sub {
+  white-space: pre-line;
   margin: var(--space-1) 0 var(--space-4);
   color: var(--soft-text);
 }
@@ -2251,4 +2253,22 @@ html[lang='bn'] .map-desk {
 }
 .workers-actions > p {
   margin: 0 0 0 auto;
+}
+
+/* The manager's notice: workers who have no machine. */
+.needs-machine {
+  margin-bottom: var(--space-5);
+}
+.needs-machine ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.needs-machine li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
 }
