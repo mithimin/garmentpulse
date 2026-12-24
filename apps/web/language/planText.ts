@@ -69,12 +69,15 @@ const WORDS = {
   cancel: { en: 'Cancel', bn: 'বাতিল' },
   tryAgain: { en: 'Try again', bn: 'আবার চেষ্টা করুন' },
   finish: { en: 'Done', bn: 'শেষ' },
-  paymentsTitle: { en: 'Payments', bn: 'পেমেন্ট' },
-  paymentsNone: { en: 'No payments yet.', bn: 'এখনো কোনো পেমেন্ট নেই।' },
-  paymentPaid: { en: 'Paid', bn: 'পরিশোধ হয়েছে' },
-  paymentFailed: { en: 'Declined', bn: 'ফিরিয়ে দেওয়া হয়েছে' },
-  paymentWaiting: { en: 'Waiting for payment', bn: 'পেমেন্টের অপেক্ষায়' },
-  coversUntil: { en: 'Covers until', bn: 'মেয়াদ শেষ' },
+  contactUs: { en: 'Contact us', bn: 'যোগাযোগ করুন' },
+  contactHelp: {
+    en: 'Ask us about the paid plan.',
+    bn: 'পেইড প্ল্যান সম্পর্কে আমাদের জিজ্ঞাসা করুন।',
+  },
+  contactEmail: { en: 'Email', bn: 'ইমেইল' },
+  contactPhone: { en: 'Phone', bn: 'ফোন' },
+  contactMissing: { en: 'Not added yet', bn: 'এখনো যোগ করা হয়নি' },
+  close: { en: 'Close', bn: 'বন্ধ করুন' },
   paidUntilNote: { en: 'Paid plan covers until', bn: 'পেইড প্ল্যানের মেয়াদ শেষ' },
 } satisfies Record<string, Record<Language, string>>;
 
