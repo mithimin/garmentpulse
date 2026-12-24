@@ -5,7 +5,7 @@
 // It is done with the normal calls, as that person, so the database's rules still
 // apply. Without a real backend, `demoActions` makes a simple pretend proposal.
 
-import { ApiError, type AssistantAction, type Language } from '@garmentpulse/shared';
+import { ApiError, type WebAction, type Language } from '@garmentpulse/shared';
 import { localizeDigits } from '../language/format';
 import { actionText } from '../language/actionText';
 import { layoutApi } from './layoutApi';
@@ -14,7 +14,7 @@ import { assignTechnician, loadReports, loadTechnicians } from './useDashboardDa
 import { loadPartTypes, addPartType, recordExpense, setPartLimit } from './useExpenseData';
 
 /** One sentence for the card, saying exactly what will happen. */
-export function describeAction(action: AssistantAction, language: Language): string {
+export function describeAction(action: WebAction, language: Language): string {
   const values: Record<string, unknown> = { ...action };
   if (action.kind === 'add_floor') values.name = action.name ? ` (${action.name})` : '';
   let text = actionText(action.kind, language);
@@ -44,7 +44,7 @@ async function typeId(action: { machine_type_id: string | null; type: string }) 
   return found.id;
 }
 
-export async function runAction(action: AssistantAction): Promise<unknown> {
+export async function runAction(action: WebAction): Promise<unknown> {
   switch (action.kind) {
     case 'assign_technician':
       return assignTechnician(action.report_id, action.technician_id);
@@ -94,7 +94,7 @@ export async function runAction(action: AssistantAction): Promise<unknown> {
 }
 
 /** Fake mode only: there is no AI, so two kinds of request are recognised by word. */
-export async function demoActions(text: string, role: string): Promise<AssistantAction[]> {
+export async function demoActions(text: string, role: string): Promise<WebAction[]> {
   const lower = text.toLowerCase();
   if (role === 'manager' && /assign|send|পাঠা/.test(lower)) {
     const report = (await loadReports()).find((r) => r.status === 'waiting' && !r.technician);

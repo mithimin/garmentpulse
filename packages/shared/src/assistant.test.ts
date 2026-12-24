@@ -34,7 +34,7 @@ function pretend(role: string, quota: 'ok' | 'full' = 'ok') {
     if (address.endsWith('/get_my_profile')) {
       return json({ role, display_name: 'Nila Akter', machine: report.machine });
     }
-    if (address.endsWith('/list_my_reports') || address.endsWith('/list_my_jobs')) {
+    if (/list_my_(reports|report_history|jobs)$/.test(address)) {
       return json([report]);
     }
     if (address.endsWith('/list_my_expenses') || address.endsWith('/list_part_types')) {
@@ -223,10 +223,75 @@ describe('work the chatbot proposes', () => {
     ]);
   });
 
-  it('gives a worker no tools', async () => {
-    const { fetcher, sentToAi } = pretend('worker');
-    await handle(ask(question), settings, fetcher);
-    expect(sentToAi[0]).not.toContain('functionDeclarations');
+  const phone = async (role: string, calls: { name: string; args: object }[], job: object) => {
+    const written: string[] = [];
+    const fetcher = (async (url: string | URL | Request) => {
+      const name = String(url).split('/').pop()!;
+      const json = (body: unknown) => new Response(JSON.stringify(body));
+      if (name === 'get_my_profile') {
+        return json({ role, display_name: 'Nila Akter', machine: report.machine });
+      }
+      if (name === 'list_my_jobs') return json([job]);
+      if (name === 'list_part_types') return json([{ id: 'p1', name: 'Needle', limit: null }]);
+      if (name.startsWith('list_')) return json([]);
+      if (name === 'use_assistant_quota') return json({ left_this_hour: 19 });
+      if (String(url).startsWith(settings.supabaseUrl)) written.push(name);
+      return json({
+        candidates: [{ content: { parts: calls.map((functionCall) => ({ functionCall })) } }],
+      });
+    }) as typeof fetch;
+    const body = await (await handle(ask(question), settings, fetcher)).json();
+    expect(written).toEqual([]);
+    return body;
+  };
+  const job = { ...report, id: 'r1' };
+  const machine = 'Sewing machine 14';
+
+  it('lets a worker report their own machine, and nothing else', async () => {
+    const body = await phone(
+      'worker',
+      [
+        { name: 'report_problem', args: { description: 'Needle breaks' } },
+        { name: 'accept_job', args: { job: 'J-1' } },
+      ],
+      job,
+    );
+    expect(body.actions).toEqual([
+      { kind: 'create_report', machine_id: 'm1', machine, description: 'Needle breaks' },
+    ]);
+  });
+
+  it('lets a technician accept, start and send a cost in one answer', async () => {
+    const body = await phone(
+      'technician',
+      [
+        { name: 'accept_job', args: { job: 'J-1' } },
+        { name: 'start_job', args: { job: 'J-1' } },
+        {
+          name: 'send_repair_cost',
+          args: { job: 'J-1', part: 'needle', taka: 80, reason: 'Needles' },
+        },
+      ],
+      job,
+    );
+    expect(body.actions).toEqual([
+      { kind: 'accept_job', report_id: 'r1', machine },
+      { kind: 'update_job_status', report_id: 'r1', machine, status: 'in_progress' },
+      {
+        kind: 'submit_expense',
+        report_id: 'r1',
+        part_type_id: 'p1',
+        part: 'Needle',
+        machine,
+        amount: 80,
+        reason: 'Needles',
+      },
+    ]);
+  });
+
+  it('does not offer to finish a job that is not accepted', async () => {
+    const body = await phone('technician', [{ name: 'finish_job', args: { job: 'J-1' } }], job);
+    expect(body.actions).toBeUndefined();
   });
 });
 
