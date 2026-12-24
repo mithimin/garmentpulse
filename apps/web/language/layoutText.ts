@@ -30,7 +30,6 @@ const WORDS = {
   floorNumber: { en: 'Floor number (1 to 99)', bn: 'ফ্লোর নম্বর (১ থেকে ৯৯)' },
   name: { en: 'Name', bn: 'নাম' },
   nameOptional: { en: 'Name (optional)', bn: 'নাম (ইচ্ছা হলে)' },
-  nameBn: { en: 'Name in Bangla (optional)', bn: 'বাংলায় নাম (ইচ্ছা হলে)' },
   type: { en: 'Type', bn: 'ধরন' },
   code: { en: 'Code, like SM-01 (optional)', bn: 'কোড, যেমন SM-01 (ইচ্ছা হলে)' },
   codeShort: { en: 'Code', bn: 'কোড' },
@@ -56,9 +55,21 @@ const WORDS = {
   },
   save: { en: 'Save', bn: 'সেভ করুন' },
   takenOnRemove: {
-    en: 'This machine has a worker or a worker code. Free the machine first.',
-    bn: 'এই মেশিনে একজন শ্রমিক বা শ্রমিক কোড আছে। আগে মেশিনটি খালি করুন।',
+    en: 'An unused worker code is holding a machine here. Wait until it is used or expires.',
+    bn: 'একটি অব্যবহৃত শ্রমিক কোড এখানকার একটি মেশিন ধরে আছে। কোড ব্যবহার বা মেয়াদ শেষ হওয়া পর্যন্ত অপেক্ষা করুন।',
   },
+  removeAsk: { en: 'Remove "{name}"?', bn: '"{name}" সরাবেন?' },
+  removeWarning: {
+    en: '{count} machine(s) will be removed.',
+    bn: '{count}টি মেশিন সরানো হবে।',
+  },
+  willNeedMachine: {
+    en: 'These workers will need a new machine: {names}.',
+    bn: 'এই শ্রমিকদের নতুন মেশিন লাগবে: {names}।',
+  },
+  needMachineTitle: { en: 'Assign a machine', bn: 'মেশিন দিন' },
+  assignMachine: { en: 'Assign a machine', bn: 'মেশিন দিন' },
+  assignTo: { en: 'Assign a machine to {name}', bn: '{name}-কে মেশিন দিন' },
   checkBoxes: {
     en: 'Something typed is not right. Please check each box.',
     bn: 'লেখায় কিছু ভুল আছে। প্রতিটি ঘর দেখে নিন।',

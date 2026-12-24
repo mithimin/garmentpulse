@@ -20,6 +20,7 @@ import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { englishDigits, formatDateTime, formatTaka } from '../language/format';
 import { screenText } from '../language/screenText';
+import { hintText } from '../language/hintText';
 import { Button } from './Button';
 import { Card } from './Card';
 import { DataGate } from './DataGate';
@@ -85,7 +86,7 @@ export function PartLimitsCard() {
           <p className="limit-help">{screenText('partLimitsHelpReal', language)}</p>
           <DataGate state={parts}>
             {(list) => {
-              const chosen: PartType | undefined = list.find((p) => p.id === chosenId) ?? list[0];
+              const chosen: PartType | undefined = list.find((p) => p.id === chosenId);
               const current = chosen?.limit ?? null;
 
               async function save(event: FormEvent) {
@@ -152,7 +153,10 @@ export function PartLimitsCard() {
 
               return (
                 <div className="part-limits">
-                  <Field label={screenText('partPick', language)}>
+                  <Field
+                    label={screenText('partPick', language)}
+                    below={hintText('partPick', language)}
+                  >
                     {(id) => (
                       <SelectInput
                         id={id}
@@ -164,6 +168,7 @@ export function PartLimitsCard() {
                           setInvalid(false);
                         }}
                       >
+                        <option value="">{screenText('chooseOne', language)}</option>
                         {list.map((part) => (
                           <option key={part.id} value={part.id}>
                             {part.name}
@@ -173,7 +178,7 @@ export function PartLimitsCard() {
                     )}
                   </Field>
 
-                  <p className="limit-now">
+                  <p className="limit-now" hidden={!chosen}>
                     {current === null
                       ? screenText('partLimitNoneYet', language)
                       : screenText('partLimitCurrent', language).replace(
@@ -185,6 +190,7 @@ export function PartLimitsCard() {
                   <form className="limit-form" onSubmit={(event) => void save(event)} noValidate>
                     <Field
                       label={screenText('limitInputLabel', language)}
+                      hint={hintText('partLimit', language)}
                       error={invalid ? screenText('limitInvalid', language) : undefined}
                     >
                       {(fieldId) => (
@@ -246,6 +252,7 @@ export function PartLimitsCard() {
                   <form className="limit-form" onSubmit={(event) => void addPart(event)} noValidate>
                     <Field
                       label={screenText('partAddLabel', language)}
+                      hint={hintText('newPart', language)}
                       error={nameRefused ? screenText('partAddRefused', language) : undefined}
                     >
                       {(fieldId) => (

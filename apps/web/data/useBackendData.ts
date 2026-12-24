@@ -16,6 +16,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { supabase } from '../lib/backend';
 
+/** How often the data is asked for again, in milliseconds (the 5-second rule). */
+const REFRESH_MS = 5000;
+
+/** The Refresh button sends this so that every loaded list asks again now. */
+export const REFRESH_EVENT = 'garmentpulse-refresh';
+
 export function useBackendData<T>(
   load: () => Promise<T>,
   live = false,
@@ -44,6 +50,21 @@ export function useBackendData<T>(
 
   useEffect(() => {
     void reload();
+  }, [reload]);
+
+  // Some changes send no live update (for example a new technician signing up),
+  // so also ask again every few seconds while the page is being looked at, and
+  // at once when the person presses the Refresh button in the top bar.
+  useEffect(() => {
+    const again = () => void reload();
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') again();
+    }, REFRESH_MS);
+    window.addEventListener(REFRESH_EVENT, again);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener(REFRESH_EVENT, again);
+    };
   }, [reload]);
 
   const channelName = `web-${table}-${useId()}`;

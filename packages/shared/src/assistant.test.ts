@@ -137,6 +137,99 @@ describe('chatbot server', () => {
   });
 });
 
+describe('work the chatbot proposes', () => {
+  const tech = { id: 't1', display_name: 'Tariq Hasan' };
+  const worker = { id: 'w1', display_name: 'Nila Akter', machine: null };
+
+  function factory(role: string, calls: { name: string; args: object }[]) {
+    const sent: string[] = [];
+    const written: string[] = [];
+    const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
+      const name = String(url).split('/').pop()!;
+      const json = (body: unknown) => new Response(JSON.stringify(body));
+      if (name === 'get_my_profile') return json({ role, display_name: 'Farhan Ali' });
+      if (name === 'list_reports') {
+        return json([{ ...report, id: 'r1', technician: null }]);
+      }
+      if (name === 'list_technicians') return json([{ ...tech, availability: 'free' }]);
+      if (name === 'list_workers') return json([worker]);
+      if (name === 'list_factory_machines') {
+        return json([{ ...report.machine, type: null, worker: null }]);
+      }
+      if (name === 'list_part_types') return json([{ id: 'p1', name: 'Needle', limit: null }]);
+      if (name.startsWith('list_')) return json([]);
+      if (name === 'use_assistant_quota') return json({ left_this_hour: 19 });
+      if (url.toString().startsWith(settings.supabaseUrl)) written.push(name);
+      sent.push(String(init?.body));
+      return json({
+        candidates: [{ content: { parts: calls.map((functionCall) => ({ functionCall })) } }],
+      });
+    }) as typeof fetch;
+    return { fetcher, sent, written };
+  }
+
+  const run = async (role: string, calls: { name: string; args: object }[]) => {
+    const pretended = factory(role, calls);
+    const response = await handle(
+      ask({ message: 'Give Nila Akter a machine', language: 'en' }),
+      settings,
+      pretended.fetcher,
+    );
+    return { ...pretended, body: await response.json() };
+  };
+
+  it('turns codes and names into ids, changes nothing and hides names', async () => {
+    const { body, sent, written } = await run('manager', [
+      { name: 'assign_technician', args: { report: 'R-1', technician: 'TECH-1' } },
+      { name: 'set_worker_machine', args: { worker: 'WORKER-1', machine: 'SM-14' } },
+    ]);
+    expect(body.actions).toEqual([
+      {
+        kind: 'assign_technician',
+        report_id: 'r1',
+        technician_id: 't1',
+        machine: 'Sewing machine 14',
+        technician: 'Tariq Hasan',
+      },
+      {
+        kind: 'set_worker_machine',
+        worker_id: 'w1',
+        worker: 'Nila Akter',
+        machine_id: 'm1',
+        machine: 'Sewing machine 14',
+      },
+    ]);
+    expect(sent[0]).toContain('Give WORKER-1 a machine');
+    expect(sent[0]).not.toMatch(/Nila|Akter|Tariq|Hasan|Farhan/);
+    expect(written).toEqual([]);
+  });
+
+  it('has no tool for approving costs or making invite codes', async () => {
+    const { body, sent } = await run('owner', [
+      { name: 'decide_expense', args: { cost: 'C-1' } },
+      { name: 'assign_technician', args: { report: 'R-1', technician: 'TECH-1' } },
+    ]);
+    expect(body.actions).toBeUndefined();
+    expect(sent[0]).toContain('set_part_limit');
+    expect(sent[0]).not.toMatch(/"name":"(decide|approve|create_invite|assign|ban)/);
+  });
+
+  it('lets the owner set a part limit', async () => {
+    const { body } = await run('owner', [
+      { name: 'set_part_limit', args: { part: 'needle', taka: 500 } },
+    ]);
+    expect(body.actions).toEqual([
+      { kind: 'set_part_limit', part_type_id: 'p1', part: 'Needle', amount: 500 },
+    ]);
+  });
+
+  it('gives a worker no tools', async () => {
+    const { fetcher, sentToAi } = pretend('worker');
+    await handle(ask(question), settings, fetcher);
+    expect(sentToAi[0]).not.toContain('functionDeclarations');
+  });
+});
+
 describe('askAssistant', () => {
   const client = (data: unknown, error: unknown): FunctionsClient => ({
     functions: { invoke: () => Promise.resolve({ data, error }) },
