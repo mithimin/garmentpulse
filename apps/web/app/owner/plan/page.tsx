@@ -41,9 +41,15 @@ const ROWS: { label: PlanWord; free: PlanWord; paid: PlanWord }[] = [
 
 const PLANS: Plan[] = ['free', 'paid'];
 
-// The team's contact details for the "Contact us" box. Empty means "Not added yet".
-const CONTACT_EMAIL = '';
-const CONTACT_PHONE = '';
+// The team's contact details for the "Contact us" box.
+const CONTACT_EMAILS = [
+  'mdsakibuzzaman2005@gmail.com',
+  'mithiminhaz9@gmail.com',
+  'rubaiyareza00@gmail.com',
+];
+// A made-up number, only a placeholder. No Bangladeshi mobile number starts with
+// 010, so nobody's real phone rings if somebody calls it.
+const CONTACT_PHONE = '01048 273916';
 
 /** What one plan says about one row. The free numbers come from the shared limits. */
 function cell(row: (typeof ROWS)[number], plan: Plan, language: Language): string {
@@ -158,11 +164,17 @@ export default function OwnerPlanPage() {
           <dl className="plan-list">
             <div>
               <dt>{planText('contactEmail', language)}</dt>
-              <dd>{CONTACT_EMAIL || planText('contactMissing', language)}</dd>
+              <dd>
+                {CONTACT_EMAILS.map((email) => (
+                  <a key={email} className="plan-contact-email" href={`mailto:${email}`}>
+                    {email}
+                  </a>
+                ))}
+              </dd>
             </div>
             <div>
               <dt>{planText('contactPhone', language)}</dt>
-              <dd>{CONTACT_PHONE || planText('contactMissing', language)}</dd>
+              <dd className="plan-contact-phone">{CONTACT_PHONE}</dd>
             </div>
           </dl>
           <div className="dialog-actions">
