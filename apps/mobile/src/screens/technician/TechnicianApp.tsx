@@ -1,9 +1,9 @@
 // apps/mobile/src/screens/technician/TechnicianApp.tsx
 //
 // Everything a logged-in TECHNICIAN sees. It holds the blue top bar, the bottom
-// bar with 2 tabs (Jobs, History) and shows the screen of the chosen tab.
+// bar with 4 tabs (Jobs, Costs, History, Help) and shows the screen of the chosen tab.
 // Opening a job shows its page on top, with a back arrow in the top bar.
-// The History tab also has a back arrow that returns to Jobs. The Android phone's
+// The other tabs also have a back arrow that returns to Jobs. The Android phone's
 // back button does the same (see useBackAction).
 // A short beep plays when a new job is assigned (see useNewJobSound).
 // Works the same way as WorkerApp (no navigation library on purpose).
@@ -11,7 +11,7 @@
 
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { History, MessageCircle, Wrench } from 'lucide-react-native';
+import { Banknote, History, MessageCircle, Wrench } from 'lucide-react-native';
 import type { Profile } from '@garmentpulse/shared';
 import { BottomTabBar } from '../../components/BottomTabBar';
 import { ChatPanel } from '../../components/ChatPanel';
@@ -25,14 +25,15 @@ import { useReports } from '../../data/ReportsContext';
 import { useNewJobSound } from '../../data/useNewJobSound';
 import { useLanguage } from '../../language/LanguageContext';
 import { CHAT_TEXT } from '../../language/chatText';
-import { TECH_TEXT } from '../../language/screenText';
+import { COSTS_LIST_TEXT, TECH_TEXT } from '../../language/screenText';
 import { COLORS as C } from '../../theme';
 import { HistoryScreen } from './HistoryScreen';
 import { JobDetailScreen } from './JobDetailScreen';
 import { JobsScreen } from './JobsScreen';
+import { MyCostsScreen } from './MyCostsScreen';
 
 // 'help' is the chat for technicians (GP-55).
-type Tab = 'jobs' | 'history' | 'help';
+type Tab = 'jobs' | 'costs' | 'history' | 'help';
 
 type Props = {
   profile: Profile;
@@ -48,6 +49,7 @@ export function TechnicianApp({ profile, onLogout }: Props) {
 
   const tabs: readonly TabItem<Tab>[] = [
     { key: 'jobs', label: TECH_TEXT.tabJobs[language], Icon: Wrench },
+    { key: 'costs', label: COSTS_LIST_TEXT.tab[language], Icon: Banknote },
     { key: 'history', label: TECH_TEXT.tabHistory[language], Icon: History },
     { key: 'help', label: CHAT_TEXT.tabLabel[language], Icon: MessageCircle },
   ];
@@ -55,6 +57,7 @@ export function TechnicianApp({ profile, onLogout }: Props) {
   const openJob = listMyJobs(profile, true).find((job) => job.id === openJobId);
   const titles: Record<Tab, string> = {
     jobs: TECH_TEXT.jobsTitle[language],
+    costs: COSTS_LIST_TEXT.title[language],
     history: TECH_TEXT.historyTitle[language],
     help: CHAT_TEXT.title[language],
   };
@@ -64,7 +67,7 @@ export function TechnicianApp({ profile, onLogout }: Props) {
     setTab(next);
   }
 
-  // Where "back" goes: from a job to the list, from History to Jobs.
+  // Where "back" goes: from a job to the list, from another tab to Jobs.
   // On Jobs there is nowhere to go back to.
   const goBack = openJob
     ? () => setOpenJobId(null)
@@ -99,6 +102,8 @@ export function TechnicianApp({ profile, onLogout }: Props) {
           <JobDetailScreen profile={profile} job={openJob} />
         ) : tab === 'jobs' ? (
           <JobsScreen profile={profile} onOpenJob={setOpenJobId} />
+        ) : tab === 'costs' ? (
+          <MyCostsScreen />
         ) : tab === 'history' ? (
           <HistoryScreen profile={profile} onOpenJob={setOpenJobId} />
         ) : (
