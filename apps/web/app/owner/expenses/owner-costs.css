@@ -317,6 +317,10 @@
   margin: 0;
 }
 
+.cost-limit-card h2.cost-limit-second {
+  margin-top: 20px;
+}
+
 .cost-limit-card .limit-help {
   margin: 8px 0 12px;
   font-size: 14px;

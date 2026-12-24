@@ -2,10 +2,11 @@
 
 // apps/web/components/CostLimitTable.tsx
 //
-// The table beside the owner's part limit box: every repair cost, newest first, with
-// its part, its amount and that part's limit NOW. The page gives it the same part list
-// as the limit box, so a newly saved limit shows here at once. A cost keeps the status
-// it got when it was sent, so nothing here decides anything.
+// The box beside the owner's part limit box. First every part that has a limit, with
+// its name and that limit. Then every repair cost, newest first, with its part, its
+// amount and that part's limit NOW. The page gives it the same part list as the limit
+// box, so a newly saved limit shows here at once. A cost keeps the status it got when
+// it was sent, so nothing here decides anything.
 
 import type { Expense, PartType } from '@garmentpulse/shared';
 import { useLanguage } from '../language/LanguageContext';
@@ -24,10 +25,35 @@ type CostLimitTableProps = {
 export function CostLimitTable({ expenses, parts }: CostLimitTableProps) {
   const { language } = useLanguage();
   const rows = [...expenses].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const limited = parts.flatMap((part) => (part.limit ? [{ part, limit: part.limit }] : []));
 
   return (
     <Card className="card-list cost-limit-card">
-      <h2>{screenText('costLimitTitle', language)}</h2>
+      <h2>{screenText('setLimitsTitle', language)}</h2>
+      {limited.length === 0 ? (
+        <EmptyMessage text={screenText('setLimitsNone', language)} />
+      ) : (
+        <DataTable>
+          <thead>
+            <tr>
+              <th>{screenText('costLimitPart', language)}</th>
+              <th>{screenText('costLimitLimit', language)}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {limited.map(({ part, limit }) => (
+              <tr key={part.id}>
+                <td>
+                  <strong>{part.name}</strong>
+                </td>
+                <td>{formatTaka(limit.amount, language)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </DataTable>
+      )}
+
+      <h2 className="cost-limit-second">{screenText('costLimitTitle', language)}</h2>
       <p className="limit-help">{screenText('costLimitHelp', language)}</p>
       {rows.length === 0 ? (
         <EmptyMessage text={screenText('noExpenses', language)} />

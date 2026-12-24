@@ -485,6 +485,8 @@ export const SCREEN_TEXT = {
     bn: 'এখনো সীমা নেই। এই পার্টের খরচ আপনার জন্য অপেক্ষা করবে।',
   },
   partLimitCurrent: { en: 'Limit now: {amount}', bn: 'এখনকার সীমা: {amount}' },
+  setLimitsTitle: { en: 'Limits you have set', bn: 'আপনার দেওয়া সীমা' },
+  setLimitsNone: { en: 'No limit set yet.', bn: 'এখনো কোনো সীমা দেওয়া হয়নি।' },
   costLimitTitle: { en: 'Every cost and its limit', bn: 'সব খরচ ও তার সীমা' },
   costLimitHelp: {
     en: "The limit shown is the part's limit now. Changing it does not change old costs.",
