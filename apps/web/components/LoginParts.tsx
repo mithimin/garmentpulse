@@ -83,9 +83,11 @@ type PillFieldProps = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   /** Something at the right end of the box (the eye button). */
   trailing?: ReactNode;
+  /** What to write, with a short example. It shows inside the empty box. */
+  hint?: string;
 };
 
-export function PillField({ icon, label, trailing, ...input }: PillFieldProps) {
+export function PillField({ icon, label, trailing, hint, ...input }: PillFieldProps) {
   const id = useId();
   return (
     <div className="lc-field">
@@ -95,7 +97,7 @@ export function PillField({ icon, label, trailing, ...input }: PillFieldProps) {
       <span className="lc-field-icon" aria-hidden="true">
         {icon}
       </span>
-      <input id={id} className="lc-input" {...input} />
+      <input id={id} className="lc-input" {...input} placeholder={hint ?? input.placeholder} />
       {trailing}
     </div>
   );
@@ -104,7 +106,7 @@ export function PillField({ icon, label, trailing, ...input }: PillFieldProps) {
 export function PasswordField({
   label,
   ...input
-}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string; hint?: string }) {
   const { language } = useLanguage();
   const [shown, setShown] = useState(false);
   return (

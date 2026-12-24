@@ -54,13 +54,6 @@ const TOUR: Record<'manager' | 'owner', Card[]> = {
       },
     },
     {
-      title: { en: 'Technicians', bn: 'টেকনিশিয়ান' },
-      text: {
-        en: 'See which technicians are free or busy. Assign a free technician to a waiting report.',
-        bn: 'কোন টেকনিশিয়ান খালি বা ব্যস্ত দেখুন। অপেক্ষারত রিপোর্টে একজন খালি টেকনিশিয়ান দিন।',
-      },
-    },
-    {
       title: { en: 'Repair costs', bn: 'মেরামতের খরচ' },
       text: {
         en: 'Technicians send repair costs here. Approved costs wait for you to record them.',
@@ -77,8 +70,8 @@ const TOUR: Record<'manager' | 'owner', Card[]> = {
     {
       title: { en: 'People', bn: 'মানুষ' },
       text: {
-        en: 'See the workers and technicians of your factory. You can ban a person, and a ban cannot be undone.',
-        bn: 'আপনার কারখানার কর্মী ও টেকনিশিয়ানদের দেখুন। কাউকে ব্যান করতে পারবেন, এবং ব্যান আর ফেরানো যায় না।',
+        en: 'See the workers and technicians of your factory, and which technicians are free or busy. You can ban a person, and a ban cannot be undone.',
+        bn: 'আপনার কারখানার কর্মী ও টেকনিশিয়ানদের দেখুন, আর কোন টেকনিশিয়ান খালি বা ব্যস্ত তাও দেখুন। কাউকে ব্যান করতে পারবেন, এবং ব্যান আর ফেরানো যায় না।',
       },
     },
   ],
