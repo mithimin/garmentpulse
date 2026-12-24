@@ -488,6 +488,13 @@ export const SCREEN_TEXT = {
   setLimitsTitle: { en: 'Limits you have set', bn: 'আপনার দেওয়া সীমা' },
   setLimitsNone: { en: 'No limit set yet.', bn: 'এখনো কোনো সীমা দেওয়া হয়নি।' },
   costLimitPart: { en: 'Part', bn: 'পার্ট' },
+  costLimitTitle: { en: 'Every cost and its limit', bn: 'সব খরচ ও তার সীমা' },
+  costLimitHelp: {
+    en: "The limit shown is the part's limit now. Changing it does not change old costs.",
+    bn: 'এখানে পার্টের এখনকার সীমা দেখানো হয়। সীমা বদলালে পুরোনো খরচ বদলায় না।',
+  },
+  costLimitAmount: { en: 'Cost', bn: 'খরচ' },
+  costLimitNone: { en: 'No limit yet', bn: 'এখনো সীমা নেই' },
   costLimitLimit: { en: 'Limit now', bn: 'এখনকার সীমা' },
   partAddTitle: { en: 'Add a part', bn: 'নতুন পার্ট যোগ করুন' },
   partAddLabel: { en: 'Part name', bn: 'পার্টের নাম' },
