@@ -5,7 +5,7 @@
 // The owner's "Limit for each part" box on the Repair costs page. The owner picks
 // a part, sees its limit, types a new one and presses Save. The database keeps every
 // change, so the owner can change a limit as many times as needed. The owner can also
-// add a new part. The page passes the part list in, so the table of costs beside this
+// add a new part. The page passes the part list in, so the list of set limits beside this
 // box (CostLimitTable.tsx) sees a saved limit at once. A part up to its limit is
 // approved by itself, a bigger one (or a part with no limit) waits for the owner
 // (docs/api-contract.md section 4.8). Works with the real backend or the fake
