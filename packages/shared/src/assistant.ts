@@ -19,11 +19,34 @@ export type AssistantQuestion = {
 };
 
 /**
- * One piece of work the AI proposes to the manager or the owner. NOTHING has
+ * One piece of work the AI proposes to the person. NOTHING has
  * happened yet: the app must ask the person first, then do it with the normal
  * calls (createApi). The names are for showing; the ids are for the call.
  */
-export type AssistantAction =
+export type AssistantAction = PhoneAction | WebAction;
+
+/** Work for a worker or a technician (the phone app). */
+export type PhoneAction =
+  | { kind: 'create_report'; machine_id: string; machine: string; description: string }
+  | { kind: 'accept_job'; report_id: string; machine: string }
+  | {
+      kind: 'update_job_status';
+      report_id: string;
+      machine: string;
+      status: 'in_progress' | 'resolved';
+    }
+  | {
+      kind: 'submit_expense';
+      report_id: string;
+      part_type_id: string;
+      part: string;
+      machine: string;
+      amount: number;
+      reason: string;
+    };
+
+/** Work for the manager or the owner (the website). */
+export type WebAction =
   | {
       kind: 'assign_technician';
       report_id: string;
@@ -66,7 +89,10 @@ type ProposedMachine = {
   seat: string | null;
 };
 
-export type AssistantAnswer = { reply: string; actions: AssistantAction[] };
+export type AssistantAnswer<A extends AssistantAction = AssistantAction> = {
+  reply: string;
+  actions: A[];
+};
 
 /** The part of the Supabase client that is needed. */
 export type FunctionsClient = {
@@ -86,11 +112,11 @@ export async function askAssistant(
   return (await askAssistantWithActions(client, question)).reply;
 }
 
-/** The same, with the work the AI proposes (manager and owner only). */
-export async function askAssistantWithActions(
+/** The same, with the work the AI proposes. */
+export async function askAssistantWithActions<A extends AssistantAction = AssistantAction>(
   client: FunctionsClient,
   question: AssistantQuestion,
-): Promise<AssistantAnswer> {
+): Promise<AssistantAnswer<A>> {
   const { data, error } = await client.functions.invoke('assistant', {
     body: {
       message: question.message,
@@ -108,6 +134,6 @@ export async function askAssistantWithActions(
   const answer = data as { reply?: unknown; actions?: unknown } | null;
   const reply = answer?.reply;
   if (typeof reply !== 'string' || !reply) throw new ApiError('ASSISTANT_UNAVAILABLE');
-  const actions = Array.isArray(answer?.actions) ? (answer.actions as AssistantAction[]) : [];
+  const actions = Array.isArray(answer?.actions) ? (answer.actions as A[]) : [];
   return { reply, actions };
 }

@@ -14,8 +14,8 @@
 // and swapped back in the answer, so a manager can still ask who is free. Worker
 // names get codes too (WORKER-1), so a manager can ask to give one a machine.
 //
-// For the manager and the owner the AI may also PROPOSE work (see "work the AI may
-// PROPOSE" below). Nothing is changed here: the website asks the person first.
+// For every role the AI may also PROPOSE work (see "work the AI may PROPOSE"
+// below). Nothing is changed here: the app or website asks the person first.
 //
 // Contract: docs/api-contract.md section 4.11. Every role may ask (GP-56, GP-57).
 // Secrets it needs (set in Supabase, never in git): GEMINI_API_KEY, and optionally
@@ -95,6 +95,7 @@ type Machine = {
   seat?: string | null;
 };
 type Report = {
+  id: string;
   machine: Machine;
   description: string;
   status: string;
@@ -204,7 +205,7 @@ const ROLE_RULES: Record<string, string[]> = {
     'Answer the question they asked, first. For a machine problem, name the likely causes in everyday words.',
     'You may suggest easy, safe checks: look, listen, switch the machine off, or see whether the thread, cloth or plug looks wrong. Say these are suggestions and may be wrong.',
     'Never tell a worker to open a machine, remove covers, use tools, change parts or touch wires. A technician does that.',
-    'Suggest the "Report a problem" button only when the machine seems broken or the safe checks are not enough, and do not repeat it in every answer. You cannot send a report yourself. If asked, suggest a short description they can type.',
+    'When the machine seems broken or the safe checks are not enough, you may offer to send the report for them. Do not repeat the offer in every answer.',
     'If there is smoke, fire, a burning smell or electric shock, tell them to stop, move away and call someone at once.',
   ],
   technician: [
@@ -212,7 +213,6 @@ const ROLE_RULES: Record<string, string[]> = {
     'Suggest likely causes and safe checking steps for the machine problem, the simplest first.',
     'Always start with: switch off the machine and unplug it before opening it.',
     'Say clearly that these are suggestions and may be wrong.',
-    'You cannot change a job or send a cost. The technician does that in the app.',
   ],
   manager: [
     'You are talking to the factory manager on the website.',
@@ -296,9 +296,9 @@ function costFacts(costs: Expense[], codes: Codes, refOf: (c: Expense) => string
 const limitFacts = (parts: PartType[]) =>
   parts.map((p) => ({ part: p.name, limit_taka: p.limit?.amount ?? null }));
 
-// ---- work the AI may PROPOSE (manager and owner only) ----
+// ---- work the AI may PROPOSE ----
 // The AI never changes anything. It names what it wants done; this program turns
-// that into ids, and the website asks the person "yes or no" before doing it with
+// that into ids, and the app or website asks "yes or no" before doing it with
 // the person's own login. There is deliberately no tool for approving or
 // rejecting costs, making invite codes, banning, deleting for ever or removing an
 // owner: those stay with a person.
@@ -361,7 +361,47 @@ const OWNER_TOOLS: Tool[] = [
   }),
 ];
 
+const WORKER_TOOLS: Tool[] = [
+  tool('report_problem', "Send a problem report for the worker's own machine.", {
+    description: text,
+  }),
+];
+
+const TECHNICIAN_TOOLS: Tool[] = [
+  tool('accept_job', 'Accept a job that was assigned to you.', { job: text }),
+  tool('start_job', 'Mark an accepted job as in progress.', { job: text }),
+  tool('finish_job', 'Mark an accepted job as resolved (repaired).', { job: text }),
+  tool('send_repair_cost', 'Send a repair cost for a job that is started or resolved.', {
+    job: text,
+    part: text,
+    taka: num,
+    reason: text,
+  }),
+];
+
+const TOOLS: Record<string, Tool[]> = {
+  worker: WORKER_TOOLS,
+  technician: TECHNICIAN_TOOLS,
+  manager: MANAGER_TOOLS,
+  owner: OWNER_TOOLS,
+};
+
+const PHONE_DOING = [
+  'You can prepare work with the tools. The app then asks the person to press Yes, so never say the work is already done.',
+  'Only use a tool when the person clearly asks for that work. If something needed is missing or unclear, ask instead. Never make up a problem, a part, an amount or a reason.',
+];
+
 const DOING: Record<string, string[]> = {
+  worker: [
+    ...PHONE_DOING,
+    'For report_problem, write the description from what the worker said, short, in their own language. If they did not say what is wrong, ask.',
+  ],
+  technician: [
+    ...PHONE_DOING,
+    'Use job references (J-1) and exact part names from the FACTS.',
+    'A job must be accepted before it can be started or finished. You may call accept_job and then start_job in the same answer.',
+    'You have no tool for approving costs. The owner does that.',
+  ],
   manager: [
     'You can prepare work with the tools. The website then asks the manager to press Yes, so never say the work is already done.',
     'Only use a tool when the manager clearly asks for that work. If something needed is missing or unclear, ask instead.',
@@ -401,7 +441,25 @@ type Lookups = {
   floors: Floor[];
   types: Named[];
   parts: (PartType & { id: string })[];
+  /** Technician: their jobs by short reference. Worker: empty. */
+  jobs: Map<string, Report>;
+  /** Worker: their own machine. */
+  mine: Machine | null;
 };
+
+const noLookups = (): Lookups => ({
+  reports: new Map(),
+  costs: new Map(),
+  technicians: [],
+  workers: [],
+  machines: [],
+  removed: [],
+  floors: [],
+  types: [],
+  parts: [],
+  jobs: new Map(),
+  mine: null,
+});
 
 const word = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 const same = (a: unknown, b: unknown) => word(a).toLowerCase() === word(b).toLowerCase();
@@ -448,7 +506,54 @@ function toAction(
     return clean && clean.length <= max && !/\b(TECH|WORKER)-\d/i.test(clean) ? clean : null;
   };
 
+  const job = () => look.jobs.get(word(args.job).toUpperCase());
+  const acceptedNow = (j: Report) =>
+    j.accepted_at !== null || earlier.some((a) => a.kind === 'accept_job' && a.report_id === j.id);
+
   switch (name) {
+    case 'report_problem': {
+      const description = newName(args.description, 500);
+      if (!look.mine || !description) return null;
+      return {
+        kind: 'create_report',
+        machine_id: look.mine.id,
+        machine: look.mine.name,
+        description,
+      };
+    }
+    case 'accept_job': {
+      const j = job();
+      if (!j || j.status === 'resolved' || j.accepted_at !== null) return null;
+      return { kind: 'accept_job', report_id: j.id, machine: j.machine.name };
+    }
+    case 'start_job':
+    case 'finish_job': {
+      const j = job();
+      const status = name === 'start_job' ? 'in_progress' : 'resolved';
+      if (!j || !acceptedNow(j) || j.status === 'resolved') return null;
+      if (status === 'in_progress' && j.status !== 'waiting') return null;
+      return { kind: 'update_job_status', report_id: j.id, machine: j.machine.name, status };
+    }
+    case 'send_repair_cost': {
+      const j = job();
+      const part = look.parts.find((p) => same(p.name, args.part));
+      const taka = args.taka;
+      const reason = newName(args.reason, 500);
+      const started =
+        j?.status !== 'waiting' ||
+        earlier.some((a) => a.kind === 'update_job_status' && a.report_id === j.id);
+      if (!j || !part || !reason || !started) return null;
+      if (typeof taka !== 'number' || !(taka > 0 && taka <= 10_000_000)) return null;
+      return {
+        kind: 'submit_expense',
+        report_id: j.id,
+        part_type_id: part.id,
+        part: part.name,
+        machine: j.machine.name,
+        amount: Math.round(taka * 100) / 100,
+        reason,
+      };
+    }
     case 'assign_technician': {
       const report = look.reports.get(word(args.report).toUpperCase());
       const technician = coded(look.technicians, args.technician);
@@ -574,17 +679,27 @@ function toAction(
 /** What a worker's question may use: their own machine and reports. */
 async function workerFacts(db: Db, profile: Profile) {
   const reports = await db<Report[]>('list_my_reports');
-  const codes = nameCodes([], [profile, ...reports.flatMap((r) => [r.reported_by, r.technician])]);
+  const history = await db<Report[]>('list_my_report_history');
+  const everything = [...reports, ...history];
+  const codes = nameCodes(everything.map((r) => r.technician as Known).filter(Boolean), [
+    profile,
+    ...everything.map((r) => r.reported_by),
+  ]);
+  const reportFacts = (r: Report) => ({
+    machine: r.machine.name,
+    problem: codes.hide(r.description),
+    state: stateOf(r),
+    technician: codes.code(r.technician),
+    reported_on: r.created_at.slice(0, 10),
+  });
   const facts = {
     my_machine: profile.machine ? machineFacts(profile.machine) : null,
-    my_latest_reports: reports.slice(0, 5).map((r) => ({
-      problem: codes.hide(r.description),
-      status: r.status,
-      a_technician_is_assigned: r.technician !== null,
-      reported_on: r.created_at.slice(0, 10),
-    })),
+    my_latest_reports: reports.slice(0, 5).map(reportFacts),
+    my_report_history_total: history.length,
+    my_report_history: history.slice(0, 20).map(reportFacts),
   };
-  return { facts, codes };
+  const look: Lookups = { ...noLookups(), mine: profile.machine ?? null };
+  return { facts, codes, look };
 }
 
 /** A technician: their open jobs, earlier problems on those machines, their costs. */
@@ -601,13 +716,21 @@ async function technicianFacts(db: Db, profile: Profile) {
     ],
   );
   const open = reports.filter((r) => r.status !== 'resolved');
+  const past = reports.filter((r) => r.status === 'resolved');
+  // Short references the AI can use to point at one job.
+  const jobs = new Map([...open, ...past.slice(0, 10)].map((r, i) => [`J-${i + 1}`, r]));
+  const jobFacts = ([ref, r]: [string, Report]) => ({
+    ref,
+    ...machineFacts(r.machine),
+    problem: codes.hide(r.description),
+    status: r.status,
+    accepted: r.accepted_at !== null,
+    reported_on: r.created_at.slice(0, 10),
+  });
   const facts = {
-    my_open_jobs: open.map((r) => ({
-      ...machineFacts(r.machine),
-      problem: codes.hide(r.description),
-      status: r.status,
-      accepted: r.accepted_at !== null,
-    })),
+    my_open_jobs: [...jobs].filter(([, r]) => r.status !== 'resolved').map(jobFacts),
+    my_past_jobs_total: past.length,
+    my_newest_past_jobs: [...jobs].filter(([, r]) => r.status === 'resolved').map(jobFacts),
     earlier_problems_on_the_same_machine: reports
       .filter((r) => r.status === 'resolved' && open.some((o) => o.machine.id === r.machine.id))
       .slice(0, 3)
@@ -615,7 +738,8 @@ async function technicianFacts(db: Db, profile: Profile) {
     my_repair_costs: costFacts(costs, codes),
     part_limits: limitFacts(parts),
   };
-  return { facts, codes };
+  const look: Lookups = { ...noLookups(), jobs, parts: parts as (PartType & { id: string })[] };
+  return { facts, codes, look };
 }
 
 /** The manager and the owner: the whole factory, with the counting already done. */
@@ -712,6 +836,7 @@ async function factoryFacts(db: Db, profile: Profile) {
     part_limits: limitFacts(parts),
   };
   const look: Lookups = {
+    ...noLookups(),
     reports: openRefs,
     costs: costRefs,
     technicians,
@@ -777,8 +902,8 @@ export async function handle(
     // The facts: chosen field by field, so nothing else can slip through.
     const gathered = await gather(db, profile);
     const { facts, codes } = gathered;
-    const look = 'look' in gathered ? gathered.look : null;
-    const tools = !look ? [] : profile.role === 'manager' ? MANAGER_TOOLS : OWNER_TOOLS;
+    const look = gathered.look;
+    const tools = TOOLS[profile.role] ?? [];
 
     // Count the question (refuses after too many).
     await db('use_assistant_quota');
@@ -841,10 +966,9 @@ export async function handle(
     for (const call of calls.slice(0, MAX_ACTIONS)) {
       // Only this role's own tools count, whatever the AI says it wants.
       const allowed = tools.some((t) => t.name === call.name);
-      const action =
-        look && allowed
-          ? toAction(call.name!, call.args ?? {}, look, codes, question.language, actions)
-          : null;
+      const action = allowed
+        ? toAction(call.name!, call.args ?? {}, look, codes, question.language, actions)
+        : null;
       if (action) actions.push(action);
       else dropped = true;
     }

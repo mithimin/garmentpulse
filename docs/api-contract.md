@@ -872,18 +872,20 @@ Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) dir
 Apps use the ready-made call `askAssistant` in `packages/shared`.
 
 - **Inputs:** `message` (text, 1 to 500 characters after trimming); `language` (`en` or `bn`); `history` (optional: up to the last 6 turns, each `{ from: 'user' | 'assistant', text }`)
-- **Returns:** `{ reply: string, actions?: AssistantAction[] }`. A suggestion from an AI: it may be wrong. `actions` is work the AI proposes (manager and owner only, see below).
+- **Returns:** `{ reply: string, actions?: AssistantAction[] }`. A suggestion from an AI: it may be wrong. `actions` is work the AI proposes (see below).
 - **What the AI sees:** only what the person may already read.
-  - A worker: their machine and their latest reports on it.
-  - A technician: their open jobs, earlier problems on those machines that they handled, their own repair costs and the part limits.
+  - A worker: their machine, their latest reports on it and their report history.
+  - A technician: their open and newest past jobs, earlier problems on those machines that they handled, their own repair costs and the part limits.
   - The manager: report counts, machines by floor and type, open and newest resolved reports, which technicians are free or busy, repair costs and part limits.
   - The owner: the same, but without the free or busy list.
-- **Names:** email addresses and the names of workers, managers and owners are never sent. Technician names are swapped for codes (`TECH-1`) before sending and swapped back in the answer. Emails, long numbers and known names are removed from typed text. (Names the server does not know cannot be recognised.)
+- **Names:** email addresses and the names of workers, managers and owners are never sent. Technician names (also the ones on a worker's own reports) are swapped for codes (`TECH-1`) before sending and swapped back in the answer. Emails, long numbers and known names are removed from typed text. (Names the server does not know cannot be recognised.)
 - **The server changes nothing,** and chats are not stored.
-- **Proposed work (added 2026-12-24).** The AI may propose work; the website shows each piece in a box and does it **only after the person presses Yes**, with the normal functions as that person, so every database rule still applies. The shape of `AssistantAction` is in `packages/shared/src/assistant.ts`. At most 20 in one answer.
+- **Proposed work (added 2026-12-24).** The AI may propose work; the app or website shows each piece and does it **only after the person presses Yes**, with the normal functions as that person, so every database rule still applies. The shape of `AssistantAction` is in `packages/shared/src/assistant.ts`. At most 20 in one answer.
+  - Worker (added 2026-12-24): send a problem report for their own machine.
+  - Technician (added 2026-12-24): accept a job, start it, finish it, send a repair cost.
   - Manager: assign a technician; record an approved cost; add, rename or remove a floor or machine type; add, change, remove or bring back a machine; give or take a worker's machine.
   - Owner: add a part type; set a part's limit.
-  - Never: approve or reject a cost, make an invite code, ban a person, delete for ever, remove an owner. Workers and technicians get no proposals. A whole layout is still designed with `design_layout` (4.13).
+  - Never: approve or reject a cost, make an invite code, ban a person, delete for ever, remove an owner. A whole layout is still designed with `design_layout` (4.13).
   - For the manager, worker names are swapped for codes (`WORKER-1`) like technician names.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)
 

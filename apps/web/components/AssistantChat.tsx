@@ -17,7 +17,7 @@ import {
   MAX_ASSISTANT_MESSAGE_LENGTH,
   askAssistantWithActions,
   getApiErrorCode,
-  type AssistantAction,
+  type WebAction,
 } from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
 import { demoActions, describeAction, runAction } from '../data/assistantActions';
@@ -33,7 +33,7 @@ type ChatMessage = {
   id: number;
   from: 'you' | 'helper';
   text: string;
-  actions?: AssistantAction[];
+  actions?: WebAction[];
   /** Missing while the box is still open. */
   outcome?: Outcome;
 };
@@ -91,7 +91,7 @@ export function AssistantChat() {
   const doneSteps = useRef(0);
   const proposal = messages.find((m) => m.id === asking)?.actions;
 
-  async function doAll(actions: AssistantAction[]) {
+  async function doAll(actions: WebAction[]) {
     try {
       // After a failure, a second try starts where it stopped.
       while (doneSteps.current < actions.length) {
@@ -141,9 +141,9 @@ export function AssistantChat() {
     setWaiting(true);
     try {
       let reply: string;
-      let actions: AssistantAction[];
+      let actions: WebAction[];
       if (supabase) {
-        ({ reply, actions } = await askAssistantWithActions(supabase, {
+        ({ reply, actions } = await askAssistantWithActions<WebAction>(supabase, {
           message: clean,
           language,
           history: before.map((m) => ({

@@ -3,9 +3,9 @@
 // The sentences on the chatbot's "Yes or No" card, in English and Bangla. Words
 // in {curly brackets} are filled in (data/assistantActions.ts).
 
-import type { AssistantAction, Language } from '@garmentpulse/shared';
+import type { WebAction, Language } from '@garmentpulse/shared';
 
-type Key = AssistantAction['kind'] | 'take_worker_machine' | 'code' | 'seat';
+type Key = WebAction['kind'] | 'take_worker_machine' | 'code' | 'seat';
 
 const TEXT: Record<Key, Record<Language, string>> = {
   assign_technician: {
