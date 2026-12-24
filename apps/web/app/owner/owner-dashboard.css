@@ -194,6 +194,12 @@
   margin: 0 0 12px;
 }
 
+.owner-filters {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .owner-filter {
   font-size: 13px;
   padding: 6px 12px;

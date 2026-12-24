@@ -7,7 +7,7 @@
 //   - a month picker,
 //   - three count boxes: Waiting, In progress, Resolved,
 //   - four cost boxes: Total expense, Bought from outside, From stock, Outside instruments,
-//   - a "Materials and parts used" table with a Download button,
+//   - a "Materials and parts used" table with All / Outside / In stock filters and a Download button,
 //   - a "Cost by machine" panel with a bar for each machine and the total.
 // The side menu comes from app/owner/layout.tsx. The list of reports is on
 // app/owner/reports/page.tsx. With the real backend the costs come from it; with the
@@ -51,6 +51,9 @@ const TEXT = {
     purchaseCount: (n: number) => (n === 1 ? '1 purchase' : `${n} purchases`),
     hiredTool: (n: number) => (n === 1 ? '1 hired tool' : `${n} hired tools`),
     materials: 'Materials and parts used',
+    all: 'All',
+    outside: 'Outside',
+    inStock: 'In stock',
     date: 'Date',
     machine: 'Machine',
     part: 'Material / part',
@@ -91,6 +94,9 @@ const TEXT = {
     purchaseCount: (n: number) => `${n}টি কেনা`,
     hiredTool: (n: number) => `${n}টি ভাড়ার যন্ত্র`,
     materials: 'ব্যবহৃত উপাদান ও যন্ত্রাংশ',
+    all: 'সব',
+    outside: 'বাইরে',
+    inStock: 'স্টকে',
     date: 'তারিখ',
     machine: 'মেশিন',
     part: 'উপাদান / যন্ত্রাংশ',
@@ -117,6 +123,7 @@ const TEXT = {
   },
 };
 
+type Filter = 'all' | 'outside' | 'stock';
 type View = 'month' | 'year';
 
 /** One row of the materials table, whether it came from the backend or the demo. */
@@ -187,6 +194,7 @@ export default function OwnerPage() {
   // The year view: 0 = this year, -1 = last year, and so on.
   const [yearOffset, setYearOffset] = useState(0);
   const [view, setView] = useState<View>('month');
+  const [filter, setFilter] = useState<Filter>('all');
 
   const now = new Date();
   const list = reports.data ?? [];
@@ -238,6 +246,7 @@ export default function OwnerPage() {
 
   const total = monthRows.reduce((sum, r) => sum + r.amount, 0);
   const outsideRows = monthRows.filter((r) => r.source === 'outside');
+  const stockRows = monthRows.filter((r) => r.source === 'stock');
   const outsideTotal = outsideRows.reduce((sum, r) => sum + r.amount, 0);
   const outsidePercent = total > 0 ? Math.floor((outsideTotal / total) * 100) : 0;
 
@@ -249,6 +258,12 @@ export default function OwnerPage() {
   const rejectedCount = allExpenses.filter(
     (e: Expense) => e.status === 'rejected' && inPeriod(new Date(e.created_at), period, view),
   ).length;
+
+  // The table follows the filter pills.
+  const tableRows =
+    filter === 'all'
+      ? monthRows
+      : monthRows.filter((r) => r.source === (filter === 'outside' ? 'outside' : 'stock'));
 
   // Cost by machine: sum and count for each machine, biggest first.
   const byMachine = new Map<string, { name: string; amount: number; fixes: number }>();
@@ -419,6 +434,25 @@ export default function OwnerPage() {
         <section className="owner-panel" aria-labelledby="owner-materials-title">
           <div className="owner-panel-head">
             <h2 id="owner-materials-title">{t.materials}</h2>
+            <div className="owner-filters" role="group" aria-label={t.materials}>
+              {(
+                [
+                  ['all', t.all, monthRows.length],
+                  ['outside', t.outside, outsideRows.length],
+                  ['stock', t.inStock, stockRows.length],
+                ] as const
+              ).map(([key, label, count]) => (
+                <button
+                  key={key}
+                  type="button"
+                  className={`owner-filter${filter === key ? ' owner-filter-on' : ''}`}
+                  aria-pressed={filter === key}
+                  onClick={() => setFilter(key)}
+                >
+                  {label} {localizeDigits(String(count), language)}
+                </button>
+              ))}
+            </div>
           </div>
 
           {monthRows.length === 0 ? (
@@ -438,7 +472,7 @@ export default function OwnerPage() {
                 </tr>
               </thead>
               <tbody>
-                {monthRows.map((r) => (
+                {tableRows.map((r) => (
                   <tr key={r.id}>
                     <td>
                       {localizeDigits(
@@ -467,10 +501,12 @@ export default function OwnerPage() {
                     <td className="num">{money(r.amount, language)}</td>
                   </tr>
                 ))}
-                <tr className="owner-table-total">
-                  <td colSpan={5}>{view === 'year' ? t.totalYear : t.total}</td>
-                  <td className="num">{money(total, language)}</td>
-                </tr>
+                {filter === 'all' ? (
+                  <tr className="owner-table-total">
+                    <td colSpan={5}>{view === 'year' ? t.totalYear : t.total}</td>
+                    <td className="num">{money(total, language)}</td>
+                  </tr>
+                ) : null}
               </tbody>
             </table>
           )}
@@ -480,9 +516,9 @@ export default function OwnerPage() {
             <button
               type="button"
               className="owner-download"
-              disabled={monthRows.length === 0}
+              disabled={tableRows.length === 0}
               onClick={() =>
-                downloadCsv(monthRows, `materials-${periodLabel.replace(/\s+/g, '-')}.csv`)
+                downloadCsv(tableRows, `materials-${periodLabel.replace(/\s+/g, '-')}.csv`)
               }
             >
               {t.download}
