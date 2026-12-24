@@ -76,7 +76,6 @@ const WORDS = {
   },
   contactEmail: { en: 'Email', bn: 'ইমেইল' },
   contactPhone: { en: 'Phone', bn: 'ফোন' },
-  contactMissing: { en: 'Not added yet', bn: 'এখনো যোগ করা হয়নি' },
   close: { en: 'Close', bn: 'বন্ধ করুন' },
   paidUntilNote: { en: 'Paid plan covers until', bn: 'পেইড প্ল্যানের মেয়াদ শেষ' },
 } satisfies Record<string, Record<Language, string>>;

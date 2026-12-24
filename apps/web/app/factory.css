@@ -2375,3 +2375,16 @@ html[lang='bn'] .floor-now-title {
   padding: 5px 14px;
   font-size: 13px;
 }
+
+/* The team's emails in the "Contact us" box: one on each line, and a long one may
+   wrap on a narrow phone. */
+.plan-contact-email {
+  display: block;
+  color: inherit;
+  overflow-wrap: anywhere;
+}
+
+/* A phone number never breaks in two. */
+.plan-list dd.plan-contact-phone {
+  white-space: nowrap;
+}
