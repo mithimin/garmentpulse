@@ -6,7 +6,7 @@
 //   - a greeting ("Have a good day, Mr. Rahman") with today's date and a short line,
 //   - a month picker,
 //   - three count boxes: Waiting, In progress, Resolved,
-//   - four cost boxes: Total expense, Bought from outside, From stock, Outside instruments,
+//   - three cost boxes: Total expense, Waiting for your decision, Rejected costs,
 //   - a "Materials and parts used" table with All / Outside / In stock filters and a Download button,
 //   - a "Cost by machine" panel with a bar for each machine and the total.
 // The side menu comes from app/owner/layout.tsx. The list of reports is on
@@ -39,16 +39,12 @@ const TEXT = {
     totalExpense: 'Total expense',
     purchases: (n: number, m: number) => `${n} purchases in ${m} machines`,
     noPurchases: 'No approved costs this month',
-    boughtOutside: 'Bought from outside',
     fromStock: 'From stock',
     outsideInstruments: 'Outside instruments',
-    sourceNotRecorded: 'Not recorded yet',
     waitingOwner: 'Waiting for your decision',
     waitingCount: (n: number) => (n === 1 ? '1 cost to decide' : `${n} costs to decide`),
     rejectedCosts: 'Rejected costs',
     rejectedCount: (n: number) => (n === 1 ? '1 cost rejected' : `${n} costs rejected`),
-    share: (p: number) => `${p}% of total`,
-    purchaseCount: (n: number) => (n === 1 ? '1 purchase' : `${n} purchases`),
     hiredTool: (n: number) => (n === 1 ? '1 hired tool' : `${n} hired tools`),
     materials: 'Materials and parts used',
     all: 'All',
@@ -82,16 +78,12 @@ const TEXT = {
     totalExpense: 'মোট খরচ',
     purchases: (n: number, m: number) => `${n}টি কেনা, ${m}টি মেশিনে`,
     noPurchases: 'এই মাসে কোনো অনুমোদিত খরচ নেই',
-    boughtOutside: 'বাইরে থেকে কেনা',
     fromStock: 'স্টক থেকে',
     outsideInstruments: 'বাইরের যন্ত্রপাতি',
-    sourceNotRecorded: 'এখনো লেখা হয়নি',
     waitingOwner: 'আপনার সিদ্ধান্তের অপেক্ষায়',
     waitingCount: (n: number) => `${n}টি খরচ সিদ্ধান্তের অপেক্ষায়`,
     rejectedCosts: 'বাতিল খরচ',
     rejectedCount: (n: number) => `${n}টি খরচ বাতিল`,
-    share: (p: number) => `মোটের ${p}%`,
-    purchaseCount: (n: number) => `${n}টি কেনা`,
     hiredTool: (n: number) => `${n}টি ভাড়ার যন্ত্র`,
     materials: 'ব্যবহৃত উপাদান ও যন্ত্রাংশ',
     all: 'সব',
@@ -247,8 +239,6 @@ export default function OwnerPage() {
   const total = monthRows.reduce((sum, r) => sum + r.amount, 0);
   const outsideRows = monthRows.filter((r) => r.source === 'outside');
   const stockRows = monthRows.filter((r) => r.source === 'stock');
-  const outsideTotal = outsideRows.reduce((sum, r) => sum + r.amount, 0);
-  const outsidePercent = total > 0 ? Math.floor((outsideTotal / total) * 100) : 0;
 
   // Costs waiting for the owner now (all time, not only this month), and costs rejected in the period.
   // Only the real backend has these; the fake data shows zero.
@@ -286,9 +276,6 @@ export default function OwnerPage() {
 
   // "Mr. Rahman" is a title and a name, so the owner is greeted by the full name.
   const name = profile ? personName(profile, language) : '';
-
-  // Dash for a value the real backend does not have yet.
-  const notRecorded = t.sourceNotRecorded;
 
   return (
     <>
@@ -401,17 +388,6 @@ export default function OwnerPage() {
             {monthRows.length === 0
               ? t.noPurchases
               : localizeDigits(t.purchases(monthRows.length, machineCount), language)}
-          </div>
-        </div>
-        <div className="owner-cost-box">
-          <div className="owner-cost-label">{t.boughtOutside}</div>
-          <div className="owner-cost-number">
-            {api ? notRecorded : `BDT ${money(outsideTotal, language)}`}
-          </div>
-          <div className="owner-cost-note">
-            {api
-              ? ''
-              : `${localizeDigits(t.purchaseCount(outsideRows.length), language)} · ${localizeDigits(t.share(outsidePercent), language)}`}
           </div>
         </div>
         <div className="owner-cost-box">
