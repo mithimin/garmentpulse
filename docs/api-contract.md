@@ -831,7 +831,7 @@ One owner can have several factories and move between them. One factory can have
 - An **owner code** is an invite code with role `owner`: it works once, for 7 days, and only together with the factory's name. A partner counts as one person of the free plan.
 - A removed owner loses the factory at once. Their account and what they did stay. With no factory left they are like a new account: `get_my_profile()` answers `NOT_ALLOWED` and the website offers to create a factory or use a code.
 
-**A new partner** signs up on the website: "Do you have an existing factory?" **Yes** asks for the factory name, the owner code, name, email and password (`signUpWithCode` with `factoryName`; the database checks both). **No** makes an account and then a factory (section 4.10).
+**A new partner** signs up on the website like any new owner (section 4.10): name, email and password. The next page asks them to create a factory or to type an owner code. With a code they give the factory name and the code (`join_factory`; the database checks both).
 
 `create_invite_code('owner')` (section 4.7) is allowed for the factory's creator only. `list_invite_codes()` lists only the codes made for the factory being looked at. `check_invite_code` may answer `owner`. `create_factory` (section 4.10) also works for an owner who already has a factory: the new one becomes the one shown, and a name the same owner already uses is refused (`NAME_TAKEN`).
 

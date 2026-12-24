@@ -55,16 +55,6 @@ export const SCREEN_TEXT = {
   factoryNameLabel: { en: 'Factory name', bn: 'ফ্যাক্টরির নাম' },
   factoryNameHint: { en: 'Type your factory name', bn: 'আপনার ফ্যাক্টরির নাম লিখুন' },
   // Several factories and partner owners (GP-94). Bangla is a draft.
-  haveFactoryQuestion: {
-    en: 'Do you have an existing factory?',
-    bn: 'আপনার কি আগে থেকেই কোনো ফ্যাক্টরি আছে?',
-  },
-  haveFactoryHelp: {
-    en: 'Choose Yes if a partner already made it here and gave you an owner code.',
-    bn: 'আপনার পার্টনার যদি আগেই খুলে থাকেন আর মালিক কোড দিয়ে থাকেন, তাহলে হ্যাঁ বেছে নিন।',
-  },
-  yesWord: { en: 'Yes', bn: 'হ্যাঁ' },
-  noWord: { en: 'No', bn: 'না' },
   ownerCodeLabel: { en: 'Owner code', bn: 'মালিক কোড' },
   ownerCodeHint: { en: 'Code from your partner', bn: 'পার্টনারের দেওয়া কোড' },
   joinFactoryTitle: { en: 'Join a factory', bn: 'ফ্যাক্টরিতে যোগ দিন' },
