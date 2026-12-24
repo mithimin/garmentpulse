@@ -19,6 +19,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Role } from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
+import { REFRESH_EVENT } from '../data/useBackendData';
 import { Sidebar } from './Sidebar';
 import type { MenuItem } from './Sidebar';
 import { TopBar } from './TopBar';
@@ -53,6 +54,14 @@ export function SidebarShell({ role, menu, children, topExtra }: SidebarShellPro
     return () => document.removeEventListener('pointerdown', foldOnOutsideClick);
   }, [open]);
 
+  // Refresh: the shared lists ask again, and the page on screen is drawn from the
+  // start (a new `key`), so it reads its own lists again. No browser reload.
+  const [refreshCount, setRefreshCount] = useState(0);
+  function refresh() {
+    window.dispatchEvent(new Event(REFRESH_EVENT));
+    setRefreshCount((n) => n + 1);
+  }
+
   function toggle() {
     setOpen(!open);
   }
@@ -66,6 +75,7 @@ export function SidebarShell({ role, menu, children, topExtra }: SidebarShellPro
         onToggleSidebar={toggle}
         sidebarOpen={open}
         rightExtra={topExtra}
+        onRefresh={refresh}
       />
       <div className={open ? 'shell shell-open' : 'shell'}>
         {open ? (
@@ -75,7 +85,9 @@ export function SidebarShell({ role, menu, children, topExtra }: SidebarShellPro
             <div className="sidebar-backdrop" onClick={() => setOpen(false)} aria-hidden="true" />
           </>
         ) : null}
-        <main className="page">{children}</main>
+        <main className="page" key={refreshCount}>
+          {children}
+        </main>
         <AssistantWidget />
       </div>
     </>

@@ -101,6 +101,7 @@ export const SCREEN_TEXT = {
   copyCode: { en: 'Copy', bn: 'কপি করুন' },
   codeCopied: { en: 'Copied', bn: 'কপি হয়েছে' },
   copyFailed: { en: 'Could not copy', bn: 'কপি করা যায়নি' },
+  refreshPage: { en: 'Refresh', bn: 'রিফ্রেশ করুন' },
   inviteWithCode: { en: 'Invite with a code', bn: 'কোড দিয়ে আমন্ত্রণ করুন' },
   menuInviteCodes: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
   forgotPasswordLink: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },

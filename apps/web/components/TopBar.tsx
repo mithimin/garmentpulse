@@ -16,7 +16,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Bell, LogOut, Menu } from 'lucide-react';
+import { Bell, LogOut, Menu, RefreshCw } from 'lucide-react';
 import type { Role } from '@garmentpulse/shared';
 import { ROLE_LABELS } from '@garmentpulse/shared';
 import { useNotifications } from '../data/NotificationsData';
@@ -33,6 +33,8 @@ type TopBarProps = {
   sidebarOpen?: boolean;
   /** Extra control beside the sidebar button. */
   extra?: ReactNode;
+  /** Shows the Refresh button, and is called when it is pressed. */
+  onRefresh?: () => void;
   /** Extra control on the right, just before the bell. */
   rightExtra?: ReactNode;
 };
@@ -185,6 +187,7 @@ export function TopBar({
   sidebarOpen = false,
   extra,
   rightExtra,
+  onRefresh,
 }: TopBarProps) {
   const { language } = useLanguage();
   return (
@@ -225,6 +228,17 @@ export function TopBar({
           </button>
         ) : null}
         {rightExtra}
+        {onRefresh ? (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={screenText('refreshPage', language)}
+            title={screenText('refreshPage', language)}
+            onClick={onRefresh}
+          >
+            <RefreshCw size={22} strokeWidth={2.2} aria-hidden="true" />
+          </button>
+        ) : null}
         <NotificationBell />
 
         {/* The language switch lives in the sidebar on pages that have one. */}

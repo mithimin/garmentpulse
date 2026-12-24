@@ -2188,3 +2188,14 @@ html[lang='bn'] .map-desk {
 .people-list .people-info {
   flex: 1;
 }
+
+/* Narrow phones: smaller buttons, so Refresh and the bell both fit in the top bar. */
+@media (max-width: 480px) {
+  .topbar-has-sidebar .topbar-right {
+    gap: 6px;
+  }
+  .topbar-has-sidebar .topbar-right .icon-btn {
+    width: 40px;
+    height: 40px;
+  }
+}
