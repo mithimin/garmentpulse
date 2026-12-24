@@ -18,6 +18,7 @@ import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
 import { localizeDigits, typedNumber } from '../language/format';
+import { hintText } from '../language/hintText';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Field, TextInput } from './Field';
@@ -221,7 +222,10 @@ function FactoryDialog({
     <Dialog label={title} onClose={onClose}>
       <h2>{title}</h2>
       <form onSubmit={handleSubmit} noValidate>
-        <Field label={screenText('factoryNameLabel', language)}>
+        <Field
+          label={screenText('factoryNameLabel', language)}
+          hint={hintText(kind === 'create' ? 'factoryName' : 'joinFactoryName', language)}
+        >
           {(id) => (
             <TextInput
               id={id}
@@ -233,7 +237,10 @@ function FactoryDialog({
         </Field>
         {kind === 'create' ? (
           <>
-            <Field label={screenText('locationLabel', language)}>
+            <Field
+              label={screenText('locationLabel', language)}
+              hint={hintText('location', language)}
+            >
               {(id) => (
                 <TextInput
                   id={id}
@@ -243,7 +250,7 @@ function FactoryDialog({
                 />
               )}
             </Field>
-            <Field label={screenText('phoneLabel', language)}>
+            <Field label={screenText('phoneLabel', language)} hint={hintText('phone', language)}>
               {(id) => (
                 <TextInput
                   id={id}
@@ -256,7 +263,10 @@ function FactoryDialog({
             </Field>
           </>
         ) : (
-          <Field label={screenText('ownerCodeLabel', language)}>
+          <Field
+            label={screenText('ownerCodeLabel', language)}
+            hint={hintText('ownerCode', language)}
+          >
             {(id) => (
               <TextInput
                 id={id}

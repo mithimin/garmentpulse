@@ -25,6 +25,7 @@ import { errorSentence } from '../language/errorText';
 import { formatDateTime, formatTaka } from '../language/format';
 import { machineName, personName } from '../language/localNames';
 import { screenText } from '../language/screenText';
+import { hintText } from '../language/hintText';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Field, TextAreaInput } from './Field';
@@ -187,7 +188,11 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
       ) : canDecide && step === 'reject' ? (
         <>
           <div className="reject-box">
-            <Field label={screenText('rejectReasonLabel', language)} error={reasonError}>
+            <Field
+              label={screenText('rejectReasonLabel', language)}
+              hint={hintText('rejectReason', language)}
+              error={reasonError}
+            >
               {(id) => (
                 <TextAreaInput
                   id={id}

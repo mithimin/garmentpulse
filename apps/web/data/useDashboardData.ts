@@ -26,11 +26,11 @@ function newestFirst(reports: readonly Report[]): Report[] {
   return [...reports].sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
-async function loadReports(): Promise<Report[]> {
+export async function loadReports(): Promise<Report[]> {
   return api ? api.listReports() : newestFirst(getFakeReports());
 }
 
-async function loadTechnicians(): Promise<Technician[]> {
+export async function loadTechnicians(): Promise<Technician[]> {
   return api ? api.listTechnicians() : getFakeTechnicians();
 }
 
