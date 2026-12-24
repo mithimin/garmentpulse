@@ -535,6 +535,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 - A floor is a number from 1 to 99 with an optional name (1 to 40 characters).
 - A machine type is a name (1 to 40 characters, unique ignoring capitals) with an optional Bangla name.
 - A machine needs a name (1 to 80, unique), a type and a floor. Its code, seat and Bangla name are optional. Codes and seats are saved in capitals. A code is unique; a seat is unique on its floor.
+- **Removing a machine in use (website, added 2026-12-24).** The database rule below stays. To remove a machine a worker has, or a floor or type with machines on it, the website first asks the manager, takes each machine from its worker (`set_worker_machine` with no machine), removes the machines and then the floor or type. It stops before changing anything when one has an unfinished report or an unused worker code. The manager then gives those workers a machine by hand from a notice. The phone asks for the profile every 10 seconds, so the machine updates there.
 - **Remove only hides.** Nothing is lost, and the manager can bring it back.
 - **Delete for ever** is a second step: it works only on something already removed (`NOT_REMOVED` otherwise).
 - A machine can be removed only when it has **no unfinished report**, **no worker** and **no unused worker code**. A removed machine leaves every list and the map and frees its seat, but old reports and repair costs still show it. Its name and code stay taken.

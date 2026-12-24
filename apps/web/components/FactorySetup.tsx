@@ -18,13 +18,15 @@ import { DataGate } from './DataGate';
 import { DataTable } from './DataTable';
 import { DesignLayoutDialog } from './DesignLayoutDialog';
 import { InviteCodeLink } from './InviteCodeLink';
+import { NeedsMachine } from './NeedsMachine';
 import { SuggestMachinesDialog } from './SuggestMachinesDialog';
 import { ConfirmDialog, FormDialog } from './LayoutDialogs';
 import type { ConfirmRequest, FormRequest } from './LayoutDialogs';
 import { EmptyMessage } from './StateMessage';
 import { layoutApi, loadLayout } from '../data/layoutApi';
 import type { Layout } from '../data/layoutApi';
-import { useBackendData } from '../data/useBackendData';
+import { REFRESH_EVENT, useBackendData } from '../data/useBackendData';
+import { removeMachines } from '../data/removeFromLayout';
 import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { designLayoutText } from '../language/designLayoutText';
@@ -32,6 +34,7 @@ import { screenText } from '../language/screenText';
 import { layoutText } from '../language/layoutText';
 import { suggestText } from '../language/suggestText';
 import { machineName, personName } from '../language/localNames';
+import { localizeDigits } from '../language/format';
 import { hintText } from '../language/hintText';
 
 const TABS = ['floors', 'types', 'machines', 'workers'] as const;
@@ -58,13 +61,12 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const t = (key: Parameters<typeof layoutText>[0]) => layoutText(key, language);
 
   /** For the one-click actions (remove, bring back). */
-  async function act(run: () => Promise<unknown>, takenText?: string) {
+  async function act(run: () => Promise<unknown>) {
     setProblem('');
     try {
       await run();
     } catch (error) {
-      const taken = error instanceof Error && error.message === 'MACHINE_TAKEN';
-      setProblem(taken && takenText ? takenText : errorSentence(error, language));
+      setProblem(errorSentence(error, language));
     }
     await layout.reload();
   }
@@ -73,7 +75,8 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
     setForm(null);
     setConfirm(null);
     setProblem('');
-    void layout.reload();
+    // The lists and the "assign a machine" notice read again.
+    window.dispatchEvent(new Event(REFRESH_EVENT));
   }
 
   const askDelete = (name: string, run: () => Promise<unknown>) =>
@@ -85,6 +88,40 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
 
   const floorLabel = (floor: { number: number; name: string | null }) =>
     floor.name ? `${floor.number} · ${floor.name}` : String(floor.number);
+
+  /**
+   * Removing something with machines on it (or a worker's machine) takes those
+   * machines from their workers, so it asks first. An empty floor or type is
+   * removed at once.
+   */
+  function askRemove(
+    data: Layout,
+    machines: FactoryMachine[],
+    then: (() => Promise<unknown>) | null,
+  ) {
+    setProblem('');
+    if (machines.some((m) => m.code_waiting)) {
+      setProblem(t('takenOnRemove'));
+      return;
+    }
+    const run = async () => {
+      await removeMachines(machines);
+      await then?.();
+    };
+    if (machines.length === 0) {
+      void act(run);
+      return;
+    }
+    const names = machines.flatMap((m) => (m.worker ? [personName(m.worker, language)] : []));
+    const count = t('removeWarning').replace(
+      '{count}',
+      localizeDigits(String(machines.length), language),
+    );
+    const workers = names.length
+      ? ' ' + t('willNeedMachine').replace('{names}', names.join(', '))
+      : '';
+    setConfirm({ title: t('remove'), text: count + workers, run });
+  }
 
   // ---- the forms ----------------------------------------------------------
 
@@ -292,9 +329,12 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
                   {actions(
                     <>
                       {small(t('change'), () => setForm(floorForm(floor)))}
-                      {small(
-                        t('remove'),
-                        () => void act(() => layoutApi.removeFloor(floor.number)),
+                      {small(t('remove'), () =>
+                        askRemove(
+                          data,
+                          data.machines.filter((m) => m.floor === floor.number),
+                          () => layoutApi.removeFloor(floor.number),
+                        ),
                       )}
                     </>,
                   )}
@@ -335,9 +375,12 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
                   {actions(
                     <>
                       {small(t('change'), () => setForm(typeForm(type)))}
-                      {small(
-                        t('remove'),
-                        () => void act(() => layoutApi.removeMachineType(type.id)),
+                      {small(t('remove'), () =>
+                        askRemove(
+                          data,
+                          data.machines.filter((m) => m.type?.id === type.id),
+                          () => layoutApi.removeMachineType(type.id),
+                        ),
                       )}
                     </>,
                   )}
@@ -392,11 +435,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
                   {actions(
                     <>
                       {small(t('change'), () => setForm(machineForm(data, machine)))}
-                      {small(
-                        t('remove'),
-                        () =>
-                          void act(() => layoutApi.removeMachine(machine.id), t('takenOnRemove')),
-                      )}
+                      {small(t('remove'), () => askRemove(data, [machine], null))}
                     </>,
                   )}
                 </tr>
@@ -473,6 +512,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
           </div>
         ) : null}
       </div>
+      {canEdit ? <NeedsMachine /> : null}
       <div className="filter-tabs" role="group" aria-label={t('title')}>
         {TABS.map((name) => (
           <button

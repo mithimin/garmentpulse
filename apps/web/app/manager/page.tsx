@@ -20,6 +20,7 @@ import { useAuth } from '../../auth/AuthContext';
 import { CountBox } from '../../components/CountBox';
 import { DataGate } from '../../components/DataGate';
 import { ManagerMachineMap } from '../../components/ManagerMachineMap';
+import { NeedsMachine } from '../../components/NeedsMachine';
 import { TechniciansPanel } from '../../components/TechniciansPanel';
 import { useManagerData } from '../../data/ManagerData';
 import {
@@ -116,6 +117,7 @@ export default function DashboardPage() {
         />
       </div>
 
+      <NeedsMachine />
       <ManagerMachineMap />
 
       <div className="dashboard-grid">
