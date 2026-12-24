@@ -2,7 +2,8 @@
 //
 // The main component of GarmentPulse Mobile (workers and technicians).
 // It decides which screen to show:
-//   - nobody logged in       -> the login screen (or the sign-up screen, one tap away)
+//   - nobody logged in       -> the login screen (or the sign-up or "Forgot password"
+//                               screen, one tap away)
 //   - a worker logged in     -> the worker screens (Home, Report, My reports)
 //   - a technician logged in -> the technician screens (Jobs, History)
 // It also wraps everything in two "holders": one remembers the chosen language
@@ -18,6 +19,7 @@ import { logout as backendLogout } from './src/auth/realAuth';
 import { api } from './src/backend/supabase';
 import { ReportsProvider } from './src/data/ReportsContext';
 import { LanguageProvider } from './src/language/LanguageContext';
+import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
 import { TechnicianApp } from './src/screens/technician/TechnicianApp';
@@ -52,10 +54,14 @@ export default function App() {
     return () => clearInterval(timer);
   }, [personId]);
 
+  // True while the "Forgot password" screen is open.
+  const [showForgot, setShowForgot] = useState(false);
+
   const logout = () => {
     setProfile(null);
     // After logging out, always land on the login page (not the sign-up page).
     setShowSignUp(false);
+    setShowForgot(false);
     void backendLogout();
   };
 
@@ -64,8 +70,14 @@ export default function App() {
       {!profile ? (
         showSignUp ? (
           <SignUpScreen onSignedUp={setProfile} onGoToLogin={() => setShowSignUp(false)} />
+        ) : showForgot ? (
+          <ForgotPasswordScreen onGoToLogin={() => setShowForgot(false)} />
         ) : (
-          <LoginScreen onLoggedIn={setProfile} onGoToSignUp={() => setShowSignUp(true)} />
+          <LoginScreen
+            onLoggedIn={setProfile}
+            onGoToSignUp={() => setShowSignUp(true)}
+            onGoToForgotPassword={() => setShowForgot(true)}
+          />
         )
       ) : (
         // `key` makes a fresh holder for each person, so nobody sees the last person's data.

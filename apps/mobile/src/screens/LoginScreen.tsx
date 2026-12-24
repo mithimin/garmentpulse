@@ -64,9 +64,11 @@ type Props = {
   onLoggedIn: (profile: Profile) => void;
   /** Called when the person taps the link to the sign-up screen. */
   onGoToSignUp: () => void;
+  /** Called when the person taps "Forgot password?". */
+  onGoToForgotPassword: () => void;
 };
 
-export function LoginScreen({ onLoggedIn, onGoToSignUp }: Props) {
+export function LoginScreen({ onLoggedIn, onGoToSignUp, onGoToForgotPassword }: Props) {
   const { language } = useLanguage();
   const { width, height } = useWindowDimensions();
   const [email, setEmail] = useState('');
@@ -227,6 +229,15 @@ export function LoginScreen({ onLoggedIn, onGoToSignUp }: Props) {
                 )}
               </Pressable>
             </View>
+
+            <Pressable
+              accessibilityRole="link"
+              onPress={onGoToForgotPassword}
+              disabled={loading}
+              style={styles.forgotRow}
+            >
+              <Text style={styles.switchLink}>{LOGIN_TEXT.forgotLink[language]}</Text>
+            </Pressable>
 
             {(errorCode || roleMismatch) && (
               <View style={styles.errorBox} accessibilityRole="alert">
@@ -395,6 +406,7 @@ const styles = StyleSheet.create({
   switchText: { color: C.text, fontSize: 15 },
   switchLinkRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   switchLink: { color: LOGIN_BLUE, fontSize: 15, fontWeight: '600' },
+  forgotRow: { minHeight: 44, alignItems: 'flex-end', justifyContent: 'center' },
   secureRow: {
     flexDirection: 'row',
     alignItems: 'center',
