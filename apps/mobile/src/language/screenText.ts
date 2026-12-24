@@ -579,3 +579,33 @@ export const COST_ERROR_TEXT: Partial<Record<ApiErrorCode, Words>> = {
     bn: 'কিছু তথ্য ঠিক নেই। টাকার পরিমাণ, কারণ আর ছবিগুলো দেখুন।',
   },
 };
+
+/** Words on the technician's "My costs" tab (draft Bangla, needs a Bangla speaker). */
+export const COSTS_LIST_TEXT = {
+  tab: { en: 'Costs', bn: 'খরচ' },
+  title: { en: 'My costs', bn: 'আমার খরচ' },
+  none: { en: 'You have not sent any cost yet.', bn: 'আপনি এখনো কোনো খরচ পাঠাননি।' },
+  loading: { en: 'Loading your costs...', bn: 'আপনার খরচ আসছে...' },
+  failed: {
+    en: 'Could not load your costs. Pull down to try again.',
+    bn: 'খরচ আনা যায়নি। আবার চেষ্টা করতে নিচের দিকে টানুন।',
+  },
+  taka: { en: 'taka', bn: 'টাকা' },
+  why: { en: 'Why it was rejected:', bn: 'যে কারণে বাতিল হলো:' },
+} satisfies Record<string, Words>;
+
+/** The technician's work summary and earlier repairs on one machine. */
+export const HISTORY_TEXT = {
+  summaryTitle: { en: 'My work', bn: 'আমার কাজের হিসাব' },
+  week: { en: 'Fixed in the last 7 days', bn: 'গত ৭ দিনে ঠিক করেছেন' },
+  month: { en: 'Fixed in the last 30 days', bn: 'গত ৩০ দিনে ঠিক করেছেন' },
+  average: { en: 'Usual repair time (30 days)', bn: 'গড় মেরামতের সময় (৩০ দিন)' },
+  machineTitle: {
+    en: 'Your earlier repairs on this machine',
+    bn: 'এই মেশিনে আপনার আগের মেরামত',
+  },
+  machineNone: {
+    en: 'You have not repaired this machine before.',
+    bn: 'আপনি আগে এই মেশিন মেরামত করেননি।',
+  },
+} satisfies Record<string, Words>;

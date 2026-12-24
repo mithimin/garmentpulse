@@ -8,7 +8,8 @@
 // forward (docs/api-contract.md 2.6). The page also shows the machine and WHERE it
 // stands (floor, row, seat) in big letters, what the worker wrote, who reported it,
 // when, and a 4-step list (Assigned, Accepted, Fixing, Done) that also shows how
-// long the repair took once the job is finished.
+// long the repair took once the job is finished. Below that are this technician's
+// earlier repairs on the same machine.
 // If the (fake) backend refuses, a friendly sentence is shown under the buttons.
 // Owned by Rubaiya.
 
@@ -29,7 +30,13 @@ import { useLanguage } from '../../language/LanguageContext';
 import { formatDateTime } from '../../language/format';
 import { machinePlace } from '../../language/machinePlace';
 import { repairTime } from '../../language/repairTime';
-import { COST_TEXT, ERROR_TEXT, TECH_TEXT, TRACK_TEXT } from '../../language/screenText';
+import {
+  COST_TEXT,
+  ERROR_TEXT,
+  HISTORY_TEXT,
+  TECH_TEXT,
+  TRACK_TEXT,
+} from '../../language/screenText';
 import { COLORS as C, SHARED_COLORS as S, SIZES } from '../../theme';
 import { machineName, personName } from '../../language/localNames';
 import { RepairCostScreen } from './RepairCostScreen';
@@ -41,7 +48,11 @@ type Props = {
 
 export function JobDetailScreen({ profile, job }: Props) {
   const { language } = useLanguage();
-  const { acceptJob, updateJobStatus } = useReports();
+  const { acceptJob, updateJobStatus, listMyJobs } = useReports();
+  // The newest three repairs this technician finished on this machine before.
+  const earlier = listMyJobs(profile, true)
+    .filter((j) => j.status === 'resolved' && j.machine.id === job.machine.id && j.id !== job.id)
+    .slice(0, 3);
   const [saving, setSaving] = useState(false);
   // When true, the repair cost form replaces the job page.
   const [showCost, setShowCost] = useState(false);
@@ -158,6 +169,23 @@ export function JobDetailScreen({ profile, job }: Props) {
         <View style={styles.tracker}>
           <VerticalSteps steps={steps} />
         </View>
+      </Card>
+
+      <Card>
+        <Text style={styles.cardTitle}>{HISTORY_TEXT.machineTitle[language]}</Text>
+        {earlier.length === 0 ? (
+          <Text style={styles.value}>{HISTORY_TEXT.machineNone[language]}</Text>
+        ) : (
+          earlier.map((old) => (
+            <View key={old.id}>
+              <Text style={styles.label}>
+                {formatDateTime(old.updated_at, language)}
+                {repairTime(old, language) ? `  ·  ${repairTime(old, language)}` : ''}
+              </Text>
+              <Text style={styles.value}>{old.description}</Text>
+            </View>
+          ))
+        )}
       </Card>
 
       {errorCode && (
