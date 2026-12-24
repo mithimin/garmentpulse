@@ -33,6 +33,20 @@ const TOUR: Record<'manager' | 'owner', Card[]> = {
       },
     },
     {
+      title: { en: 'Factory setup', bn: 'কারখানার বিন্যাস' },
+      text: {
+        en: 'Add, change or remove floors, machine types and machines. You can also give a machine to a worker.',
+        bn: 'ফ্লোর, মেশিনের ধরন আর মেশিন যোগ, বদল বা সরাতে পারবেন। কোনো কর্মীকে মেশিন দিতেও পারবেন।',
+      },
+    },
+    {
+      title: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
+      text: {
+        en: 'Make one-time codes for new workers and technicians. A code works once and ends after 7 days.',
+        bn: 'নতুন কর্মী ও টেকনিশিয়ানদের জন্য একবারের কোড বানান। কোড একবার কাজ করে এবং ৭ দিনে শেষ হয়।',
+      },
+    },
+    {
       title: { en: 'Dashboard', bn: 'ড্যাশবোর্ড' },
       text: {
         en: 'The start page. You see new reports, machines in progress, resolved fixes and free technicians. New reports appear live, within 5 seconds.',
@@ -47,24 +61,10 @@ const TOUR: Record<'manager' | 'owner', Card[]> = {
       },
     },
     {
-      title: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
-      text: {
-        en: 'Make one-time codes for new workers and technicians. A code works once and ends after 7 days.',
-        bn: 'নতুন কর্মী ও টেকনিশিয়ানদের জন্য একবারের কোড বানান। কোড একবার কাজ করে এবং ৭ দিনে শেষ হয়।',
-      },
-    },
-    {
       title: { en: 'Repair costs', bn: 'মেরামতের খরচ' },
       text: {
         en: 'Technicians send repair costs here. Approved costs wait for you to record them.',
         bn: 'টেকনিশিয়ানরা মেরামতের খরচ এখানে পাঠান। অনুমোদিত খরচ আপনার রেকর্ড করার অপেক্ষায় থাকে।',
-      },
-    },
-    {
-      title: { en: 'Factory setup', bn: 'কারখানার বিন্যাস' },
-      text: {
-        en: 'Add, change or remove floors, machine types and machines. You can also give a machine to a worker.',
-        bn: 'ফ্লোর, মেশিনের ধরন আর মেশিন যোগ, বদল বা সরাতে পারবেন। কোনো কর্মীকে মেশিন দিতেও পারবেন।',
       },
     },
     {
@@ -91,6 +91,20 @@ const TOUR: Record<'manager' | 'owner', Card[]> = {
       },
     },
     {
+      title: { en: 'Manager codes', bn: 'ম্যানেজার কোড' },
+      text: {
+        en: 'Make one-time codes for new managers. A code works once and ends after 7 days.',
+        bn: 'নতুন ম্যানেজারদের জন্য একবারের কোড বানান। কোড একবার কাজ করে এবং ৭ দিনে শেষ হয়।',
+      },
+    },
+    {
+      title: { en: 'Repair costs', bn: 'মেরামতের খরচ' },
+      text: {
+        en: 'Set a limit for each part type. A cost over its limit waits here for your yes or no.',
+        bn: 'প্রতিটি যন্ত্রাংশের জন্য একটি সীমা ঠিক করুন। সীমার বেশি খরচ আপনার হ্যাঁ বা না-এর জন্য এখানে অপেক্ষা করে।',
+      },
+    },
+    {
       title: { en: 'Dashboard', bn: 'ড্যাশবোর্ড' },
       text: {
         en: 'Three count boxes show how many reports are waiting, in progress, and resolved.',
@@ -105,24 +119,10 @@ const TOUR: Record<'manager' | 'owner', Card[]> = {
       },
     },
     {
-      title: { en: 'Repair costs', bn: 'মেরামতের খরচ' },
-      text: {
-        en: 'Set a limit for each part type. A cost over its limit waits here for your yes or no.',
-        bn: 'প্রতিটি যন্ত্রাংশের জন্য একটি সীমা ঠিক করুন। সীমার বেশি খরচ আপনার হ্যাঁ বা না-এর জন্য এখানে অপেক্ষা করে।',
-      },
-    },
-    {
       title: { en: 'Factory setup', bn: 'কারখানার বিন্যাস' },
       text: {
         en: 'Look at the floors, machine types and machines. Only the manager changes the factory layout.',
         bn: 'ফ্লোর, মেশিনের ধরন আর মেশিন দেখুন। কারখানার বিন্যাস শুধু ম্যানেজার বদলান।',
-      },
-    },
-    {
-      title: { en: 'Manager codes', bn: 'ম্যানেজার কোড' },
-      text: {
-        en: 'Make one-time codes for new managers. A code works once and ends after 7 days.',
-        bn: 'নতুন ম্যানেজারদের জন্য একবারের কোড বানান। কোড একবার কাজ করে এবং ৭ দিনে শেষ হয়।',
       },
     },
     {

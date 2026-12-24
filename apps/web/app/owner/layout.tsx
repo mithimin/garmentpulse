@@ -4,13 +4,16 @@
 //
 // The frame shared by the owner's pages (docs/mvp.md 2.5 and 3.1): the role door
 // (only an owner gets in), one shared copy of the repair costs
-// (data/ExpensesData.tsx), the denim top bar and a sidebar with FIVE pages:
-//   - Dashboard     (/owner)          the Waiting / In progress / Resolved count boxes,
-//   - Reports       (/owner/reports)  a read-only list of all reports,
-//   - Repair costs  (/owner/expenses) the expense limit and approving costs; its
+// (data/ExpensesData.tsx), the denim top bar and a sidebar with seven pages, in the
+// order the owner's work happens:
+//   - Manager codes (/owner/codes)    make one-time invite codes for new managers,
+//   - Repair costs  (/owner/expenses) the part limits and approving costs; its
 //                                     bubble counts the costs waiting for the owner,
+//   - Dashboard     (/owner)          the start page after login,
+//   - Reports       (/owner/reports)  a read-only list of all reports,
 //   - Factory setup (/owner/factory)  look at the floors and machines (no changes),
-//   - Manager codes (/owner/codes)    make one-time invite codes for new managers.
+//   - People        (/owner/people)   the managers, with ban (section 4.16),
+//   - Plan          (/owner/plan)     which plan the factory is on.
 // Owned by Mithi.
 
 import type { ReactNode } from 'react';
@@ -55,7 +58,21 @@ function OwnerFrame({ children }: { children: ReactNode }) {
   const expenses = useSharedExpenses();
   const reports = useReports();
 
+  // The menu follows the order the work happens in, first step at the top.
   const menu: MenuItem[] = [
+    {
+      label: screenText('ownerCodesTitle', language),
+      href: '/owner/codes',
+      icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/owner/codes'),
+    },
+    {
+      label: screenText('menuExpenses', language),
+      href: '/owner/expenses',
+      icon: <Receipt size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/owner/expenses'),
+      count: expenses.data?.filter(canDecideExpense).length,
+    },
     {
       label: screenText('menuDashboard', language),
       href: '/owner',
@@ -69,41 +86,24 @@ function OwnerFrame({ children }: { children: ReactNode }) {
       active: pathname.startsWith('/owner/reports'),
     },
     {
-      label: screenText('menuExpenses', language),
-      href: '/owner/expenses',
-      icon: <Receipt size={18} strokeWidth={1.8} aria-hidden="true" />,
-      active: pathname.startsWith('/owner/expenses'),
-      count: expenses.data?.filter(canDecideExpense).length,
+      label: layoutText('title', language),
+      href: '/owner/factory',
+      icon: <Factory size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/owner/factory'),
+    },
+    {
+      label: screenText('menuPeople', language),
+      href: '/owner/people',
+      icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/owner/people'),
+    },
+    {
+      label: planText('title', language),
+      href: '/owner/plan',
+      icon: <CreditCard size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/owner/plan'),
     },
   ];
-  menu.push({
-    label: layoutText('title', language),
-    href: '/owner/factory',
-    icon: <Factory size={18} strokeWidth={1.8} aria-hidden="true" />,
-    active: pathname.startsWith('/owner/factory'),
-  });
-  menu.push({
-    label: screenText('ownerCodesTitle', language),
-    href: '/owner/codes',
-    icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
-    active: pathname.startsWith('/owner/codes'),
-  });
-
-  // The People page (/owner/people): the managers, with ban (section 4.16).
-  menu.push({
-    label: screenText('menuPeople', language),
-    href: '/owner/people',
-    icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
-    active: pathname.startsWith('/owner/people'),
-  });
-
-  // The Plan page (/owner/plan): which plan the factory is on (GP-64).
-  menu.push({
-    label: planText('title', language),
-    href: '/owner/plan',
-    icon: <CreditCard size={18} strokeWidth={1.8} aria-hidden="true" />,
-    active: pathname.startsWith('/owner/plan'),
-  });
 
   return (
     <SidebarShell role="owner" menu={menu} topTitle={<FactorySwitcher />}>
