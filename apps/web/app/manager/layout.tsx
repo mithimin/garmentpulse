@@ -2,8 +2,8 @@
 
 // apps/web/app/manager/layout.tsx
 //
-// The frame shared by ALL manager pages (Dashboard, Machines, Repair
-// costs, Factory setup, Invite codes):
+// The frame shared by ALL manager pages (in menu order: Factory setup, Invite codes,
+// Dashboard, Machines, Repair costs, People):
 //   - the role door (only a manager gets in; others are sent away),
 //   - one shared copy of the reports and technicians (data/ManagerData.tsx) and of
 //     the repair costs (data/ExpensesData.tsx),
@@ -51,7 +51,20 @@ function ManagerFrame({ children }: { children: ReactNode }) {
   const factoryName = useAuth().profile?.factory?.name;
   const expenses = useSharedExpenses();
   const { reports } = useManagerData();
+  // The menu follows the order the work happens in, first step at the top.
   const menu: MenuItem[] = [
+    {
+      label: layoutText('title', language),
+      href: '/manager/factory',
+      icon: <Factory size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/manager/factory'),
+    },
+    {
+      label: screenText('menuInviteCodes', language),
+      href: '/manager/codes',
+      icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/manager/codes'),
+    },
     {
       label: screenText('menuDashboard', language),
       href: '/manager',
@@ -71,26 +84,13 @@ function ManagerFrame({ children }: { children: ReactNode }) {
       active: pathname.startsWith('/manager/expenses'),
       count: expenses.data?.filter(canRecordExpense).length,
     },
+    {
+      label: screenText('menuPeople', language),
+      href: '/manager/people',
+      icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
+      active: pathname.startsWith('/manager/people'),
+    },
   ];
-  menu.push({
-    label: layoutText('title', language),
-    href: '/manager/factory',
-    icon: <Factory size={18} strokeWidth={1.8} aria-hidden="true" />,
-    active: pathname.startsWith('/manager/factory'),
-  });
-  // Invite codes is the third item in the sidebar (after Dashboard and Machines).
-  menu.splice(2, 0, {
-    label: screenText('menuInviteCodes', language),
-    href: '/manager/codes',
-    icon: <KeyRound size={18} strokeWidth={1.8} aria-hidden="true" />,
-    active: pathname.startsWith('/manager/codes'),
-  });
-  menu.push({
-    label: screenText('menuPeople', language),
-    href: '/manager/people',
-    icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
-    active: pathname.startsWith('/manager/people'),
-  });
 
   return (
     <SidebarShell
