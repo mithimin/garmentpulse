@@ -11,6 +11,7 @@ import { Check, Copy } from 'lucide-react';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
 import { Button } from './Button';
+import { copyText } from './copyText';
 
 export function CopyCodeButton({ code }: { code: string }) {
   const { language } = useLanguage();
@@ -23,13 +24,8 @@ export function CopyCodeButton({ code }: { code: string }) {
   }, [result]);
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      setResult('codeCopied');
-    } catch {
-      // The browser did not allow it: say so instead of doing nothing.
-      setResult('copyFailed');
-    }
+    // If the browser allows neither way, say so instead of doing nothing.
+    setResult((await copyText(code)) ? 'codeCopied' : 'copyFailed');
   }
 
   const Icon = result === 'codeCopied' ? Check : Copy;
