@@ -18,13 +18,15 @@ import { DataGate } from './DataGate';
 import { DataTable } from './DataTable';
 import { DesignLayoutDialog } from './DesignLayoutDialog';
 import { InviteCodeLink } from './InviteCodeLink';
+import { NeedsMachine } from './NeedsMachine';
 import { SuggestMachinesDialog } from './SuggestMachinesDialog';
 import { ConfirmDialog, FormDialog } from './LayoutDialogs';
 import type { ConfirmRequest, FormRequest } from './LayoutDialogs';
 import { EmptyMessage } from './StateMessage';
 import { layoutApi, loadLayout } from '../data/layoutApi';
 import type { Layout } from '../data/layoutApi';
-import { useBackendData } from '../data/useBackendData';
+import { REFRESH_EVENT, useBackendData } from '../data/useBackendData';
+import { removeMachines } from '../data/removeFromLayout';
 import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { designLayoutText } from '../language/designLayoutText';
@@ -32,10 +34,19 @@ import { screenText } from '../language/screenText';
 import { layoutText } from '../language/layoutText';
 import { suggestText } from '../language/suggestText';
 import { machineName, personName } from '../language/localNames';
+import { localizeDigits } from '../language/format';
 import { hintText } from '../language/hintText';
 
 const TABS = ['floors', 'types', 'machines', 'workers'] as const;
 type Tab = (typeof TABS)[number];
+
+/**
+ * Nobody types a Bangla name any more. One saved earlier is kept while the English
+ * name stays the same, so changing a floor or seat does not wipe it.
+ */
+function keptNameBn(old: { name: string; name_bn?: string | null } | undefined, name: string) {
+  return old && old.name === name.trim() ? (old.name_bn ?? null) : null;
+}
 
 export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const { language } = useLanguage();
@@ -43,20 +54,19 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const [tab, setTab] = useState<Tab>('floors');
   const [form, setForm] = useState<FormRequest | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState<{ key: string; text: string } | null>(null);
   const [designing, setDesigning] = useState(false);
   const [suggesting, setSuggesting] = useState<Layout | null>(null);
 
   const t = (key: Parameters<typeof layoutText>[0]) => layoutText(key, language);
 
   /** For the one-click actions (remove, bring back). */
-  async function act(run: () => Promise<unknown>, takenText?: string) {
-    setProblem('');
+  async function act(key: string, run: () => Promise<unknown>) {
+    setProblem(null);
     try {
       await run();
     } catch (error) {
-      const taken = error instanceof Error && error.message === 'MACHINE_TAKEN';
-      setProblem(taken && takenText ? takenText : errorSentence(error, language));
+      setProblem({ key, text: errorSentence(error, language) });
     }
     await layout.reload();
   }
@@ -64,8 +74,9 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   function done() {
     setForm(null);
     setConfirm(null);
-    setProblem('');
-    void layout.reload();
+    setProblem(null);
+    // The lists and the "assign a machine" notice read again.
+    window.dispatchEvent(new Event(REFRESH_EVENT));
   }
 
   const askDelete = (name: string, run: () => Promise<unknown>) =>
@@ -77,6 +88,36 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
 
   const floorLabel = (floor: { number: number; name: string | null }) =>
     floor.name ? `${floor.number} · ${floor.name}` : String(floor.number);
+
+  /**
+   * Every removal opens a box in the middle of the screen first; anything that goes
+   * wrong is written in that box. Machines that go with it are taken from their
+   * workers, and the box says who will need a new one.
+   */
+  function askRemove(
+    name: string,
+    machines: FactoryMachine[],
+    then: (() => Promise<unknown>) | null,
+  ) {
+    setProblem(null);
+    const parts = [t('removeAsk').replace('{name}', name)];
+    // For a single machine the question already names it.
+    if (then && machines.length > 0) {
+      const count = localizeDigits(String(machines.length), language);
+      parts.push(t('removeWarning').replace('{count}', count));
+    }
+    const names = machines.flatMap((m) => (m.worker ? [personName(m.worker, language)] : []));
+    if (names.length > 0) parts.push(t('willNeedMachine').replace('{names}', names.join(', ')));
+    setConfirm({
+      title: t('remove'),
+      text: parts.join(' '),
+      blocked: machines.some((m) => m.code_waiting) ? t('takenOnRemove') : undefined,
+      run: async () => {
+        await removeMachines(machines);
+        await then?.();
+      },
+    });
+  }
 
   // ---- the forms ----------------------------------------------------------
 
@@ -118,18 +159,11 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
         maxLength: 40,
         hint: hintText('typeName', language),
       },
-      {
-        key: 'nameBn',
-        label: t('nameBn'),
-        value: type?.name_bn ?? '',
-        maxLength: 40,
-        hint: hintText('typeNameBn', language),
-      },
     ],
     save: (v) =>
       type
-        ? layoutApi.renameMachineType(type.id, v.name, v.nameBn || null)
-        : layoutApi.addMachineType(v.name, v.nameBn || null),
+        ? layoutApi.renameMachineType(type.id, v.name, keptNameBn(type, v.name))
+        : layoutApi.addMachineType(v.name, null),
   });
 
   const machineForm = (data: Layout, machine?: FactoryMachine): FormRequest => ({
@@ -176,13 +210,6 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
         maxLength: 3,
         hint: hintText('machineSeat', language),
       },
-      {
-        key: 'nameBn',
-        label: t('nameBn'),
-        value: machine?.name_bn ?? '',
-        maxLength: 80,
-        hint: hintText('typeNameBn', language),
-      },
     ],
     save: (v) => {
       const input = {
@@ -191,7 +218,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
         floorNumber: Number(v.floor),
         code: v.code || null,
         seat: v.seat || null,
-        nameBn: v.nameBn || null,
+        nameBn: keptNameBn(machine, v.name),
       };
       return machine ? layoutApi.updateMachine(machine.id, input) : layoutApi.addMachine(input);
     },
@@ -242,6 +269,11 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
           {items.map((item) => (
             <li key={item.key}>
               <span>{item.name}</span>
+              {problem?.key === item.key ? (
+                <span className="field-error" role="alert">
+                  {problem.text}
+                </span>
+              ) : null}
               {canEdit ? (
                 <span className="layout-row-actions">
                   {small(t('bringBack'), item.restore)}
@@ -298,9 +330,12 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
                   {actions(
                     <>
                       {small(t('change'), () => setForm(floorForm(floor)))}
-                      {small(
-                        t('remove'),
-                        () => void act(() => layoutApi.removeFloor(floor.number)),
+                      {small(t('remove'), () =>
+                        askRemove(
+                          `${t('floor')} ${floorLabel(floor)}`,
+                          data.machines.filter((m) => m.floor === floor.number),
+                          () => layoutApi.removeFloor(floor.number),
+                        ),
                       )}
                     </>,
                   )}
@@ -313,7 +348,8 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
           data.removedFloors.map((floor) => ({
             key: String(floor.number),
             name: `${t('floor')} ${floorLabel(floor)}`,
-            restore: () => void act(() => layoutApi.restoreFloor(floor.number)),
+            restore: () =>
+              void act(String(floor.number), () => layoutApi.restoreFloor(floor.number)),
             remove: () =>
               askDelete(`${t('floor')} ${floorLabel(floor)}`, () =>
                 layoutApi.deleteFloor(floor.number),
@@ -341,9 +377,12 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
                   {actions(
                     <>
                       {small(t('change'), () => setForm(typeForm(type)))}
-                      {small(
-                        t('remove'),
-                        () => void act(() => layoutApi.removeMachineType(type.id)),
+                      {small(t('remove'), () =>
+                        askRemove(
+                          machineName(type, language),
+                          data.machines.filter((m) => m.type?.id === type.id),
+                          () => layoutApi.removeMachineType(type.id),
+                        ),
                       )}
                     </>,
                   )}
@@ -356,7 +395,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
           data.removedTypes.map((type) => ({
             key: type.id,
             name: machineName(type, language),
-            restore: () => void act(() => layoutApi.restoreMachineType(type.id)),
+            restore: () => void act(type.id, () => layoutApi.restoreMachineType(type.id)),
             remove: () =>
               askDelete(machineName(type, language), () => layoutApi.deleteMachineType(type.id)),
           })),
@@ -398,10 +437,8 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
                   {actions(
                     <>
                       {small(t('change'), () => setForm(machineForm(data, machine)))}
-                      {small(
-                        t('remove'),
-                        () =>
-                          void act(() => layoutApi.removeMachine(machine.id), t('takenOnRemove')),
+                      {small(t('remove'), () =>
+                        askRemove(machineName(machine, language), [machine], null),
                       )}
                     </>,
                   )}
@@ -414,7 +451,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
           data.removedMachines.map((machine) => ({
             key: machine.id,
             name: machineName(machine, language),
-            restore: () => void act(() => layoutApi.restoreMachine(machine.id)),
+            restore: () => void act(machine.id, () => layoutApi.restoreMachine(machine.id)),
             remove: machine.has_history
               ? undefined
               : () =>
@@ -479,6 +516,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
           </div>
         ) : null}
       </div>
+      {canEdit ? <NeedsMachine /> : null}
       <div className="filter-tabs" role="group" aria-label={t('title')}>
         {TABS.map((name) => (
           <button
@@ -488,18 +526,13 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
             aria-pressed={name === tab}
             onClick={() => {
               setTab(name);
-              setProblem('');
+              setProblem(null);
             }}
           >
             {t(name)}
           </button>
         ))}
       </div>
-      {problem ? (
-        <p className="field-error layout-problem" role="alert">
-          {problem}
-        </p>
-      ) : null}
       <DataGate state={layout}>
         {(data) => <Card className="card-list layout-card">{views[tab](data)}</Card>}
       </DataGate>

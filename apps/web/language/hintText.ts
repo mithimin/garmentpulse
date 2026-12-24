@@ -32,7 +32,6 @@ const HINTS = {
   floorNumber: { en: 'e.g. 2', bn: 'যেমন: ২' },
   floorName: { en: 'e.g. Sewing floor', bn: 'যেমন: সেলাই ফ্লোর' },
   typeName: { en: 'e.g. Sewing machine', bn: 'যেমন: Sewing machine' },
-  typeNameBn: { en: 'e.g. সেলাই মেশিন', bn: 'যেমন: সেলাই মেশিন' },
   machineName: { en: 'e.g. Sewing machine 12', bn: 'যেমন: Sewing machine 12' },
   machineType: { en: 'What kind of machine it is.', bn: 'এটা কোন ধরনের মেশিন।' },
   machineFloor: { en: 'The floor where the machine stands.', bn: 'মেশিনটি কোন ফ্লোরে আছে।' },

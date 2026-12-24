@@ -11,7 +11,11 @@
 //     text), because Google's free plan lets people at Google read what is sent.
 //
 // Technician names are swapped for codes such as TECH-1 before anything is sent,
-// and swapped back in the answer, so a manager can still ask who is free.
+// and swapped back in the answer, so a manager can still ask who is free. Worker
+// names get codes too (WORKER-1), so a manager can ask to give one a machine.
+//
+// For the manager and the owner the AI may also PROPOSE work (see "work the AI may
+// PROPOSE" below). Nothing is changed here: the website asks the person first.
 //
 // Contract: docs/api-contract.md section 4.11. Every role may ask (GP-56, GP-57).
 // Secrets it needs (set in Supabase, never in git): GEMINI_API_KEY, and optionally
@@ -129,42 +133,47 @@ function wholeWord(name: string): RegExp {
 type Known = Person & { id?: string };
 
 /**
- * Gives each technician a code (TECH-1, TECH-2, ...). `hide` swaps their names for
- * the codes and removes every other personal detail. `show` swaps the codes back.
- * A name part that two technicians share is simply removed.
+ * Gives each technician a code (TECH-1, ...) and each worker a code (WORKER-1,
+ * ...). `hide` swaps their names for the codes and removes every other personal
+ * detail. `show` swaps the codes back. A name part that two of them share is
+ * simply removed.
  */
-export function nameCodes(technicians: Known[], others: Person[]) {
-  const list: Known[] = [];
-  for (const t of technicians) {
-    if (t && !list.some((x) => x?.id === t.id)) list.push(t);
-  }
-  const owners = new Map<string, Set<number>>();
-  list.forEach((t, index) => {
-    for (const word of nameWords([t])) {
-      const key = word.toLowerCase();
-      owners.set(key, (owners.get(key) ?? new Set()).add(index));
+export function nameCodes(technicians: Known[], others: Person[], workers: Known[] = []) {
+  const list: { code: string; person: NonNullable<Known> }[] = [];
+  for (const [prefix, group] of [
+    ['TECH', technicians],
+    ['WORKER', workers],
+  ] as const) {
+    let number = 0;
+    for (const person of group) {
+      if (person && !list.some((x) => x.person.id === person.id)) {
+        list.push({ code: `${prefix}-${++number}`, person });
+      }
     }
-  });
+  }
+  const owners = new Map<string, Set<string>>();
+  for (const { code, person } of list) {
+    for (const word of nameWords([person])) {
+      const key = word.toLowerCase();
+      owners.set(key, (owners.get(key) ?? new Set()).add(code));
+    }
+  }
   const words = [...owners.keys()].sort((a, b) => b.length - a.length);
   return {
     code(person: Known | null): string | null {
-      const index = list.findIndex((t) => t?.id === person?.id);
-      return person && index >= 0 ? `TECH-${index + 1}` : null;
+      return (person && list.find((x) => x.person.id === person.id)?.code) || null;
     },
     hide(text: string): string {
       let clean = text;
       for (const word of words) {
         const found = [...owners.get(word)!];
-        clean = clean.replace(
-          wholeWord(word),
-          found.length === 1 ? `TECH-${found[0]! + 1}` : '[name]',
-        );
+        clean = clean.replace(wholeWord(word), found.length === 1 ? found[0]! : '[name]');
       }
       return hidePersonalDetails(clean, others);
     },
     show(text: string, language: 'en' | 'bn'): string {
-      return text.replace(/TECH-(\d+)/g, (code, number) => {
-        const t = list[Number(number) - 1];
+      return text.replace(/(TECH|WORKER)-\d+/g, (code) => {
+        const t = list.find((x) => x.code === code)?.person;
         return (language === 'bn' ? t?.display_name_bn : null) ?? t?.display_name ?? code;
       });
     },
@@ -209,19 +218,17 @@ const ROLE_RULES: Record<string, string[]> = {
     'You are talking to the factory manager on the website.',
     'Answer questions about reports, machines, floors, technicians and repair costs, using only the FACTS.',
     'Use the counts in the FACTS as they are. Some lists hold only the newest items: say so if it matters.',
-    'You cannot change anything. The manager assigns technicians and records costs on the website pages.',
   ],
   owner: [
     'You are talking to the factory owner on the website.',
     'Answer questions about reports, machines, floors and repair costs, using only the FACTS.',
     'Use the counts in the FACTS as they are. Some lists hold only the newest items: say so if it matters.',
-    'You cannot change anything. The owner approves or rejects costs and sets part limits on the website pages. The owner cannot assign technicians.',
     'You only know which technicians have open jobs, not which ones are free.',
   ],
 };
 
-const TECHNICIAN_CODES =
-  'Technicians are written as codes such as TECH-1. Copy a code exactly when you mean that technician.';
+const PERSON_CODES =
+  'People are written as codes such as TECH-1 (a technician) or WORKER-1. Copy a code exactly when you mean that person.';
 
 type Expense = {
   report: { machine: Machine };
@@ -259,7 +266,7 @@ function tally<T>(items: T[], key: (item: T) => string): Record<string, number> 
 const total = (costs: Expense[]) =>
   Math.round(costs.reduce((sum, c) => sum + c.amount, 0) * 100) / 100;
 
-function costFacts(costs: Expense[], codes: Codes) {
+function costFacts(costs: Expense[], codes: Codes, refOf: (c: Expense) => string = () => '') {
   return {
     count_by_status: tally(costs, (c) => c.status),
     approved_total_taka: total(costs.filter((c) => c.status === 'approved')),
@@ -273,6 +280,7 @@ function costFacts(costs: Expense[], codes: Codes) {
     ]
       .slice(0, 25)
       .map((c) => ({
+        ...(refOf(c) ? { ref: refOf(c) } : {}),
         part: c.part_type?.name ?? null,
         taka: c.amount,
         status: c.status,
@@ -287,6 +295,281 @@ function costFacts(costs: Expense[], codes: Codes) {
 
 const limitFacts = (parts: PartType[]) =>
   parts.map((p) => ({ part: p.name, limit_taka: p.limit?.amount ?? null }));
+
+// ---- work the AI may PROPOSE (manager and owner only) ----
+// The AI never changes anything. It names what it wants done; this program turns
+// that into ids, and the website asks the person "yes or no" before doing it with
+// the person's own login. There is deliberately no tool for approving or
+// rejecting costs, making invite codes, banning, deleting for ever or removing an
+// owner: those stay with a person.
+
+const MAX_ACTIONS = 20;
+
+type Args = Record<string, unknown>;
+export type Action = { kind: string } & Args;
+type Tool = { name: string; description: string; parameters?: Record<string, unknown> };
+
+const text = { type: 'STRING' };
+const num = { type: 'NUMBER' };
+const tool = (
+  name: string,
+  description: string,
+  properties: Record<string, unknown>,
+  required: string[] = Object.keys(properties),
+): Tool => ({ name, description, parameters: { type: 'OBJECT', properties, required } });
+
+const machineDetails = { type: text, floor: num, code: text, seat: text };
+
+const MANAGER_TOOLS: Tool[] = [
+  tool('assign_technician', 'Send a free technician to a waiting report.', {
+    report: text,
+    technician: text,
+  }),
+  tool('record_cost', 'Record a repair cost that is already approved.', { cost: text }),
+  tool('add_floor', 'Add a floor.', { floor: num, name: text }, ['floor']),
+  tool('rename_floor', 'Change the name of a floor.', { floor: num, name: text }),
+  tool('remove_floor', 'Remove an empty floor.', { floor: num }),
+  tool('add_machine_type', 'Add a kind of machine.', { name: text }),
+  tool('rename_machine_type', 'Rename a kind of machine.', { type: text, new_name: text }),
+  tool('remove_machine_type', 'Remove a kind of machine that no machine has.', { type: text }),
+  tool('add_machine', 'Add one machine.', { name: text, ...machineDetails }, [
+    'name',
+    'type',
+    'floor',
+  ]),
+  tool(
+    'change_machine',
+    'Change a machine: its name, kind, floor, code or seat. Give only what changes.',
+    { machine: text, new_name: text, ...machineDetails },
+    ['machine'],
+  ),
+  tool('remove_machine', 'Remove a machine. It can be brought back.', { machine: text }),
+  tool('bring_back_machine', 'Bring back a removed machine.', { machine: text }),
+  tool(
+    'set_worker_machine',
+    'Give a worker a machine. Leave machine out to take their machine away.',
+    { worker: text, machine: text },
+    ['worker'],
+  ),
+];
+
+const OWNER_TOOLS: Tool[] = [
+  tool('add_part_type', 'Add a kind of spare part.', { name: text }),
+  tool('set_part_limit', 'Set the cost limit, in taka, for a kind of part.', {
+    part: text,
+    taka: num,
+  }),
+];
+
+const DOING: Record<string, string[]> = {
+  manager: [
+    'You can prepare work with the tools. The website then asks the manager to press Yes, so never say the work is already done.',
+    'Only use a tool when the manager clearly asks for that work. If something needed is missing or unclear, ask instead.',
+    'Use report and cost references (R-1, C-1), codes (TECH-1, WORKER-1) and exact machine names from the FACTS.',
+    'You have no tool for approving or rejecting costs, invite codes, banning people or deleting for ever. Say the person does those on the website.',
+    'To design a whole floor plan of machines, send the manager to "Factory setup", button "Suggest a layout".',
+  ],
+  owner: [
+    'You can prepare work with the tools. The website then asks the owner to press Yes, so never say the work is already done.',
+    'Only use a tool when the owner clearly asks for that work. If something needed is missing or unclear, ask instead.',
+    'You have no tool for approving or rejecting costs, invite codes, banning or removing people. Say the owner does those on the website.',
+    'The owner cannot assign technicians or change machines.',
+  ],
+};
+
+const CONFIRM_REPLY = {
+  en: 'Please check this, then choose Yes or No.',
+  bn: 'এটা দেখে নিন, তারপর হ্যাঁ বা না বেছে নিন।',
+};
+const NOT_PREPARED = {
+  en: 'I could not prepare everything you asked. Please say it again with the exact names.',
+  bn: 'আপনি যা বলেছেন তার সবটা তৈরি করতে পারিনি। সঠিক নাম দিয়ে আবার বলুন।',
+};
+
+type Floor = { number: number; name: string | null };
+type Named = { id: string; name: string; name_bn?: string | null };
+type Worker = Known & { machine: Machine | null };
+type Listed = Machine & { name_bn?: string | null; type: Named | null };
+
+type Lookups = {
+  reports: Map<string, Report & { id: string }>;
+  costs: Map<string, Expense & { id: string }>;
+  technicians: Known[];
+  workers: Worker[];
+  machines: Listed[];
+  removed: Listed[];
+  floors: Floor[];
+  types: Named[];
+  parts: (PartType & { id: string })[];
+};
+
+const word = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
+const same = (a: unknown, b: unknown) => word(a).toLowerCase() === word(b).toLowerCase();
+const whole = (value: unknown, min: number, max: number): number | null =>
+  typeof value === 'number' && Number.isInteger(value) && value >= min && value <= max
+    ? value
+    : null;
+
+/**
+ * Turns what the AI asked for into one action with real ids, or null when it
+ * names something that is not there. `earlier` holds the actions before it, so a
+ * machine can use a floor or a kind that the same answer adds.
+ */
+function toAction(
+  name: string,
+  args: Args,
+  look: Lookups,
+  codes: Codes,
+  language: 'en' | 'bn',
+  earlier: Action[],
+): Action | null {
+  const shown = (t: Known | Named | Listed | null | undefined): string => {
+    if (!t) return '';
+    const person = t as Known & Named;
+    const bn = person.display_name_bn ?? person.name_bn;
+    return (language === 'bn' ? bn : null) ?? person.display_name ?? person.name ?? '';
+  };
+  const byName = <T extends Listed>(list: T[], value: unknown) =>
+    list.find((m) => same(m.name, value)) ?? list.find((m) => m.code && same(m.code, value));
+  const coded = <T extends Known>(list: T[], value: unknown) =>
+    list.find((p) => same(codes.code(p), value));
+  const floorThere = (n: number) =>
+    look.floors.some((f) => f.number === n) ||
+    earlier.some((a) => a.kind === 'add_floor' && a.floor_number === n);
+  // A kind of machine: one that exists, or one the same answer adds (no id yet).
+  const kind = (value: unknown): { machine_type_id: string | null; type: string } | null => {
+    const found = look.types.find((t) => same(t.name, value));
+    if (found) return { machine_type_id: found.id, type: found.name };
+    const added = earlier.find((a) => a.kind === 'add_machine_type' && same(a.name, value));
+    return added ? { machine_type_id: null, type: String(added.name) } : null;
+  };
+  const newName = (value: unknown, max: number) => {
+    const clean = word(value);
+    return clean && clean.length <= max && !/\b(TECH|WORKER)-\d/i.test(clean) ? clean : null;
+  };
+
+  switch (name) {
+    case 'assign_technician': {
+      const report = look.reports.get(word(args.report).toUpperCase());
+      const technician = coded(look.technicians, args.technician);
+      if (!report || !technician?.id) return null;
+      return {
+        kind: 'assign_technician',
+        report_id: report.id,
+        technician_id: technician.id,
+        machine: report.machine.name,
+        technician: shown(technician),
+      };
+    }
+    case 'record_cost': {
+      const cost = look.costs.get(word(args.cost).toUpperCase());
+      if (!cost) return null;
+      return {
+        kind: 'record_expense',
+        expense_id: cost.id,
+        machine: cost.report.machine.name,
+        amount: cost.amount,
+      };
+    }
+    case 'add_floor': {
+      const floor = whole(args.floor, 1, 99);
+      if (floor === null) return null;
+      return { kind: 'add_floor', floor_number: floor, name: newName(args.name, 40) };
+    }
+    case 'rename_floor':
+    case 'remove_floor': {
+      const floor = whole(args.floor, 1, 99);
+      if (floor === null || !floorThere(floor)) return null;
+      if (name === 'remove_floor') return { kind: name, floor_number: floor };
+      const to = newName(args.name, 40);
+      return to ? { kind: name, floor_number: floor, name: to } : null;
+    }
+    case 'add_machine_type': {
+      const to = newName(args.name, 40);
+      return to ? { kind: name, name: to } : null;
+    }
+    case 'rename_machine_type':
+    case 'remove_machine_type': {
+      const found = look.types.find((t) => same(t.name, args.type));
+      if (!found) return null;
+      if (name === 'remove_machine_type') {
+        return { kind: name, machine_type_id: found.id, name: found.name };
+      }
+      const to = newName(args.new_name, 40);
+      return to ? { kind: name, machine_type_id: found.id, old_name: found.name, name: to } : null;
+    }
+    case 'add_machine': {
+      const to = newName(args.name, 80);
+      const type = kind(args.type);
+      const floor = whole(args.floor, 1, 99);
+      if (!to || !type || floor === null || !floorThere(floor)) return null;
+      return {
+        kind: 'add_machine',
+        name: to,
+        ...type,
+        floor_number: floor,
+        code: word(args.code).toUpperCase() || null,
+        seat: word(args.seat).toUpperCase() || null,
+      };
+    }
+    case 'change_machine': {
+      const m = byName(look.machines, args.machine);
+      if (!m) return null;
+      const type = args.type === undefined ? kind(m.type?.name) : kind(args.type);
+      const floor = args.floor === undefined ? (m.floor ?? null) : whole(args.floor, 1, 99);
+      const to = args.new_name === undefined ? m.name : newName(args.new_name, 80);
+      if (!to || !type || floor === null || !floorThere(floor)) return null;
+      return {
+        kind: 'update_machine',
+        machine_id: m.id,
+        machine: m.name,
+        name: to,
+        name_bn: to === m.name ? (m.name_bn ?? null) : null,
+        ...type,
+        floor_number: floor,
+        code: word(args.code).toUpperCase() || m.code || null,
+        seat: word(args.seat).toUpperCase() || m.seat || null,
+      };
+    }
+    case 'remove_machine': {
+      const m = byName(look.machines, args.machine);
+      return m ? { kind: name, machine_id: m.id, machine: m.name } : null;
+    }
+    case 'bring_back_machine': {
+      const m = byName(look.removed, args.machine);
+      return m ? { kind: 'restore_machine', machine_id: m.id, machine: m.name } : null;
+    }
+    case 'set_worker_machine': {
+      const worker = coded(look.workers, args.worker);
+      const m = word(args.machine) ? byName(look.machines, args.machine) : null;
+      if (!worker?.id || m === undefined) return null;
+      return {
+        kind: name,
+        worker_id: worker.id,
+        worker: shown(worker),
+        machine_id: m?.id ?? null,
+        machine: m?.name ?? null,
+      };
+    }
+    case 'add_part_type': {
+      const to = newName(args.name, 40);
+      return to ? { kind: name, name: to } : null;
+    }
+    case 'set_part_limit': {
+      const part = look.parts.find((p) => same(p.name, args.part));
+      const taka = args.taka;
+      if (!part || typeof taka !== 'number' || !(taka >= 0 && taka <= 10_000_000)) return null;
+      return {
+        kind: name,
+        part_type_id: part.id,
+        part: part.name,
+        amount: Math.round(taka * 100) / 100,
+      };
+    }
+    default:
+      return null;
+  }
+}
 
 /** What a worker's question may use: their own machine and reports. */
 async function workerFacts(db: Db, profile: Profile) {
@@ -343,6 +626,12 @@ async function factoryFacts(db: Db, profile: Profile) {
   const machines = await db<FactoryMachine[]>('list_factory_machines');
   // Only the manager may read the free and busy list.
   const technicians = profile.role === 'manager' ? await db<Technician[]>('list_technicians') : [];
+  // Only the manager changes the layout, so only the manager's AI needs these.
+  const boss = profile.role === 'manager';
+  const workers = boss ? await db<Worker[]>('list_workers') : [];
+  const floorList = boss ? await db<Floor[]>('list_floors') : [];
+  const types = boss ? await db<Named[]>('list_machine_types') : [];
+  const removed = boss ? await db<Listed[]>('list_removed_machines') : [];
   const codes = nameCodes(
     [
       ...technicians,
@@ -352,11 +641,24 @@ async function factoryFacts(db: Db, profile: Profile) {
     [
       profile,
       ...reports.map((r) => r.reported_by),
-      ...machines.map((m) => m.worker),
+      ...(boss ? [] : machines.map((m) => m.worker)),
       ...costs.flatMap((c) => [c.decided_by, c.recorded_by]),
     ],
+    [...workers, ...(boss ? (machines.map((m) => m.worker).filter(Boolean) as Known[]) : [])],
   );
   const open = reports.filter((r) => r.status !== 'resolved');
+  // Short references the AI can use to point at one report or one cost.
+  const openRefs = new Map(
+    open.slice(0, 40).map((r, i) => [`R-${i + 1}`, r as Report & { id: string }]),
+  );
+  const costRefs = new Map(
+    costs
+      .filter((c) => c.status === 'approved' && !c.recorded_at)
+      .slice(0, 25)
+      .map((c, i) => [`C-${i + 1}`, c as Expense & { id: string }]),
+  );
+  const refIn = <T>(refs: Map<string, T>, item: T) =>
+    [...refs].find(([, value]) => value === item)?.[0] ?? '';
   const openFacts = (r: Report) => ({
     ...machineFacts(r.machine),
     problem: codes.hide(r.description),
@@ -380,7 +682,7 @@ async function factoryFacts(db: Db, profile: Profile) {
       };
     }),
     open_reports_total: open.length,
-    open_reports: open.slice(0, 40).map(openFacts),
+    open_reports: [...openRefs].map(([ref, r]) => ({ ref, ...openFacts(r) })),
     newest_resolved_reports: reports
       .filter((r) => r.status === 'resolved')
       .slice(0, 10)
@@ -393,10 +695,34 @@ async function factoryFacts(db: Db, profile: Profile) {
           })),
         }
       : {}),
-    repair_costs: costFacts(costs, codes),
+    repair_costs: costFacts(costs, codes, (c) => refIn(costRefs, c as Expense & { id: string })),
+    ...(boss
+      ? {
+          machines: machines.slice(0, 200).map((m) => ({
+            ...machineFacts(m),
+            type: m.type?.name ?? null,
+            worker: codes.code(m.worker as Known),
+          })),
+          workers_without_a_machine: workers.filter((w) => !w.machine).map((w) => codes.code(w)),
+          floor_list: floorList.map((floor) => ({ floor: floor.number, name: floor.name })),
+          machine_types: types.map((t) => t.name),
+          removed_machines: removed.slice(0, 40).map((m) => m.name),
+        }
+      : {}),
     part_limits: limitFacts(parts),
   };
-  return { facts, codes };
+  const look: Lookups = {
+    reports: openRefs,
+    costs: costRefs,
+    technicians,
+    workers,
+    machines: machines as Listed[],
+    removed,
+    floors: floorList,
+    types,
+    parts: parts as (PartType & { id: string })[],
+  };
+  return { facts, codes, look };
 }
 
 const FACTS_FOR: Record<
@@ -449,7 +775,10 @@ export async function handle(
     }
 
     // The facts: chosen field by field, so nothing else can slip through.
-    const { facts, codes } = await gather(db, profile);
+    const gathered = await gather(db, profile);
+    const { facts, codes } = gathered;
+    const look = 'look' in gathered ? gathered.look : null;
+    const tools = !look ? [] : profile.role === 'manager' ? MANAGER_TOOLS : OWNER_TOOLS;
 
     // Count the question (refuses after too many).
     await db('use_assistant_quota');
@@ -457,7 +786,8 @@ export async function handle(
     const instructions = [
       ...RULES,
       ...(ROLE_RULES[profile.role] ?? []),
-      TECHNICIAN_CODES,
+      ...(DOING[profile.role] ?? []),
+      PERSON_CODES,
       question.language === 'bn' ? 'Answer in Bangla.' : 'Answer in English.',
       'FACTS (from the factory database):',
       JSON.stringify(facts),
@@ -475,6 +805,7 @@ export async function handle(
             parts: [{ text: codes.hide(turn.text) }],
           })),
           generationConfig: { temperature: 0.3, maxOutputTokens: 2048 },
+          ...(tools.length ? { tools: [{ functionDeclarations: tools }] } : {}),
         }),
         signal: AbortSignal.timeout(25_000),
       },
@@ -487,15 +818,41 @@ export async function handle(
       throw new Refusal(ai.status === 429 ? 'ASSISTANT_BUSY' : 'ASSISTANT_UNAVAILABLE');
     }
     const result = (await ai.json()) as {
-      candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+      candidates?: {
+        content?: {
+          parts?: {
+            text?: string;
+            thought?: boolean;
+            functionCall?: { name?: string; args?: Args };
+          }[];
+        };
+      }[];
     };
-    const reply = (result.candidates?.[0]?.content?.parts ?? [])
+    const parts = result.candidates?.[0]?.content?.parts ?? [];
+    let reply = parts
       .filter((part) => !part.thought)
       .map((part) => part.text ?? '')
       .join('')
       .trim();
+
+    const calls = parts.flatMap((part) => (part.functionCall ? [part.functionCall] : []));
+    const actions: Action[] = [];
+    let dropped = calls.length > MAX_ACTIONS;
+    for (const call of calls.slice(0, MAX_ACTIONS)) {
+      // Only this role's own tools count, whatever the AI says it wants.
+      const allowed = tools.some((t) => t.name === call.name);
+      const action =
+        look && allowed
+          ? toAction(call.name!, call.args ?? {}, look, codes, question.language, actions)
+          : null;
+      if (action) actions.push(action);
+      else dropped = true;
+    }
+    if (actions.length && !reply) reply = CONFIRM_REPLY[question.language];
+    if (dropped) reply = `${reply} ${NOT_PREPARED[question.language]}`.trim();
     if (!reply) throw new Refusal('ASSISTANT_UNAVAILABLE');
-    return answer({ reply: codes.show(reply, question.language) });
+    const shownReply = codes.show(reply, question.language);
+    return answer(actions.length ? { reply: shownReply, actions } : { reply: shownReply });
   } catch (error) {
     const code = error instanceof Refusal ? error.message : 'ASSISTANT_UNAVAILABLE';
     if (!(error instanceof Refusal)) console.error('unexpected failure in the assistant');
