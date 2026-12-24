@@ -34,6 +34,19 @@ export function englishDigits(text: string): string {
   return text.replace(/[০-৯]/g, (digit) => String(BANGLA_DIGITS.indexOf(digit)));
 }
 
+/**
+ * For a box where a person types a number: rewrites what is in the box with the
+ * digits of the chosen language, keeps the cursor where it was, and returns the
+ * number in English digits for the app to keep.
+ */
+export function typedNumber(input: HTMLInputElement, language: Language): string {
+  const english = englishDigits(input.value);
+  const cursor = input.selectionStart;
+  input.value = localizeDigits(english, language);
+  if (cursor !== null) input.setSelectionRange(cursor, cursor);
+  return english;
+}
+
 const two = (n: number) => String(n).padStart(2, '0');
 
 /** Writes a date and time like "17/10 · 08:05" (day/month, then hours:minutes). */

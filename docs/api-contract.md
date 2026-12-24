@@ -235,7 +235,7 @@ type InviteCode = { code: string; role: InviteRole; created_at: string; expires_
 
 A technician is **busy** when they have at least one assigned report that is not `resolved`, and **free** otherwise. The backend calculates this when reading. It is never stored.
 
-**Bangla names (`display_name_bn`, `name_bn`).** These fields are **optional** and always present in the answers once the backend has them. They are `null` when nobody has written a Bangla name, and then the app shows the English name. **Nothing is generated or translated automatically**: a person types each one (a Bangla speaker for the test data, the person themselves at sign-up, and Sakib for machines). They appear on people (`Profile`, `Technician`, and `reported_by` and `technician` inside a `Report`) and on machines (`Machine`, and `machine` inside a `Report`). A Bangla name is 1 to 80 letters or empty. Report descriptions typed by workers are never changed.
+**Bangla names (`display_name_bn`, `name_bn`).** These fields are **optional** and always present in the answers once the backend has them. They are `null` when nobody has written a Bangla name, and then the app shows the English name. **Nothing is generated or translated automatically in the database**: a person types each one (a Bangla speaker for the test data, the person themselves at sign-up, and Sakib for machines). They appear on people (`Profile`, `Technician`, and `reported_by` and `technician` inside a `Report`) and on machines (`Machine`, and `machine` inside a `Report`). A Bangla name is 1 to 80 letters or empty. Report descriptions typed by workers are never changed. (Changed on 2026-12-24: the website has no Bangla name boxes for machines and machine types any more. In Bangla it writes common machine words and numbers in Bangla by itself, only on the screen; other names show as typed.)
 
 **Machine code (`code`).** An **optional** short label for a machine, such as `SM-01` (Sewing machine 01) or `CM-03` (Cutting machine 03), added on 2026-11-02 for the website's Machine map. It is `null` when a machine has none. Each machine's code is unique, written in capital letters, numbers and dashes (1 to 20 characters), and typed by Sakib: nothing is generated. It appears on machines (`Machine`, and `machine` inside a `Report`). Apps show it next to or under the machine's name.
 
@@ -535,6 +535,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 - A floor is a number from 1 to 99 with an optional name (1 to 40 characters).
 - A machine type is a name (1 to 40 characters, unique ignoring capitals) with an optional Bangla name.
 - A machine needs a name (1 to 80, unique), a type and a floor. Its code, seat and Bangla name are optional. Codes and seats are saved in capitals. A code is unique; a seat is unique on its floor.
+- **Removing a machine in use (website, added 2026-12-24).** The database rule below stays. To remove a machine a worker has, or a floor or type with machines on it, the website first asks the manager, takes each machine from its worker (`set_worker_machine` with no machine), removes the machines and then the floor or type. It stops before changing anything when one has an unfinished report or an unused worker code. The manager then gives those workers a machine by hand from a notice. The phone asks for the profile every 10 seconds, so the machine updates there.
 - **Remove only hides.** Nothing is lost, and the manager can bring it back.
 - **Delete for ever** is a second step: it works only on something already removed (`NOT_REMOVED` otherwise).
 - A machine can be removed only when it has **no unfinished report**, **no worker** and **no unused worker code**. A removed machine leaves every list and the map and frees its seat, but old reports and repair costs still show it. Its name and code stay taken.
@@ -686,7 +687,7 @@ Apps use the ready-made helper `signUpOwner(client, { fullName, fullNameBn?, ema
 
 #### `create_factory(factory_name, location, phone)` — Web
 
-- **Inputs:** `factory_name` (1 to 80 characters after trimming); `location` (1 to 200 characters); `phone` (6 to 20 digits, spaces or dashes, an optional `+` first)
+- **Inputs:** `factory_name` (1 to 80 characters after trimming); `location` (1 to 200 characters); `phone` (exactly 11 digits, English or Bangla, saved as English; spaces or dashes may be typed between them and are not counted; no `+`)
 - **Returns:** the new owner's `Profile`. The factory starts empty, on the free plan, with the five part types.
 - **Rules:** a new account, or an owner adding another factory (section 4.19). Two factories may have the same name, but not two of the same owner (`NAME_TAKEN`).
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not an owner), `INVALID_INPUT`, `NAME_TAKEN`
@@ -831,7 +832,7 @@ One owner can have several factories and move between them. One factory can have
 - An **owner code** is an invite code with role `owner`: it works once, for 7 days, and only together with the factory's name. A partner counts as one person of the free plan.
 - A removed owner loses the factory at once. Their account and what they did stay. With no factory left they are like a new account: `get_my_profile()` answers `NOT_ALLOWED` and the website offers to create a factory or use a code.
 
-**A new partner** signs up on the website: "Do you have an existing factory?" **Yes** asks for the factory name, the owner code, name, email and password (`signUpWithCode` with `factoryName`; the database checks both). **No** makes an account and then a factory (section 4.10).
+**A new partner** signs up on the website like any new owner (section 4.10): name, email and password. The next page asks them to create a factory or to type an owner code. With a code they give the factory name and the code (`join_factory`; the database checks both).
 
 `create_invite_code('owner')` (section 4.7) is allowed for the factory's creator only. `list_invite_codes()` lists only the codes made for the factory being looked at. `check_invite_code` may answer `owner`. `create_factory` (section 4.10) also works for an owner who already has a factory: the new one becomes the one shown, and a name the same owner already uses is refused (`NAME_TAKEN`).
 
@@ -871,14 +872,19 @@ Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) dir
 Apps use the ready-made call `askAssistant` in `packages/shared`.
 
 - **Inputs:** `message` (text, 1 to 500 characters after trimming); `language` (`en` or `bn`); `history` (optional: up to the last 6 turns, each `{ from: 'user' | 'assistant', text }`)
-- **Returns:** `{ reply: string }`. A suggestion from an AI: it may be wrong.
+- **Returns:** `{ reply: string, actions?: AssistantAction[] }`. A suggestion from an AI: it may be wrong. `actions` is work the AI proposes (manager and owner only, see below).
 - **What the AI sees:** only what the person may already read.
   - A worker: their machine and their latest reports on it.
   - A technician: their open jobs, earlier problems on those machines that they handled, their own repair costs and the part limits.
   - The manager: report counts, machines by floor and type, open and newest resolved reports, which technicians are free or busy, repair costs and part limits.
   - The owner: the same, but without the free or busy list.
 - **Names:** email addresses and the names of workers, managers and owners are never sent. Technician names are swapped for codes (`TECH-1`) before sending and swapped back in the answer. Emails, long numbers and known names are removed from typed text. (Names the server does not know cannot be recognised.)
-- **Nothing is changed or saved:** the chatbot cannot create a report, change a job or send a cost, and chats are not stored.
+- **The server changes nothing,** and chats are not stored.
+- **Proposed work (added 2026-12-24).** The AI may propose work; the website shows each piece in a box and does it **only after the person presses Yes**, with the normal functions as that person, so every database rule still applies. The shape of `AssistantAction` is in `packages/shared/src/assistant.ts`. At most 20 in one answer.
+  - Manager: assign a technician; record an approved cost; add, rename or remove a floor or machine type; add, change, remove or bring back a machine; give or take a worker's machine.
+  - Owner: add a part type; set a part's limit.
+  - Never: approve or reject a cost, make an invite code, ban a person, delete for ever, remove an owner. Workers and technicians get no proposals. A whole layout is still designed with `design_layout` (4.13).
+  - For the manager, worker names are swapped for codes (`WORKER-1`) like technician names.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)
 
 #### `use_assistant_quota()` — called by the chatbot server

@@ -15,6 +15,7 @@ import { useAuth } from '../../../auth/AuthContext';
 import { makeCode, myUnusedCodes } from '../../../auth/inviteCodes';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { CopyCodeButton } from '../../../components/CopyCodeButton';
 import { OwnersCard } from '../../../components/OwnersCard';
 import { PageArt } from '../../../components/PageArt';
 import { errorSentence } from '../../../language/errorText';
@@ -80,6 +81,7 @@ export default function OwnerCodesPage() {
                   {screenText('codeValidUntil', language)}{' '}
                   {formatDateTime(item.expires_at, language)}
                 </span>
+                <CopyCodeButton code={item.code} />
               </li>
             ))}
           </ul>

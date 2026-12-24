@@ -20,6 +20,7 @@
 //
 // If a function in the contract changes, change it here too. Owned by Sakib.
 
+import { toEnglishDigits } from './phone';
 import type { LayoutApplied, LayoutProposal } from './layoutDesign';
 import { getApiErrorCode, UNKNOWN_ERROR, type ApiErrorCode } from './errors';
 import {
@@ -276,7 +277,12 @@ export function createApi(client: RpcClient) {
     // 4.10 A new owner creates their factory
     /** For a new account or an owner. The app then shows the new factory. */
     createFactory: (factoryName: string, location: string, phone: string) =>
-      call<Profile>('create_factory', { factory_name: factoryName, location, phone }),
+      call<Profile>('create_factory', {
+        factory_name: factoryName,
+        location,
+        // A number typed in Bangla digits is sent in English digits.
+        phone: toEnglishDigits(phone),
+      }),
 
     // 4.19 Several factories and several owners
     listMyFactories: () => call<MyFactory[]>('list_my_factories'),

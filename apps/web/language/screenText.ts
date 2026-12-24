@@ -55,16 +55,6 @@ export const SCREEN_TEXT = {
   factoryNameLabel: { en: 'Factory name', bn: 'ফ্যাক্টরির নাম' },
   factoryNameHint: { en: 'Type your factory name', bn: 'আপনার ফ্যাক্টরির নাম লিখুন' },
   // Several factories and partner owners (GP-94). Bangla is a draft.
-  haveFactoryQuestion: {
-    en: 'Do you have an existing factory?',
-    bn: 'আপনার কি আগে থেকেই কোনো ফ্যাক্টরি আছে?',
-  },
-  haveFactoryHelp: {
-    en: 'Choose Yes if a partner already made it here and gave you an owner code.',
-    bn: 'আপনার পার্টনার যদি আগেই খুলে থাকেন আর মালিক কোড দিয়ে থাকেন, তাহলে হ্যাঁ বেছে নিন।',
-  },
-  yesWord: { en: 'Yes', bn: 'হ্যাঁ' },
-  noWord: { en: 'No', bn: 'না' },
   ownerCodeLabel: { en: 'Owner code', bn: 'মালিক কোড' },
   ownerCodeHint: { en: 'Code from your partner', bn: 'পার্টনারের দেওয়া কোড' },
   joinFactoryTitle: { en: 'Join a factory', bn: 'ফ্যাক্টরিতে যোগ দিন' },
@@ -94,10 +84,10 @@ export const SCREEN_TEXT = {
   locationLabel: { en: 'Location', bn: 'ঠিকানা' },
   locationHint: { en: 'Where is the factory?', bn: 'ফ্যাক্টরিটি কোথায়?' },
   phoneLabel: { en: 'Phone number', bn: 'ফোন নম্বর' },
-  phoneHint: { en: 'For example 01712 345678', bn: 'যেমন 01712 345678' },
+  phoneHint: { en: 'For example 01712 345678', bn: 'যেমন ০১৭১২ ৩৪৫৬৭৮' },
   phoneWrong: {
-    en: 'Write the phone number with English digits, for example 01712 345678.',
-    bn: 'ইংরেজি সংখ্যায় ফোন নম্বর লিখুন, যেমন 01712 345678।',
+    en: 'The phone number must have exactly 11 digits, for example 01712 345678.',
+    bn: 'ফোন নম্বরে ঠিক ১১টি সংখ্যা থাকতে হবে। যেমন ০১৭১২ ৩৪৫৬৭৮।',
   },
   haveAccount: { en: 'Already have an account?', bn: 'আগেই অ্যাকাউন্ট আছে?' },
   loginLink: { en: 'Login', bn: 'লগইন' },
@@ -108,6 +98,15 @@ export const SCREEN_TEXT = {
   },
   createCode: { en: 'Create a manager code', bn: 'ম্যানেজার কোড বানান' },
   codeValidUntil: { en: 'Works until', bn: 'মেয়াদ শেষ' },
+  copyCode: { en: 'Copy', bn: 'কপি করুন' },
+  codeCopied: { en: 'Copied', bn: 'কপি হয়েছে' },
+  copyFailed: { en: 'Could not copy', bn: 'কপি করা যায়নি' },
+  refreshPage: { en: 'Refresh', bn: 'রিফ্রেশ করুন' },
+  banSure: {
+    en: 'Ban {name}? They cannot use the app again. This cannot be undone.',
+    bn: '{name}-কে ব্যান করবেন? তিনি আর অ্যাপ ব্যবহার করতে পারবেন না। এটি আর ফেরানো যাবে না।',
+  },
+  inviteWithCode: { en: 'Invite with a code', bn: 'কোড দিয়ে আমন্ত্রণ করুন' },
   menuInviteCodes: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
   forgotPasswordLink: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
   forgotTitle: { en: 'Forgot your password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
@@ -160,6 +159,7 @@ export const SCREEN_TEXT = {
   technicianCodesTitle: { en: 'Technician codes', bn: 'টেকনিশিয়ানের কোড' },
   createWorkerCode: { en: 'Create a worker code', bn: 'শ্রমিক কোড বানান' },
   // The machine a new worker gets with the code (GP worker machine by code). Bangla is a draft.
+  chooseOne: { en: 'Choose one', bn: 'বেছে নিন' },
   pickWorkerMachine: { en: 'Machine for this worker', bn: 'এই শ্রমিকের মেশিন' },
   noFreeMachine: {
     en: 'No free machine. Every machine already has a worker or a worker code.',
@@ -176,7 +176,6 @@ export const SCREEN_TEXT = {
   menuName: { en: 'Main menu', bn: 'প্রধান মেনু' },
   menuDashboard: { en: 'Dashboard', bn: 'ড্যাশবোর্ড' },
   menuReports: { en: 'Reports', bn: 'রিপোর্ট' },
-  menuTechnicians: { en: 'Technicians', bn: 'টেকনিশিয়ান' },
   greetDay: { en: 'Have a good day', bn: 'আপনার দিনটি ভালো কাটুক' },
   queueOne: { en: '1 report needs a technician', bn: '১টি রিপোর্টে একজন টেকনিশিয়ান লাগবে' },
   queueMany: { en: '{n} reports need a technician', bn: '{n}টি রিপোর্টে টেকনিশিয়ান লাগবে' },
@@ -205,11 +204,6 @@ export const SCREEN_TEXT = {
   reportsPageSub: {
     en: 'Every report, with the ones that need a technician first.',
     bn: 'সব রিপোর্ট, যেগুলোতে টেকনিশিয়ান লাগবে সেগুলো আগে।',
-  },
-  techniciansPageTitle: { en: 'Technicians', bn: 'টেকনিশিয়ান' },
-  techniciansPageSub: {
-    en: 'Who is free, who is busy, and what they are working on.',
-    bn: 'কে ফ্রি, কে ব্যস্ত, আর কে কী কাজ করছেন।',
   },
   techJobsDone: { en: 'Reports resolved: {n}', bn: 'সমাধান করেছেন: {n}টি' },
   filterAll: { en: 'All', bn: 'সব' },
@@ -350,6 +344,18 @@ export const SCREEN_TEXT = {
     en: 'An AI writes these answers. They can be wrong. Do not type names or phone numbers.',
     bn: 'উত্তরগুলো এআই লেখে। ভুল হতে পারে। নাম বা ফোন নম্বর লিখবেন না।',
   },
+  assistantAskTitle: { en: 'Should I do this?', bn: 'এটা করবো?' },
+  assistantYes: { en: 'Yes, do it', bn: 'হ্যাঁ, করো' },
+  assistantCheck: {
+    en: 'Please check this, then choose Yes or No.',
+    bn: 'এটা দেখে নিন, তারপর হ্যাঁ বা না বেছে নিন।',
+  },
+  assistantDone: { en: 'Done.', bn: 'হয়ে গেছে।' },
+  assistantPartDone: {
+    en: 'Only some of this was done.',
+    bn: 'এর কিছুটা মাত্র হয়েছে।',
+  },
+  assistantNotDone: { en: 'Not done.', bn: 'করা হয়নি।' },
   assistantThinking: { en: 'Thinking...', bn: 'ভাবছি...' },
   assistantBusy: {
     en: 'Too many questions. Please try again later.',

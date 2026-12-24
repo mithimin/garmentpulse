@@ -10,15 +10,15 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { isFactoryPhone } from '@garmentpulse/shared';
 import { Building2, KeyRound, MapPin, Phone } from 'lucide-react';
 import { CardBrand, LoginShell, PillField } from './LoginParts';
 import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
-
-/** The same rule as the database: digits, spaces and dashes, maybe a + first. */
-const PHONE = /^\+?[0-9 -]{6,20}$/;
+import { localizeDigits, typedNumber } from '../language/format';
+import { hintText } from '../language/hintText';
 
 export function CreateFactoryForm() {
   const { profile, ready, hasOwnerAccount, createFactory, joinAsOwner, logOut } = useAuth();
@@ -50,7 +50,7 @@ export function CreateFactoryForm() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!joining && phone.trim() !== '' && !PHONE.test(phone.trim())) {
+    if (!joining && phone.trim() !== '' && !isFactoryPhone(phone)) {
       setErrorText(screenText('phoneWrong', language));
       return;
     }
@@ -87,6 +87,7 @@ export function CreateFactoryForm() {
           <PillField
             icon={<Building2 strokeWidth={1.8} />}
             label={screenText('factoryNameLabel', language)}
+            hint={hintText(joining ? 'joinFactoryName' : 'factoryName', language)}
             autoComplete="organization"
             placeholder={screenText('factoryNameHint', language)}
             maxLength={80}
@@ -97,6 +98,7 @@ export function CreateFactoryForm() {
             <PillField
               icon={<KeyRound strokeWidth={1.8} />}
               label={screenText('ownerCodeLabel', language)}
+              hint={hintText('ownerCode', language)}
               autoComplete="off"
               spellCheck={false}
               placeholder={screenText('ownerCodeHint', language)}
@@ -109,6 +111,7 @@ export function CreateFactoryForm() {
               <PillField
                 icon={<MapPin strokeWidth={1.8} />}
                 label={screenText('locationLabel', language)}
+                hint={hintText('location', language)}
                 autoComplete="street-address"
                 placeholder={screenText('locationHint', language)}
                 maxLength={200}
@@ -118,12 +121,13 @@ export function CreateFactoryForm() {
               <PillField
                 icon={<Phone strokeWidth={1.8} />}
                 label={screenText('phoneLabel', language)}
+                hint={hintText('phone', language)}
                 type="tel"
                 autoComplete="tel"
                 placeholder={screenText('phoneHint', language)}
                 maxLength={20}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                value={localizeDigits(phone, language)}
+                onChange={(e) => setPhone(typedNumber(e.target, language))}
               />
             </>
           )}
@@ -140,7 +144,7 @@ export function CreateFactoryForm() {
           </button>
         </form>
       ) : (
-        <div className="lc-form">
+        <div className="lc-form lc-choices">
           <p className="lc-switch" style={{ justifyContent: 'center' }}>
             {screenText('noFactoryQuestion', language)}
           </p>

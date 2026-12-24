@@ -21,6 +21,7 @@ import { homePathFor } from '../auth/homePath';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
+import { hintText } from '../language/hintText';
 
 export function SignUpForm() {
   const { signUp } = useAuth();
@@ -59,6 +60,7 @@ export function SignUpForm() {
         <PillField
           icon={<UserRound strokeWidth={1.8} />}
           label={screenText('fullNameLabel', language)}
+          hint={hintText('fullName', language)}
           autoComplete="name"
           placeholder={screenText('fullNameHint', language)}
           value={fullName}
@@ -67,6 +69,7 @@ export function SignUpForm() {
         <PillField
           icon={<Mail strokeWidth={1.8} />}
           label={screenText('emailLabel', language)}
+          hint={hintText('newEmail', language)}
           type="email"
           autoComplete="username"
           placeholder={screenText('emailAddressHint', language)}
@@ -75,6 +78,7 @@ export function SignUpForm() {
         />
         <PasswordField
           label={screenText('passwordLabel', language)}
+          hint={hintText('newPassword', language)}
           autoComplete="new-password"
           placeholder={screenText('passwordPlainHint', language)}
           value={password}
@@ -83,6 +87,7 @@ export function SignUpForm() {
         <PillField
           icon={<Ticket strokeWidth={1.8} />}
           label={screenText('inviteCodeLabel', language)}
+          hint={hintText('inviteCode', language)}
           autoComplete="off"
           placeholder={screenText('codeHint', language)}
           value={code}

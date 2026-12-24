@@ -20,7 +20,8 @@ import { screenText } from '../language/screenText';
 import { api } from '../lib/backend';
 import { Button } from './Button';
 import { Card } from './Card';
-import { Dialog } from './Dialog';
+import { CopyCodeButton } from './CopyCodeButton';
+import { ConfirmDialog } from './LayoutDialogs';
 
 export function OwnersCard() {
   const { profile } = useAuth();
@@ -106,6 +107,7 @@ export function OwnersCard() {
                   {screenText('codeValidUntil', language)}{' '}
                   {formatDateTime(item.expires_at, language)}
                 </span>
+                <CopyCodeButton code={item.code} />
               </li>
             ))}
           </ul>
@@ -117,21 +119,18 @@ export function OwnersCard() {
         </p>
       ) : null}
       {removing ? (
-        <Dialog label={screenText('removeOwner', language)} onClose={closeDialog}>
-          <h2>{removing.display_name}</h2>
-          <p>{screenText('removeOwnerSure', language)}</p>
-          <Button
-            kind="danger"
-            onClick={() => {
-              const target = removing;
-              setRemoving(null);
-              void run(() => removeOwner(person, target.id));
-            }}
-          >
-            {screenText('removeOwner', language)}
-          </Button>{' '}
-          <Button onClick={closeDialog}>{screenText('cancelWord', language)}</Button>
-        </Dialog>
+        <ConfirmDialog
+          request={{
+            title: screenText('removeOwner', language),
+            text: `${removing.display_name}: ${screenText('removeOwnerSure', language)}`,
+            run: async () => {
+              await removeOwner(person, removing.id);
+              await load();
+            },
+          }}
+          onClose={closeDialog}
+          onDone={closeDialog}
+        />
       ) : null}
     </Card>
   );

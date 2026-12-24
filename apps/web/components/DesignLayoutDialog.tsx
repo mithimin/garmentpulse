@@ -24,6 +24,7 @@ import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { designLayoutText } from '../language/designLayoutText';
 import { screenText } from '../language/screenText';
+import { hintText } from '../language/hintText';
 
 type TypeRow = { name: string; count: string };
 
@@ -39,10 +40,10 @@ export function DesignLayoutDialog({
   const { language } = useLanguage();
   const t = (key: Parameters<typeof designLayoutText>[0]) => designLayoutText(key, language);
 
-  const [floors, setFloors] = useState('2');
-  const [rows, setRows] = useState('4');
-  const [seats, setSeats] = useState('10');
-  const [types, setTypes] = useState<TypeRow[]>([{ name: 'Sewing', count: '20' }]);
+  const [floors, setFloors] = useState('');
+  const [rows, setRows] = useState('');
+  const [seats, setSeats] = useState('');
+  const [types, setTypes] = useState<TypeRow[]>([{ name: '', count: '' }]);
   const [description, setDescription] = useState('');
   const [proposal, setProposal] = useState<LayoutProposal | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,8 +95,8 @@ export function DesignLayoutDialog({
   const setType = (index: number, change: Partial<TypeRow>) =>
     setTypes(types.map((x, i) => (i === index ? { ...x, ...change } : x)));
 
-  const numberBox = (label: string, value: string, set: (v: string) => void) => (
-    <Field label={label}>
+  const numberBox = (label: string, hint: string, value: string, set: (v: string) => void) => (
+    <Field label={label} hint={hint}>
       {(id) => (
         <TextInput
           id={id}
@@ -174,13 +175,13 @@ export function DesignLayoutDialog({
       <h2>{t('title')}</h2>
       <p className="dialog-sub">{t('intro')}</p>
       <form className="layout-form" onSubmit={design} noValidate>
-        {numberBox(t('floorCount'), floors, setFloors)}
-        {numberBox(t('rows'), rows, setRows)}
-        {numberBox(t('seats'), seats, setSeats)}
+        {numberBox(t('floorCount'), hintText('floorCount', language), floors, setFloors)}
+        {numberBox(t('rows'), hintText('rows', language), rows, setRows)}
+        {numberBox(t('seats'), hintText('seats', language), seats, setSeats)}
         <h3 className="layout-removed-title">{t('machineTypes')}</h3>
         {types.map((row, index) => (
           <div key={index} className="design-type-row">
-            <Field label={t('typeName')}>
+            <Field label={t('typeName')} hint={hintText('typeName', language)}>
               {(id) => (
                 <TextInput
                   id={id}
@@ -190,7 +191,7 @@ export function DesignLayoutDialog({
                 />
               )}
             </Field>
-            <Field label={t('typeCount')}>
+            <Field label={t('typeCount')} hint={hintText('typeCount', language)}>
               {(id) => (
                 <TextInput
                   id={id}
@@ -210,12 +211,12 @@ export function DesignLayoutDialog({
         ))}
         {types.length < 20 ? (
           <div>
-            <Button small onClick={() => setTypes([...types, { name: '', count: '10' }])}>
+            <Button small onClick={() => setTypes([...types, { name: '', count: '' }])}>
               {t('addType')}
             </Button>
           </div>
         ) : null}
-        <Field label={t('description')}>
+        <Field label={t('description')} hint={hintText('layoutWish', language)}>
           {(id) => (
             <TextAreaInput
               id={id}

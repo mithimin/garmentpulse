@@ -8,9 +8,8 @@
 //   - small line for a BUSY technician: "On <machine>" (the machine of their open job)
 //   - small line for a FREE technician: "Ready for a job"
 // Free technicians come first, so the manager sees who can take a job.
-// `detailed` (the Technicians page) adds a second small line: how many reports
-// this technician has resolved. Without it (the Dashboard) the card is compact and
-// has a link to the Technicians page. Owned by Mithi.
+// This is the card on the Dashboard, with a link to the technicians on the People
+// page. That page uses the two lines below too. Owned by Mithi.
 
 import Link from 'next/link';
 import type { Language, Report, Technician } from '@garmentpulse/shared';
@@ -36,18 +35,41 @@ export function initialsOf(name: string, language: Language = 'en'): string {
     .toUpperCase();
 }
 
+/** "On <machine>" for a busy technician, "Ready for a job" for a free one. */
+export function technicianLine(
+  technician: Technician,
+  reports: readonly Report[],
+  language: Language,
+): string {
+  if (technician.availability === 'free') return screenText('techReady', language);
+  const job = reports.find((r) => r.technician?.id === technician.id && r.status !== 'resolved');
+  return job
+    ? screenText('techOnJob', language).replace('{machine}', machineName(job.machine, language))
+    : screenText('assignBusyTag', language);
+}
+
+/** How many reports this technician has resolved, as a sentence. */
+export function technicianJobsDone(
+  technician: Technician,
+  reports: readonly Report[],
+  language: Language,
+): string {
+  const done = reports.filter(
+    (r) => r.technician?.id === technician.id && r.status === 'resolved',
+  ).length;
+  return screenText('techJobsDone', language).replace(
+    '{n}',
+    localizeDigits(String(done), language),
+  );
+}
+
 type TechniciansPanelProps = {
   technicians: readonly Technician[];
   /** All reports, to find the machine each busy technician is working on. */
   reports: readonly Report[];
-  detailed?: boolean;
 };
 
-export function TechniciansPanel({
-  technicians,
-  reports,
-  detailed = false,
-}: TechniciansPanelProps) {
+export function TechniciansPanel({ technicians, reports }: TechniciansPanelProps) {
   const { language } = useLanguage();
 
   // Free first, then busy. Inside each group, keep the order we were given.
@@ -55,34 +77,14 @@ export function TechniciansPanel({
     (a, b) => Number(b.availability === 'free') - Number(a.availability === 'free'),
   );
 
-  function smallLine(technician: Technician): string {
-    if (technician.availability === 'free') return screenText('techReady', language);
-    const job = reports.find((r) => r.technician?.id === technician.id && r.status !== 'resolved');
-    return job
-      ? screenText('techOnJob', language).replace('{machine}', machineName(job.machine, language))
-      : screenText('assignBusyTag', language);
-  }
-
-  function jobsDone(technician: Technician): string {
-    const done = reports.filter(
-      (r) => r.technician?.id === technician.id && r.status === 'resolved',
-    ).length;
-    return screenText('techJobsDone', language).replace(
-      '{n}',
-      localizeDigits(String(done), language),
-    );
-  }
-
   return (
     <Card className="card-list stitched">
-      {detailed ? null : (
-        <div className="card-head">
-          <h2>{screenText('techniciansTitle', language)}</h2>
-          <Link href="/manager/technicians" className="card-link">
-            {screenText('viewAllTechnicians', language)}
-          </Link>
-        </div>
-      )}
+      <div className="card-head">
+        <h2>{screenText('techniciansTitle', language)}</h2>
+        <Link href="/manager/people?tab=technician" className="card-link">
+          {screenText('viewAllTechnicians', language)}
+        </Link>
+      </div>
       <ul className="tech-list">
         {sorted.map((technician) => (
           <li key={technician.id} className={`tech-row tech-row-${technician.availability}`}>
@@ -91,8 +93,7 @@ export function TechniciansPanel({
             </span>
             <div className="tech-text">
               <div className="tech-name">{personName(technician, language)}</div>
-              <div className="cell-sub">{smallLine(technician)}</div>
-              {detailed ? <div className="cell-sub">{jobsDone(technician)}</div> : null}
+              <div className="cell-sub">{technicianLine(technician, reports, language)}</div>
             </div>
             <AvailabilityLabel availability={technician.availability} />
           </li>
