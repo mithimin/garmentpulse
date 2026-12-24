@@ -4,7 +4,7 @@
 //
 // The small controls at the top of the login pages and the sign-up page. They are NOT in the
 // login draft picture, but the website needs them, so they are kept small and soft (app/login.css):
-//   - on the login pages, the two choices in the middle (Manager | Owner),
+//   - on the login pages, the two choices in the middle (Owner | Manager),
 //   - on every one of these pages, the Settings button (the language choice) at the right.
 // Owned by Mithi.
 
@@ -15,8 +15,8 @@ import { SettingsMenu } from './SettingsMenu';
 
 /** The two choices in the bar at the top: which kind of person is logging in. */
 const LOGIN_TABS = [
-  { role: 'manager', href: '/login' },
   { role: 'owner', href: '/owner-login' },
+  { role: 'manager', href: '/login' },
 ] as const;
 
 /** Pass `activeRole` on a login page. Leave it out on the sign-up page. */
