@@ -15,6 +15,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
+import { hintText } from '../language/hintText';
 
 export function OwnerSignUpForm() {
   const { signUpOwner } = useAuth();
@@ -52,6 +53,7 @@ export function OwnerSignUpForm() {
         <PillField
           icon={<UserRound strokeWidth={1.8} />}
           label={screenText('fullNameLabel', language)}
+          hint={hintText('fullName', language)}
           autoComplete="name"
           placeholder={screenText('fullNameHint', language)}
           maxLength={80}
@@ -61,6 +63,7 @@ export function OwnerSignUpForm() {
         <PillField
           icon={<Mail strokeWidth={1.8} />}
           label={screenText('emailLabel', language)}
+          hint={hintText('newEmail', language)}
           type="email"
           autoComplete="username"
           placeholder={screenText('emailAddressHint', language)}
@@ -69,6 +72,7 @@ export function OwnerSignUpForm() {
         />
         <PasswordField
           label={screenText('passwordLabel', language)}
+          hint={hintText('newPassword', language)}
           autoComplete="new-password"
           placeholder={screenText('passwordPlainHint', language)}
           value={password}

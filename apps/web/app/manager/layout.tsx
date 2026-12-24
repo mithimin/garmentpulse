@@ -2,7 +2,7 @@
 
 // apps/web/app/manager/layout.tsx
 //
-// The frame shared by ALL manager pages (Dashboard, Machines, Technicians, Repair
+// The frame shared by ALL manager pages (Dashboard, Machines, Repair
 // costs, Factory setup, Invite codes):
 //   - the role door (only a manager gets in; others are sent away),
 //   - one shared copy of the reports and technicians (data/ManagerData.tsx) and of
@@ -20,7 +20,9 @@ import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { Factory, Cog, KeyRound, LayoutDashboard, Receipt, Users } from 'lucide-react';
 import { canRecordExpense } from '@garmentpulse/shared';
+import { useAuth } from '../../auth/AuthContext';
 import { RoleGate } from '../../auth/RoleGate';
+import { FactoryName } from '../../components/FactoryName';
 import type { MenuItem } from '../../components/Sidebar';
 import { SidebarShell } from '../../components/SidebarShell';
 import { ExpensesProvider, useSharedExpenses } from '../../data/ExpensesData';
@@ -46,6 +48,7 @@ export default function ManagerLayout({ children }: { children: ReactNode }) {
 function ManagerFrame({ children }: { children: ReactNode }) {
   const { language } = useLanguage();
   const pathname = usePathname();
+  const factoryName = useAuth().profile?.factory?.name;
   const expenses = useSharedExpenses();
   const { reports } = useManagerData();
   const menu: MenuItem[] = [
@@ -60,12 +63,6 @@ function ManagerFrame({ children }: { children: ReactNode }) {
       href: '/manager/machines',
       icon: <Cog size={18} strokeWidth={1.8} aria-hidden="true" />,
       active: pathname.startsWith('/manager/machines'),
-    },
-    {
-      label: screenText('menuTechnicians', language),
-      href: '/manager/technicians',
-      icon: <Users size={18} strokeWidth={1.8} aria-hidden="true" />,
-      active: pathname.startsWith('/manager/technicians'),
     },
     {
       label: screenText('menuExpenses', language),
@@ -96,7 +93,11 @@ function ManagerFrame({ children }: { children: ReactNode }) {
   });
 
   return (
-    <SidebarShell role="manager" menu={menu}>
+    <SidebarShell
+      role="manager"
+      menu={menu}
+      topTitle={factoryName ? <FactoryName name={factoryName} /> : undefined}
+    >
       <StatusAlerts reports={reports.data} />
       <ExpenseNotices role="manager" expenses={expenses.data} />
       {children}

@@ -106,7 +106,7 @@ function OwnerFrame({ children }: { children: ReactNode }) {
   });
 
   return (
-    <SidebarShell role="owner" menu={menu} topExtra={<FactorySwitcher />}>
+    <SidebarShell role="owner" menu={menu} topTitle={<FactorySwitcher />}>
       <StatusAlerts reports={reports.data} />
       <OwnerCostAlerts expenses={expenses.data} />
       <ExpenseNotices role="owner" expenses={expenses.data} />

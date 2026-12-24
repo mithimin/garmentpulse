@@ -24,6 +24,7 @@ import { homePathFor } from '../auth/homePath';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
+import { hintText } from '../language/hintText';
 
 export function LoginForm({ role }: { role: 'manager' | 'owner' }) {
   const { logIn } = useAuth();
@@ -62,6 +63,7 @@ export function LoginForm({ role }: { role: 'manager' | 'owner' }) {
         <PillField
           icon={<Mail strokeWidth={1.8} />}
           label={screenText('emailLabel', language)}
+          hint={hintText('loginEmail', language)}
           type="email"
           autoComplete="username"
           placeholder={screenText('emailAddressHint', language)}
@@ -70,6 +72,7 @@ export function LoginForm({ role }: { role: 'manager' | 'owner' }) {
         />
         <PasswordField
           label={screenText('passwordLabel', language)}
+          hint={hintText('loginPassword', language)}
           autoComplete="current-password"
           placeholder={screenText('passwordPlainHint', language)}
           value={password}
