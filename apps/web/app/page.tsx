@@ -4,12 +4,12 @@
 //
 // The front door of GarmentPulse Web. It shows nothing itself: it sends a
 // logged-in person to their start page (manager or owner) and everyone else to
-// the login page. Owned by Mithi.
+// the OWNER login page, which is the default one. Owned by Mithi.
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../auth/AuthContext';
-import { homePathFor } from '../auth/homePath';
+import { homePathFor, loginPathFor } from '../auth/homePath';
 import { LoadingMessage } from '../components/StateMessage';
 
 export default function HomePage() {
@@ -18,7 +18,10 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!ready) return;
-    router.replace(profile ? homePathFor(profile.role) : '/login');
+    // The owner login needs a full page load, not router.replace: the name the
+    // login is saved under is chosen when a page loads (lib/backend.ts).
+    if (profile) router.replace(homePathFor(profile.role));
+    else window.location.replace(loginPathFor('owner'));
   }, [ready, profile, router]);
 
   return (
