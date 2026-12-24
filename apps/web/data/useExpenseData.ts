@@ -19,7 +19,6 @@ import type {
   ExpenseDecision,
   ExpenseLimit,
   ExpenseMessage,
-  PartLimitChange,
   PartType,
 } from '@garmentpulse/shared';
 import { api } from '../lib/backend';
@@ -29,7 +28,6 @@ import {
   getFakeExpenseLimit,
   getFakeExpenseMessages,
   getFakeExpenses,
-  getFakePartHistory,
   getFakePartTypes,
   recordFakeExpense,
   setFakeExpenseLimit,
@@ -63,11 +61,6 @@ export async function addPartType(name: string): Promise<PartType> {
 /** Sets a new limit for one part. Can be called any number of times. */
 export async function setPartLimit(partId: string, amount: number): Promise<PartType> {
   return api ? api.setPartLimit(partId, amount) : setFakePartLimit(partId, amount);
-}
-
-/** Every limit ever set on one part, newest first. */
-export async function partLimitHistory(partId: string): Promise<PartLimitChange[]> {
-  return api ? api.getPartLimitHistory(partId) : getFakePartHistory(partId);
 }
 
 export async function decideExpense(
