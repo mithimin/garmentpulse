@@ -17,6 +17,7 @@ import { addFactory, joinFactory, myFactories, switchFactory } from '../data/fac
 import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
+import { localizeDigits, typedNumber } from '../language/format';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Field, TextInput } from './Field';
@@ -248,8 +249,8 @@ function FactoryDialog({
                   id={id}
                   type="tel"
                   maxLength={20}
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  value={localizeDigits(phone, language)}
+                  onChange={(e) => setPhone(typedNumber(e.target, language))}
                 />
               )}
             </Field>

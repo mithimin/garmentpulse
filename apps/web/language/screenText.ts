@@ -84,7 +84,7 @@ export const SCREEN_TEXT = {
   locationLabel: { en: 'Location', bn: 'ঠিকানা' },
   locationHint: { en: 'Where is the factory?', bn: 'ফ্যাক্টরিটি কোথায়?' },
   phoneLabel: { en: 'Phone number', bn: 'ফোন নম্বর' },
-  phoneHint: { en: 'For example 01712 345678', bn: 'যেমন 01712 345678' },
+  phoneHint: { en: 'For example 01712 345678', bn: 'যেমন ০১৭১২ ৩৪৫৬৭৮' },
   phoneWrong: {
     en: 'The phone number must have exactly 11 digits, for example 01712 345678.',
     bn: 'ফোন নম্বরে ঠিক ১১টি সংখ্যা থাকতে হবে। যেমন ০১৭১২ ৩৪৫৬৭৮।',

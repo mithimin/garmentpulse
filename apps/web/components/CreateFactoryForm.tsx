@@ -17,6 +17,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
+import { localizeDigits, typedNumber } from '../language/format';
 
 export function CreateFactoryForm() {
   const { profile, ready, hasOwnerAccount, createFactory, joinAsOwner, logOut } = useAuth();
@@ -120,8 +121,8 @@ export function CreateFactoryForm() {
                 autoComplete="tel"
                 placeholder={screenText('phoneHint', language)}
                 maxLength={20}
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                value={localizeDigits(phone, language)}
+                onChange={(e) => setPhone(typedNumber(e.target, language))}
               />
             </>
           )}
