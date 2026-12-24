@@ -155,6 +155,7 @@ export const SCREEN_TEXT = {
   technicianCodesTitle: { en: 'Technician codes', bn: 'টেকনিশিয়ানের কোড' },
   createWorkerCode: { en: 'Create a worker code', bn: 'শ্রমিক কোড বানান' },
   // The machine a new worker gets with the code (GP worker machine by code). Bangla is a draft.
+  chooseOne: { en: 'Choose one', bn: 'বেছে নিন' },
   pickWorkerMachine: { en: 'Machine for this worker', bn: 'এই শ্রমিকের মেশিন' },
   noFreeMachine: {
     en: 'No free machine. Every machine already has a worker or a worker code.',

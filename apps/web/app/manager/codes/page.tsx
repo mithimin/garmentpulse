@@ -23,6 +23,7 @@ import { errorSentence } from '../../../language/errorText';
 import { useLanguage } from '../../../language/LanguageContext';
 import { formatDateTime } from '../../../language/format';
 import { screenText } from '../../../language/screenText';
+import { hintText } from '../../../language/hintText';
 
 /** The codes a manager may make (and see): never manager codes. */
 function onlyMine(list: InviteCode[]): InviteCode[] {
@@ -56,7 +57,6 @@ export default function ManagerCodesPage() {
     freeMachines()
       .then((list) => {
         setMachines(list);
-        setMachineId((current) => current || list[0]?.id || '');
       })
       .catch((error) => setErrorText(errorSentence(error, language)));
   }, [language]);
@@ -71,7 +71,7 @@ export default function ManagerCodesPage() {
       // The machine was just taken: ask for the free ones again.
       const left = await freeMachines();
       setMachines(left);
-      setMachineId(left[0]?.id ?? '');
+      setMachineId('');
     } catch (error) {
       setErrorText(errorSentence(error, language));
     }
@@ -104,12 +104,14 @@ export default function ManagerCodesPage() {
               <label className="machine-pick">
                 <span>{screenText('pickWorkerMachine', language)}</span>
                 <select value={machineId} onChange={(e) => setMachineId(e.target.value)}>
+                  <option value="">{screenText('chooseOne', language)}</option>
                   {machines.map((m) => (
                     <option key={m.id} value={m.id}>
                       {m.code ? `${m.code} · ${m.name}` : m.name}
                     </option>
                   ))}
                 </select>
+                <small className="field-hint">{hintText('workerMachine', language)}</small>
               </label>
             )
           }

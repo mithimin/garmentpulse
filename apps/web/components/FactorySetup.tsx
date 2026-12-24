@@ -17,6 +17,7 @@ import { Card } from './Card';
 import { DataGate } from './DataGate';
 import { DataTable } from './DataTable';
 import { DesignLayoutDialog } from './DesignLayoutDialog';
+import { InviteCodeLink } from './InviteCodeLink';
 import { SuggestMachinesDialog } from './SuggestMachinesDialog';
 import { ConfirmDialog, FormDialog } from './LayoutDialogs';
 import type { ConfirmRequest, FormRequest } from './LayoutDialogs';
@@ -27,9 +28,11 @@ import { useBackendData } from '../data/useBackendData';
 import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { designLayoutText } from '../language/designLayoutText';
+import { screenText } from '../language/screenText';
 import { layoutText } from '../language/layoutText';
 import { suggestText } from '../language/suggestText';
 import { machineName, personName } from '../language/localNames';
+import { hintText } from '../language/hintText';
 
 const TABS = ['floors', 'types', 'machines', 'workers'] as const;
 type Tab = (typeof TABS)[number];
@@ -80,8 +83,24 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const floorForm = (floor?: Floor): FormRequest => ({
     title: floor ? `${t('floor')} ${floor.number}` : t('addFloor'),
     fields: [
-      ...(floor ? [] : [{ key: 'number', label: t('floorNumber'), value: '', number: true }]),
-      { key: 'name', label: t('nameOptional'), value: floor?.name ?? '', maxLength: 40 },
+      ...(floor
+        ? []
+        : [
+            {
+              key: 'number',
+              label: t('floorNumber'),
+              value: '',
+              number: true,
+              hint: hintText('floorNumber', language),
+            },
+          ]),
+      {
+        key: 'name',
+        label: t('nameOptional'),
+        value: floor?.name ?? '',
+        maxLength: 40,
+        hint: hintText('floorName', language),
+      },
     ],
     save: (v) =>
       floor
@@ -92,8 +111,20 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const typeForm = (type?: MachineType): FormRequest => ({
     title: type ? t('change') : t('addType'),
     fields: [
-      { key: 'name', label: t('name'), value: type?.name ?? '', maxLength: 40 },
-      { key: 'nameBn', label: t('nameBn'), value: type?.name_bn ?? '', maxLength: 40 },
+      {
+        key: 'name',
+        label: t('name'),
+        value: type?.name ?? '',
+        maxLength: 40,
+        hint: hintText('typeName', language),
+      },
+      {
+        key: 'nameBn',
+        label: t('nameBn'),
+        value: type?.name_bn ?? '',
+        maxLength: 40,
+        hint: hintText('typeNameBn', language),
+      },
     ],
     save: (v) =>
       type
@@ -104,22 +135,54 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   const machineForm = (data: Layout, machine?: FactoryMachine): FormRequest => ({
     title: machine ? t('change') : t('addMachine'),
     fields: [
-      { key: 'name', label: t('name'), value: machine?.name ?? '', maxLength: 80 },
+      {
+        key: 'name',
+        label: t('name'),
+        value: machine?.name ?? '',
+        maxLength: 80,
+        hint: hintText('machineName', language),
+      },
       {
         key: 'type',
         label: t('type'),
-        value: machine?.type?.id ?? data.types[0]?.id ?? '',
-        options: data.types.map((x) => ({ value: x.id, label: machineName(x, language) })),
+        hint: hintText('machineType', language),
+        value: machine?.type?.id ?? '',
+        options: [
+          { value: '', label: screenText('chooseOne', language) },
+          ...data.types.map((x) => ({ value: x.id, label: machineName(x, language) })),
+        ],
       },
       {
         key: 'floor',
         label: t('floor'),
-        value: String(machine?.floor ?? data.floors[0]?.number ?? ''),
-        options: data.floors.map((x) => ({ value: String(x.number), label: floorLabel(x) })),
+        hint: hintText('machineFloor', language),
+        value: String(machine?.floor ?? ''),
+        options: [
+          { value: '', label: screenText('chooseOne', language) },
+          ...data.floors.map((x) => ({ value: String(x.number), label: floorLabel(x) })),
+        ],
       },
-      { key: 'code', label: t('code'), value: machine?.code ?? '', maxLength: 20 },
-      { key: 'seat', label: t('seat'), value: machine?.seat ?? '', maxLength: 3 },
-      { key: 'nameBn', label: t('nameBn'), value: machine?.name_bn ?? '', maxLength: 80 },
+      {
+        key: 'code',
+        label: t('code'),
+        value: machine?.code ?? '',
+        maxLength: 20,
+        hint: hintText('machineCode', language),
+      },
+      {
+        key: 'seat',
+        label: t('seat'),
+        value: machine?.seat ?? '',
+        maxLength: 3,
+        hint: hintText('machineSeat', language),
+      },
+      {
+        key: 'nameBn',
+        label: t('nameBn'),
+        value: machine?.name_bn ?? '',
+        maxLength: 80,
+        hint: hintText('typeNameBn', language),
+      },
     ],
     save: (v) => {
       const input = {
@@ -145,6 +208,7 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
         {
           key: 'machine',
           label: t('machine'),
+          hint: hintText('assignMachine', language),
           value: worker.machine?.id ?? '',
           options: [
             { value: '', label: t('noMachine') },
@@ -364,10 +428,16 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
   }
 
   function workersTab(data: Layout) {
+    // The manager can go straight to the codes page to invite a new worker.
+    const invite = canEdit ? <InviteCodeLink role="manager" /> : null;
     return data.workers.length === 0 ? (
-      <EmptyMessage />
+      <>
+        {invite}
+        <EmptyMessage />
+      </>
     ) : (
       <>
+        {invite}
         {addButton(
           suggestText('open', language),
           () => setSuggesting(data),

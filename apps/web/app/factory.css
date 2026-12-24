@@ -2233,7 +2233,7 @@ html[lang='bn'] .floor-now-title {
 .design-type-row {
   display: grid;
   grid-template-columns: 1fr 120px auto;
-  align-items: end;
+  align-items: start;
   gap: var(--space-3);
 }
 .design-preview {

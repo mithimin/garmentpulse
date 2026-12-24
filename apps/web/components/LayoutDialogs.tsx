@@ -20,6 +20,8 @@ import { screenText } from '../language/screenText';
 export type FormField = {
   key: string;
   label: string;
+  /** A small line under the box: what to write, with an example. */
+  hint?: string;
   value: string;
   /** Given: a dropdown. Left out: a text box. */
   options?: { value: string; label: string }[];
@@ -85,7 +87,12 @@ export function FormDialog({
       <h2>{request.title}</h2>
       <form className="layout-form" onSubmit={submit} noValidate>
         {request.fields.map((field) => (
-          <Field key={field.key} label={field.label}>
+          <Field
+            key={field.key}
+            label={field.label}
+            hint={field.options ? undefined : field.hint}
+            below={field.options ? field.hint : undefined}
+          >
             {(id) =>
               field.options ? (
                 <SelectInput
