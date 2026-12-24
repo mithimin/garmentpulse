@@ -140,7 +140,7 @@ export function CreateFactoryForm() {
           </button>
         </form>
       ) : (
-        <div className="lc-form">
+        <div className="lc-form lc-choices">
           <p className="lc-switch" style={{ justifyContent: 'center' }}>
             {screenText('noFactoryQuestion', language)}
           </p>

@@ -450,6 +450,30 @@ html[lang='bn'] .login-kicker {
   height: 3.4cqw;
   color: #78ade6;
 }
+/* The "no factory yet" screen only (the one with the two choices): light
+   buttons and darker words. */
+.lc-choices .lc-submit {
+  background: linear-gradient(180deg, #f1dfcc, #e6ccb3);
+  border: 1px solid #c9a585;
+  color: #2a170c;
+  /* Smaller than the usual login button. */
+  align-self: center;
+  width: 64cqw;
+  height: max(40px, 8.8cqw);
+  margin-top: 2cqw;
+  font-size: max(14px, 3.5cqw);
+}
+.lc-choices .lc-submit svg {
+  width: 3.5cqw;
+  height: 3.5cqw;
+}
+.login-card:has(.lc-choices) .lc-title,
+.login-card:has(.lc-choices) .lc-switch {
+  color: #2a170c;
+}
+.login-card:has(.lc-choices) .lc-switch a {
+  color: #1d5c99;
+}
 .lc-secure {
   display: flex;
   align-items: center;
