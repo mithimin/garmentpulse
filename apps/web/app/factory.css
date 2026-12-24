@@ -2301,30 +2301,6 @@ html[lang='bn'] .floor-now-title {
   font-size: 1.6rem;
   font-weight: 700;
 }
-.payment-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.payment-list li {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-2) 0;
-  border-top: 1px dashed rgba(59, 36, 24, 0.2);
-}
-.payment-status {
-  font-weight: 700;
-}
-.payment-paid {
-  color: #1f6b3a;
-}
-.payment-failed {
-  color: #8a2a1f;
-}
-.payment-pending {
-  color: #7a5a12;
-}
 
 /* The owner's three count boxes (Waiting, In progress, Resolved) are a little shorter than
    the manager's, so they look like regular boxes and not tall cards. Only the height and the

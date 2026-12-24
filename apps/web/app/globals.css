@@ -1598,6 +1598,12 @@ html[lang='bn'] .sidebar-logout {
   align-items: flex-start;
   gap: var(--space-4);
 }
+/* The "Contact us" button sits at the bottom right of the paid plan card. */
+.code-card > .plan-contact {
+  align-self: flex-end;
+  margin-top: auto;
+}
+
 .code-card > * {
   margin: 0;
 }

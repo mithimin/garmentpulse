@@ -9,7 +9,7 @@
 // (fake mode: no real backend connected). The real backend cannot change a plan
 // yet: there is no payment company and no database function for it, so with the
 // real backend the page only says "coming soon" (docs/mvp.md section 3.1).
-// Below the plans is the payment history of the test payments.
+// The paid card has a "Contact us" button that opens a box with the team's details.
 // Owned by Mithi.
 
 import { useEffect, useState } from 'react';
@@ -18,12 +18,13 @@ import type { Language, Plan, PlanPayment } from '@garmentpulse/shared';
 import { useAuth } from '../../../auth/AuthContext';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { Dialog } from '../../../components/Dialog';
 import { UpgradeDialog } from '../../../components/UpgradeDialog';
 import { api, backendIsReal } from '../../../lib/backend';
 import { listFakePlanPayments } from '../../../data/fakePlanStore';
 import { errorSentence } from '../../../language/errorText';
 import { useLanguage } from '../../../language/LanguageContext';
-import { formatDateTime, formatTaka } from '../../../language/format';
+import { formatDateTime } from '../../../language/format';
 import { lastMonths, planText, upToPeople } from '../../../language/planText';
 import type { PlanWord } from '../../../language/planText';
 
@@ -39,6 +40,10 @@ const ROWS: { label: PlanWord; free: PlanWord; paid: PlanWord }[] = [
 ];
 
 const PLANS: Plan[] = ['free', 'paid'];
+
+// The team's contact details for the "Contact us" box. Empty means "Not added yet".
+const CONTACT_EMAIL = '';
+const CONTACT_PHONE = '';
 
 /** What one plan says about one row. The free numbers come from the shared limits. */
 function cell(row: (typeof ROWS)[number], plan: Plan, language: Language): string {
@@ -56,54 +61,11 @@ async function readPayments(): Promise<PlanPayment[]> {
   return api ? api.listPlanPayments() : listFakePlanPayments();
 }
 
-/** The label of one payment's status. */
-const STATUS_WORD = {
-  pending: 'paymentWaiting',
-  paid: 'paymentPaid',
-  failed: 'paymentFailed',
-} as const;
-
-/** Every try to pay, shown as one line each. */
-function PaymentsCard({
-  payments,
-  language,
-  problem,
-}: {
-  payments: PlanPayment[];
-  language: Language;
-  problem: unknown;
-}) {
-  return (
-    <Card className="card-list code-card">
-      <h2>{planText('paymentsTitle', language)}</h2>
-      {problem ? (
-        <p className="field-error" role="alert">
-          {errorSentence(problem, language)}
-        </p>
-      ) : null}
-      {payments.length === 0 ? (
-        <p>{planText('paymentsNone', language)}</p>
-      ) : (
-        <ul className="payment-list">
-          {payments.map((payment) => (
-            <li key={payment.id}>
-              <span>{formatDateTime(payment.created_at, language)}</span>
-              <span>{formatTaka(payment.amount, language)}</span>
-              <span className={`payment-status payment-${payment.status}`}>
-                {planText(STATUS_WORD[payment.status], language)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
 export default function OwnerPlanPage() {
   const { language } = useLanguage();
   const { profile, setFactoryPlan, refreshProfile } = useAuth();
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
   const [payments, setPayments] = useState<PlanPayment[]>([]);
   const [loadProblem, setLoadProblem] = useState<unknown>(null);
 
@@ -113,7 +75,8 @@ export default function OwnerPlanPage() {
   const testPaying = !backendIsReal;
   const canUpgrade = testPaying && current === 'free' && profile !== null;
 
-  // Once the page is in the browser: read the plan (real backend) and the payments.
+  // Once the page is in the browser: read the plan (real backend) and the payments,
+  // which say how long a paid plan lasts.
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -172,10 +135,43 @@ export default function OwnerPlanPage() {
                 </div>
               ))}
             </dl>
+            {plan === 'paid' ? (
+              <div className="plan-contact">
+                <Button kind="main" onClick={() => setContactOpen(true)}>
+                  {planText('contactUs', language)}
+                </Button>
+              </div>
+            ) : null}
           </Card>
         ))}
       </div>
-      <PaymentsCard payments={payments} language={language} problem={loadProblem} />
+      {loadProblem ? (
+        <p className="field-error" role="alert">
+          {errorSentence(loadProblem, language)}
+        </p>
+      ) : null}
+
+      {contactOpen ? (
+        <Dialog label={planText('contactUs', language)} onClose={() => setContactOpen(false)}>
+          <h2>{planText('contactUs', language)}</h2>
+          <p>{planText('contactHelp', language)}</p>
+          <dl className="plan-list">
+            <div>
+              <dt>{planText('contactEmail', language)}</dt>
+              <dd>{CONTACT_EMAIL || planText('contactMissing', language)}</dd>
+            </div>
+            <div>
+              <dt>{planText('contactPhone', language)}</dt>
+              <dd>{CONTACT_PHONE || planText('contactMissing', language)}</dd>
+            </div>
+          </dl>
+          <div className="dialog-actions">
+            <Button kind="main" onClick={() => setContactOpen(false)}>
+              {planText('close', language)}
+            </Button>
+          </div>
+        </Dialog>
+      ) : null}
 
       {upgradeOpen && profile ? (
         <UpgradeDialog
