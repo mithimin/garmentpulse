@@ -2192,6 +2192,10 @@ html[lang='bn'] .map-desk {
 .factory-title svg {
   flex: none;
 }
+/* The manager's name is not a button. */
+.factory-title-plain {
+  cursor: default;
+}
 .factory-switch-name {
   max-width: min(320px, 30vw);
   overflow: hidden;

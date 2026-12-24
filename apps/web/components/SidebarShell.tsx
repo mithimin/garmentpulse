@@ -31,7 +31,7 @@ type SidebarShellProps = {
   role: Role;
   menu: MenuItem[];
   children: ReactNode;
-  /** The title in the middle of the top bar (the owner's factory menu). */
+  /** The title in the middle of the top bar (the factory's name). */
   topTitle?: ReactNode;
 };
 
