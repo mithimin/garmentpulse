@@ -2212,9 +2212,6 @@ html[lang='bn'] .floor-now-title {
   font-size: 14px;
   opacity: 0.75;
 }
-.layout-problem {
-  margin: var(--space-3) 0 0;
-}
 .layout-form {
   display: flex;
   flex-direction: column;

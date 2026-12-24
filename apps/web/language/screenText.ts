@@ -102,6 +102,10 @@ export const SCREEN_TEXT = {
   codeCopied: { en: 'Copied', bn: 'কপি হয়েছে' },
   copyFailed: { en: 'Could not copy', bn: 'কপি করা যায়নি' },
   refreshPage: { en: 'Refresh', bn: 'রিফ্রেশ করুন' },
+  banSure: {
+    en: 'Ban {name}? They cannot use the app again. This cannot be undone.',
+    bn: '{name}-কে ব্যান করবেন? তিনি আর অ্যাপ ব্যবহার করতে পারবেন না। এটি আর ফেরানো যাবে না।',
+  },
   inviteWithCode: { en: 'Invite with a code', bn: 'কোড দিয়ে আমন্ত্রণ করুন' },
   menuInviteCodes: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
   forgotPasswordLink: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
