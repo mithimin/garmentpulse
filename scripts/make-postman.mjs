@@ -42,6 +42,7 @@ const VALUE_FOR_INPUT = {
   floor_number: 4,
   amount: 100,
   reason: 'New needles',
+  body: 'Why is it this expensive?',
   decision: 'approved',
   name: 'Postman test',
   layout: {

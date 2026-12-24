@@ -925,6 +925,12 @@ describe.skipIf(missing.length > 0)('real client check', () => {
 
     it('the manager is blocked until the owner approves, then records it', async () => {
       expect(await codeOf(apis.farhan.recordExpense(expenseId))).toBe('EXPENSE_NOT_APPROVED');
+      await apis.owner.sendExpenseMessage(expenseId, 'Why this much?');
+      await apis.farhan.sendExpenseMessage(expenseId, 'It is the market price.');
+      expect((await apis.owner.listExpenseMessages(expenseId)).map((m) => m.author_role)).toEqual([
+        'owner',
+        'manager',
+      ]);
       expect((await apis.owner.decideExpense(expenseId, 'approved')).status).toBe('approved');
       const recorded = await apis.farhan.recordExpense(expenseId);
       expect(recorded.recorded_at).not.toBeNull();

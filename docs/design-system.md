@@ -41,7 +41,7 @@ These were chosen by the team. The rest of this file follows them.
 | Cloth look | **Light**: keep the stitch lines, keep backgrounds plain (no heavy fabric patterns) |
 | Status colours | **Same meaning for everyone** (yellow, blue, green), in soft shades that sit well on every user's colour |
 | Report statuses | **3 only**: Waiting, In progress, Resolved |
-| Expense statuses | **3 only**: Waiting, Approved, Rejected. A rejected expense stays in the list with the owner's short reason |
+| Expense statuses | **3 only**: Waiting, Approved, Rejected. Rejected only exists on old costs (the owner now asks questions instead) |
 | Fonts | The **manager dashboard fonts**: Cormorant Garamond, Jost, IBM Plex Mono. **The phone app keeps the phone's normal font** and does not add these (decided 20 October 2026) |
 | Bangla font | The **device's own** Bangla font. No extra Bangla font is added |
 | Language | **One language at a time**, changed with a small switch in the top-right corner |
@@ -185,7 +185,7 @@ The Bangla words for every status in sections 4.1 to 4.3 were approved by the te
 |---|---|---|---|
 | **Waiting** | Above the owner's limit, waiting for the owner | Waiting (soft yellow) | অপেক্ষমাণ |
 | **Approved** | The owner said yes, or it was under the limit | Resolved (soft green) | অনুমোদিত |
-| **Rejected** | The owner said no | Error colours from section 3.6 (soft red) | প্রত্যাখ্যাত |
+| **Rejected** | The owner said no (old costs only) | Error colours from section 3.6 (soft red) | প্রত্যাখ্যাত |
 
 A **rejected** expense stays in the list with its label and the owner's short reason, so the manager always knows what happened.
 

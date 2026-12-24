@@ -14,6 +14,7 @@
 
 import type {
   Expense,
+  ExpenseMessage,
   ExpenseLimit,
   Factory,
   Machine,
@@ -182,6 +183,7 @@ const sentByTariq = (id: string, at: string) => ({
   rejection_reason: null,
   recorded_by: null,
   recorded_at: null,
+  last_message_from: null,
   created_at: at,
   updated_at: at,
 });
@@ -195,6 +197,7 @@ export const FAKE_EXPENSES: Expense[] = [
     amount: 2500,
     reason: 'New needle bar for the sewing machine.',
     status: 'waiting',
+    last_message_from: 'owner',
   },
   {
     ...sentByTariq('e-3', '2026-10-16T08:45:00Z'),
@@ -226,5 +229,17 @@ export const FAKE_EXPENSES: Expense[] = [
     recorded_by: person('u-manager-1'),
     recorded_at: '2026-10-15T15:00:00Z',
     updated_at: '2026-10-15T15:00:00Z',
+  },
+];
+
+/** The owner's question on cost e-4, waiting for the manager's answer. */
+export const FAKE_EXPENSE_MESSAGES: ExpenseMessage[] = [
+  {
+    id: 'em-1',
+    expense_id: 'e-4',
+    author: person('u-owner-1'),
+    author_role: 'owner',
+    body: 'Why is this so expensive?',
+    created_at: '2026-10-16T09:30:00Z',
   },
 ];

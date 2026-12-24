@@ -11,5 +11,5 @@
 export const MAX_EXPENSE_AMOUNT = 10_000_000;
 /** The longest "what was the money for" text. */
 export const MAX_EXPENSE_REASON_LENGTH = 500;
-/** The longest "why not" text the owner writes. */
-export const MAX_REJECTION_REASON_LENGTH = 300;
+/** The longest question or answer about a cost. */
+export const MAX_EXPENSE_MESSAGE_LENGTH = 1000;

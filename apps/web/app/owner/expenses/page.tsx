@@ -4,7 +4,7 @@
 //
 // The owner's "Repair costs" page (FR-05, card GP-49; docs/api-contract.md 4.8).
 // At the top the limit for each part, below it every repair cost with its photos. The
-// owner approves or rejects the waiting ones. The costs come from
+// owner approves the waiting ones, or asks about them. The costs come from
 // app/owner/layout.tsx (data/ExpensesData.tsx) and update live. Owned by Mithi.
 
 import { DataGate } from '../../../components/DataGate';

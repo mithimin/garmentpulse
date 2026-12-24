@@ -180,13 +180,16 @@ export type CodeCheck = { role: InviteRole };
 // Expenses and owner approval (docs/api-contract.md section 4.8)
 // -----------------------------------------------------------------------------
 
-/** What can happen to a repair cost. `approved` and `rejected` are final. */
+/**
+ * What can happen to a repair cost. `approved` is final. `rejected` only exists on
+ * costs from before the owner started asking questions instead (GP-98).
+ */
 export type ExpenseStatus = 'waiting' | 'approved' | 'rejected';
 
 export const EXPENSE_STATUSES: readonly ExpenseStatus[] = ['waiting', 'approved', 'rejected'];
 
-/** The owner's answer to a waiting cost. */
-export type ExpenseDecision = Extract<ExpenseStatus, 'approved' | 'rejected'>;
+/** The owner's answer to a waiting cost: yes. (Not sure yet? Ask a question.) */
+export type ExpenseDecision = Extract<ExpenseStatus, 'approved'>;
 
 /** A person as they appear inside an expense. */
 export type Person = { id: string; display_name: string; display_name_bn?: BanglaName };
@@ -245,13 +248,25 @@ export type Expense = {
   /** The owner. `null` when nobody had to decide, or nobody has decided yet. */
   decided_by: Person | null;
   decided_at: string | null;
-  /** Set only when the owner rejected it. */
+  /** Set only on old costs the owner rejected. */
   rejection_reason: string | null;
   /** The manager who recorded it. `recorded_at` is `null` until then. */
   recorded_by: Person | null;
   recorded_at: string | null;
+  /** Who wrote the newest question or answer. `null` = nobody asked anything. */
+  last_message_from: ExpenseMessage['author_role'] | null;
   created_at: string;
   updated_at: string;
+};
+
+/** One question (from the owner) or answer (from the manager) about a cost. */
+export type ExpenseMessage = {
+  id: string;
+  expense_id: string;
+  author: Person;
+  author_role: 'manager' | 'owner';
+  body: string;
+  created_at: string;
 };
 
 /** The owner's limit. `amount: null` means the owner has not set one. */

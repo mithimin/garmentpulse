@@ -36,7 +36,8 @@ describe('expense calls match the contract', () => {
     await api.listExpenses('waiting');
     await api.getExpense('e1');
     await api.decideExpense('e1', 'approved');
-    await api.decideExpense('e1', 'rejected', 'Too expensive');
+    await api.listExpenseMessages('e1');
+    await api.sendExpenseMessage('e1', 'Why so much?');
     await api.recordExpense('e1');
     await api.getExpenseLimit();
     await api.setExpenseLimit(1000);
@@ -61,10 +62,8 @@ describe('expense calls match the contract', () => {
       { name: 'list_expenses', args: { status: 'waiting' } },
       { name: 'get_expense', args: { expense_id: 'e1' } },
       { name: 'decide_expense', args: { expense_id: 'e1', decision: 'approved', reason: null } },
-      {
-        name: 'decide_expense',
-        args: { expense_id: 'e1', decision: 'rejected', reason: 'Too expensive' },
-      },
+      { name: 'list_expense_messages', args: { expense_id: 'e1' } },
+      { name: 'send_expense_message', args: { expense_id: 'e1', body: 'Why so much?' } },
       { name: 'record_expense', args: { expense_id: 'e1' } },
       { name: 'get_expense_limit', args: undefined },
       { name: 'set_expense_limit', args: { amount: 1000 } },

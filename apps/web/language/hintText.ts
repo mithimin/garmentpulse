@@ -21,7 +21,11 @@ const HINTS = {
   ownerCode: { en: 'Code from your partner', bn: 'পার্টনারের দেওয়া কোড' },
   location: { en: 'Area, e.g. Mirpur, Dhaka', bn: 'ঠিকানা, যেমন: মিরপুর, ঢাকা' },
   phone: { en: '11 digits: 01712345678', bn: '১১ সংখ্যা: ০১৭১২৩৪৫৬৭৮' },
-  rejectReason: { en: 'e.g. The price is too high', bn: 'যেমন: দাম বেশি ধরা হয়েছে' },
+  expenseQuestion: { en: 'e.g. Why does it cost this much?', bn: 'যেমন: এত টাকা লাগছে কেন?' },
+  expenseAnswer: {
+    en: 'Why, which part, what we paid, the market price',
+    bn: 'কেন, কোন পার্ট, কত দিলাম, বাজারদর কত',
+  },
   partPick: { en: 'Choose a part to see its limit.', bn: 'সীমা দেখতে একটি পার্টস বেছে নিন।' },
   partLimit: { en: 'Taka, e.g. 500', bn: 'টাকা, যেমন: ৫০০' },
   newPart: { en: 'e.g. Oil pump', bn: 'যেমন: তেলের পাম্প' },

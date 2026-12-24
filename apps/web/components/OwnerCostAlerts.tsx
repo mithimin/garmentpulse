@@ -2,8 +2,8 @@
 
 // apps/web/components/OwnerCostAlerts.tsx
 //
-// Tells the OWNER when a repair cost starts waiting for their approval (FR-05,
-// card GP-62). It watches the shared list of repair costs that the owner layout
+// Tells the OWNER when a repair cost starts waiting for their approval, or the
+// manager answers a question about it (FR-05, card GP-62). It watches the shared list of repair costs that the owner layout
 // already keeps live (data/ExpensesData.tsx):
 //   - a pop-up in the corner, which opens the Repair costs page when tapped;
 //   - a browser notification, if the owner has turned browser alerts on (the
@@ -15,12 +15,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { Expense } from '@garmentpulse/shared';
-import { canDecideExpense } from '@garmentpulse/shared';
+import { needsOwnerOnExpense } from '@garmentpulse/shared';
 import { formatTaka } from '../language/format';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
 
-type Alert = { id: number; text: string; amount: string };
+type Alert = { id: number; title: string; text: string; amount: string };
 
 const SHOW_SECONDS = 8;
 const OPEN_PAGE = '/owner/expenses';
@@ -43,18 +43,23 @@ export function OwnerCostAlerts({ expenses }: { expenses: Expense[] | null }) {
 
   useEffect(() => {
     if (!expenses) return;
-    const waiting = expenses.filter(canDecideExpense);
+    const waiting = expenses.filter(needsOwnerOnExpense);
+    const keyOf = (expense: Expense) => `${expense.id}:${expense.last_message_from}`;
     const previous = knownRef.current;
-    knownRef.current = new Set(waiting.map((expense) => expense.id));
+    knownRef.current = new Set(waiting.map(keyOf));
     if (!previous) return; // the first load: remember only, announce nothing
 
-    const fresh = waiting.filter((expense) => !previous.has(expense.id));
+    const fresh = waiting.filter((expense) => !previous.has(keyOf(expense)));
     if (fresh.length === 0) return;
 
     const newAlerts: Alert[] = fresh.map((expense) => {
       nextIdRef.current += 1;
       return {
         id: nextIdRef.current,
+        title: screenText(
+          expense.last_message_from === 'manager' ? 'noticeCostAnswered' : 'ownerAlertTitle',
+          language,
+        ),
         text: `${expense.report.machine.name}: ${expense.reason}`,
         amount: formatTaka(expense.amount, language),
       };
@@ -64,7 +69,7 @@ export function OwnerCostAlerts({ expenses }: { expenses: Expense[] | null }) {
     if (typeof window !== 'undefined' && 'Notification' in window) {
       if (Notification.permission === 'granted') {
         for (const alert of newAlerts) {
-          new Notification(screenText('ownerAlertTitle', language), {
+          new Notification(alert.title, {
             body: `${alert.text} (${alert.amount})`,
           });
         }
@@ -120,7 +125,7 @@ export function OwnerCostAlerts({ expenses }: { expenses: Expense[] | null }) {
           }}
         >
           <Link href={OPEN_PAGE} style={{ color: 'inherit', textDecoration: 'none' }}>
-            <strong>{screenText('ownerAlertTitle', language)}</strong>
+            <strong>{alert.title}</strong>
             <br />
             {alert.text} ({alert.amount})
           </Link>

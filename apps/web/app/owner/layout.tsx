@@ -27,7 +27,7 @@ import {
   Users,
   Wrench,
 } from 'lucide-react';
-import { canDecideExpense } from '@garmentpulse/shared';
+import { needsOwnerOnExpense } from '@garmentpulse/shared';
 import { RoleGate } from '../../auth/RoleGate';
 import type { MenuItem } from '../../components/Sidebar';
 import { FactorySwitcher } from '../../components/FactorySwitcher';
@@ -71,7 +71,7 @@ function OwnerFrame({ children }: { children: ReactNode }) {
       href: '/owner/expenses',
       icon: <Receipt size={18} strokeWidth={1.8} aria-hidden="true" />,
       active: pathname.startsWith('/owner/expenses'),
-      count: expenses.data?.filter(canDecideExpense).length,
+      count: expenses.data?.filter(needsOwnerOnExpense).length,
     },
     {
       label: screenText('menuDashboard', language),

@@ -38,6 +38,7 @@ import type {
   PartType,
   ExpenseDecision,
   ExpenseLimit,
+  ExpenseMessage,
   ExpenseStatus,
   InviteCode,
   ManagedPerson,
@@ -184,13 +185,15 @@ export function createApi(client: RpcClient) {
     listExpenses: (status?: ExpenseStatus) =>
       call<Expense[]>('list_expenses', { status: status ?? null }),
     getExpense: (expenseId: string) => call<Expense>('get_expense', { expense_id: expenseId }),
-    /** Owner. A short `reason` is required to reject. */
-    decideExpense: (expenseId: string, decision: ExpenseDecision, reason?: string) =>
-      call<Expense>('decide_expense', {
-        expense_id: expenseId,
-        decision,
-        reason: reason ?? null,
-      }),
+    /** Owner. Approves a waiting cost. There is no rejecting: ask a question instead. */
+    decideExpense: (expenseId: string, decision: ExpenseDecision) =>
+      call<Expense>('decide_expense', { expense_id: expenseId, decision, reason: null }),
+    /** Manager and owner: the questions and answers about one cost, oldest first. */
+    listExpenseMessages: (expenseId: string) =>
+      call<ExpenseMessage[]>('list_expense_messages', { expense_id: expenseId }),
+    /** The owner asks. The manager can answer once a question exists. */
+    sendExpenseMessage: (expenseId: string, body: string) =>
+      call<ExpenseMessage>('send_expense_message', { expense_id: expenseId, body }),
     /** Manager. Only an approved cost can be recorded. */
     recordExpense: (expenseId: string) =>
       call<Expense>('record_expense', { expense_id: expenseId }),

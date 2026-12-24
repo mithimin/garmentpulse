@@ -8,12 +8,17 @@
 // Each cost is one calm card: the machine and what it was for on the left, the amount
 // and the status word on the right. Waiting costs have a brown edge. Tapping a card
 // opens the same pop-up as before (components/ExpenseDialog.tsx), where the owner
-// approves or rejects. The manager keeps the table in components/ExpensesCard.tsx.
+// approves or asks the manager a question. The manager keeps the table in components/ExpensesCard.tsx.
 // Owned by Mithi.
 
 import { useState } from 'react';
 import type { Expense, ExpenseStatus } from '@garmentpulse/shared';
-import { canDecideExpense, canRecordExpense, EXPENSE_STATUS_LABELS } from '@garmentpulse/shared';
+import {
+  canRecordExpense,
+  EXPENSE_STATUS_LABELS,
+  needsManagerAnswer,
+  needsOwnerOnExpense,
+} from '@garmentpulse/shared';
 import { useLanguage } from '../language/LanguageContext';
 import { formatDateTime, formatTaka, localizeDigits } from '../language/format';
 import { machineName, personName } from '../language/localNames';
@@ -40,9 +45,10 @@ export function OwnerCostList({ role, expenses, onChanged }: OwnerCostListProps)
   // Only the id is remembered, so an open pop-up follows live changes.
   const [viewingId, setViewingId] = useState<string | null>(null);
 
-  // The owner's marked costs are the waiting ones; the manager's are the approved ones
-  // not recorded yet.
-  const needsMe = (e: Expense) => (role === 'owner' ? canDecideExpense(e) : canRecordExpense(e));
+  // Marked costs: for the owner, waiting ones with no unanswered question; for the
+  // manager, the owner's questions and the approved ones not recorded yet.
+  const needsMe = (e: Expense) =>
+    role === 'owner' ? needsOwnerOnExpense(e) : canRecordExpense(e) || needsManagerAnswer(e);
   const rows = expenses
     .filter((e) => filter === 'all' || e.status === filter)
     .sort(
@@ -127,6 +133,14 @@ export function OwnerCostList({ role, expenses, onChanged }: OwnerCostListProps)
                     {formatTaka(expense.amount, language)}
                   </strong>
                   <ExpenseStatusLabel status={expense.status} />
+                  {expense.status === 'waiting' && expense.last_message_from ? (
+                    <span className="cell-sub">
+                      {screenText(
+                        expense.last_message_from === 'owner' ? 'tagQuestionOpen' : 'tagAnswered',
+                        language,
+                      )}
+                    </span>
+                  ) : null}
                 </span>
               </button>
             </li>
