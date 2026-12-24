@@ -41,7 +41,44 @@ export const LOGIN_TEXT = {
   secure: { en: 'Secure & Confidential', bn: 'নিরাপদ ও গোপনীয়' },
   showPassword: { en: 'Show password', bn: 'পাসওয়ার্ড দেখান' },
   hidePassword: { en: 'Hide password', bn: 'পাসওয়ার্ড লুকান' },
+  /** The link under the password box that opens "Forgot password". */
+  forgotLink: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
 } satisfies Record<string, Words>;
+
+/** Words on the "Forgot password" screen (draft Bangla, needs a Bangla speaker). */
+export const FORGOT_TEXT = {
+  title: { en: 'Forgot your password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
+  emailHelp: {
+    en: 'Type your email. We will send you a code to make a new password.',
+    bn: 'আপনার ইমেইল লিখুন। নতুন পাসওয়ার্ড বানানোর জন্য একটি কোড পাঠানো হবে।',
+  },
+  sendCode: { en: 'Send code', bn: 'কোড পাঠান' },
+  codeSent: {
+    en: 'If this email has an account, a code has been sent. Check your inbox and type the code below.',
+    bn: 'এই ইমেইলের অ্যাকাউন্ট থাকলে একটি কোড পাঠানো হয়েছে। ইনবক্স দেখে নিচে কোডটি লিখুন।',
+  },
+  codeLabel: { en: 'Code from the email', bn: 'ইমেইলের কোড' },
+  newPasswordLabel: { en: 'New password', bn: 'নতুন পাসওয়ার্ড' },
+  newPasswordHint: { en: 'At least 6 letters or numbers', bn: 'কমপক্ষে ৬টি অক্ষর বা সংখ্যা' },
+  savePassword: { en: 'Save password', bn: 'পাসওয়ার্ড সেভ করুন' },
+  passwordChanged: {
+    en: 'Your password is changed. Log in with it now.',
+    bn: 'পাসওয়ার্ড বদলানো হয়েছে। এখন নতুন পাসওয়ার্ড দিয়ে লগ ইন করুন।',
+  },
+  backToLogin: { en: 'Back to login', bn: 'লগ ইনে ফিরে যান' },
+} satisfies Record<string, Words>;
+
+/** The one sentence that is special to "Forgot password". Other codes use ERROR_TEXT. */
+export const FORGOT_ERROR_TEXT: Partial<Record<ApiErrorCode, Words>> = {
+  INVALID_CODE: {
+    en: 'That code is wrong or too old. Check the email, or go back and ask for a new code.',
+    bn: 'এই কোডটি ভুল বা পুরনো। ইমেইল দেখে নিন, অথবা ফিরে গিয়ে নতুন কোড চান।',
+  },
+  INVALID_INPUT: {
+    en: 'Please fill in every box. The new password needs at least 6 letters or numbers.',
+    bn: 'সবগুলো ঘর পূরণ করুন। নতুন পাসওয়ার্ডে কমপক্ষে ৬টি অক্ষর বা সংখ্যা লাগবে।',
+  },
+};
 
 /** Words on the sign-up screen (name, email, password and invite code). */
 export const SIGNUP_TEXT = {

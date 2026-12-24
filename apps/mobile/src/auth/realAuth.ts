@@ -10,7 +10,8 @@
 // Failures throw an Error whose message is a code from the contract, so the login
 // screen can turn it into a friendly sentence. A wrong email or password is
 // NOT_AUTHENTICATED; an empty box is INVALID_INPUT.
-// It also holds the sign-up call for new workers and technicians.
+// It also holds the sign-up call for new workers and technicians, and the two
+// steps of "Forgot password" (ask for an email code, then save a new password).
 // Owned by Rubaiya.
 
 import { ApiError, PLATFORM_FOR_ROLE, signUpWithCode } from '@garmentpulse/shared';
@@ -76,6 +77,49 @@ export class RoleMismatchError extends Error {
   constructor(public readonly codeRole: Role) {
     super('ROLE_MISMATCH');
   }
+}
+
+/**
+ * "Forgot password", step 1: ask for a code by email. Supabase Auth sends the email
+ * (there is no custom database function for this). The answer is the same whether
+ * or not the email has an account, so nobody can find out which emails exist.
+ * Phones cannot open the website's reset link, so the person types the code from
+ * the email instead (see `resetPasswordWithCode`).
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const cleanEmail = email.trim().toLowerCase();
+  if (cleanEmail === '') throw new ApiError('INVALID_INPUT');
+  const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
+  if (error) throw new ApiError('UNKNOWN');
+}
+
+/**
+ * "Forgot password", step 2: check the code from the email and save the new
+ * password. Checking the code logs the person in for a moment, so we save the
+ * password and then log out again. They log in with the new password afterwards.
+ * A wrong or old code is INVALID_CODE; a password under 6 letters is INVALID_INPUT.
+ */
+export async function resetPasswordWithCode(input: {
+  email: string;
+  code: string;
+  password: string;
+}): Promise<void> {
+  const cleanEmail = input.email.trim().toLowerCase();
+  const token = input.code.replace(/\s/g, '');
+  if (cleanEmail === '' || token === '' || input.password.length < 6) {
+    throw new ApiError('INVALID_INPUT');
+  }
+
+  const { error: codeError } = await supabase.auth.verifyOtp({
+    email: cleanEmail,
+    token,
+    type: 'recovery',
+  });
+  if (codeError) throw new ApiError(codeError.status === 400 ? 'INVALID_CODE' : 'UNKNOWN');
+
+  const { error: saveError } = await supabase.auth.updateUser({ password: input.password });
+  await supabase.auth.signOut();
+  if (saveError) throw new ApiError('UNKNOWN');
 }
 
 /** Logs the person out of the backend. */
