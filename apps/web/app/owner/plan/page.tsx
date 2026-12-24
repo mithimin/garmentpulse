@@ -128,7 +128,8 @@ export default function OwnerPlanPage() {
               <p>{planText('comingSoon', language)}</p>
             ) : null}
             <dl className="plan-list">
-              {ROWS.map((row) => (
+              {/* The Free card does not list the chatbot. The chatbot itself still works on it. */}
+              {ROWS.filter((row) => !(plan === 'free' && row.label === 'chatbot')).map((row) => (
                 <div key={row.label}>
                   <dt>{planText(row.label, language)}</dt>
                   <dd>{cell(row, plan, language)}</dd>
