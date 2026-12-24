@@ -86,8 +86,8 @@ export const SCREEN_TEXT = {
   phoneLabel: { en: 'Phone number', bn: 'ফোন নম্বর' },
   phoneHint: { en: 'For example 01712 345678', bn: 'যেমন 01712 345678' },
   phoneWrong: {
-    en: 'Write the phone number with English digits, for example 01712 345678.',
-    bn: 'ইংরেজি সংখ্যায় ফোন নম্বর লিখুন, যেমন 01712 345678।',
+    en: 'The phone number must have exactly 11 English digits, for example 01712 345678.',
+    bn: 'ফোন নম্বরে ঠিক ১১টি সংখ্যা থাকতে হবে, ইংরেজি সংখ্যায়। যেমন 01712 345678।',
   },
   haveAccount: { en: 'Already have an account?', bn: 'আগেই অ্যাকাউন্ট আছে?' },
   loginLink: { en: 'Login', bn: 'লগইন' },

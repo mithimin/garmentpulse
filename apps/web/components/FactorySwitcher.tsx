@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Building2, Check, ChevronDown, KeyRound, Plus } from 'lucide-react';
-import { ApiError } from '@garmentpulse/shared';
+import { ApiError, isFactoryPhone } from '@garmentpulse/shared';
 import type { MyFactory, Profile } from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
 import { addFactory, joinFactory, myFactories, switchFactory } from '../data/factoriesApi';
@@ -194,7 +194,7 @@ function FactoryDialog({
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (kind === 'create' && phone.trim() !== '' && !/^\+?[0-9 -]{6,20}$/.test(phone.trim())) {
+    if (kind === 'create' && phone.trim() !== '' && !isFactoryPhone(phone)) {
       setErrorText(screenText('phoneWrong', language));
       return;
     }

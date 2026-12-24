@@ -10,15 +10,13 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { isFactoryPhone } from '@garmentpulse/shared';
 import { Building2, KeyRound, MapPin, Phone } from 'lucide-react';
 import { CardBrand, LoginShell, PillField } from './LoginParts';
 import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
-
-/** The same rule as the database: digits, spaces and dashes, maybe a + first. */
-const PHONE = /^\+?[0-9 -]{6,20}$/;
 
 export function CreateFactoryForm() {
   const { profile, ready, hasOwnerAccount, createFactory, joinAsOwner, logOut } = useAuth();
@@ -50,7 +48,7 @@ export function CreateFactoryForm() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (!joining && phone.trim() !== '' && !PHONE.test(phone.trim())) {
+    if (!joining && phone.trim() !== '' && !isFactoryPhone(phone)) {
       setErrorText(screenText('phoneWrong', language));
       return;
     }
