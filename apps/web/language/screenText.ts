@@ -102,6 +102,10 @@ export const SCREEN_TEXT = {
   codeCopied: { en: 'Copied', bn: 'কপি হয়েছে' },
   copyFailed: { en: 'Could not copy', bn: 'কপি করা যায়নি' },
   refreshPage: { en: 'Refresh', bn: 'রিফ্রেশ করুন' },
+  banSure: {
+    en: 'Ban {name}? They cannot use the app again. This cannot be undone.',
+    bn: '{name}-কে ব্যান করবেন? তিনি আর অ্যাপ ব্যবহার করতে পারবেন না। এটি আর ফেরানো যাবে না।',
+  },
   inviteWithCode: { en: 'Invite with a code', bn: 'কোড দিয়ে আমন্ত্রণ করুন' },
   menuInviteCodes: { en: 'Invite codes', bn: 'আমন্ত্রণ কোড' },
   forgotPasswordLink: { en: 'Forgot password?', bn: 'পাসওয়ার্ড ভুলে গেছেন?' },
@@ -155,6 +159,7 @@ export const SCREEN_TEXT = {
   technicianCodesTitle: { en: 'Technician codes', bn: 'টেকনিশিয়ানের কোড' },
   createWorkerCode: { en: 'Create a worker code', bn: 'শ্রমিক কোড বানান' },
   // The machine a new worker gets with the code (GP worker machine by code). Bangla is a draft.
+  chooseOne: { en: 'Choose one', bn: 'বেছে নিন' },
   pickWorkerMachine: { en: 'Machine for this worker', bn: 'এই শ্রমিকের মেশিন' },
   noFreeMachine: {
     en: 'No free machine. Every machine already has a worker or a worker code.',
@@ -339,6 +344,18 @@ export const SCREEN_TEXT = {
     en: 'An AI writes these answers. They can be wrong. Do not type names or phone numbers.',
     bn: 'উত্তরগুলো এআই লেখে। ভুল হতে পারে। নাম বা ফোন নম্বর লিখবেন না।',
   },
+  assistantAskTitle: { en: 'Should I do this?', bn: 'এটা করবো?' },
+  assistantYes: { en: 'Yes, do it', bn: 'হ্যাঁ, করো' },
+  assistantCheck: {
+    en: 'Please check this, then choose Yes or No.',
+    bn: 'এটা দেখে নিন, তারপর হ্যাঁ বা না বেছে নিন।',
+  },
+  assistantDone: { en: 'Done.', bn: 'হয়ে গেছে।' },
+  assistantPartDone: {
+    en: 'Only some of this was done.',
+    bn: 'এর কিছুটা মাত্র হয়েছে।',
+  },
+  assistantNotDone: { en: 'Not done.', bn: 'করা হয়নি।' },
   assistantThinking: { en: 'Thinking...', bn: 'ভাবছি...' },
   assistantBusy: {
     en: 'Too many questions. Please try again later.',

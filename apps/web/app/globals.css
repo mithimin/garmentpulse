@@ -449,6 +449,13 @@ html[lang='bn'] .status {
   font-size: 14px;
   color: var(--error-text);
 }
+/* The small "what to write here" line under a box. */
+.field-hint {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.35;
+  color: #6b5647;
+}
 
 /* ---------- Summary count boxes (design system 3.2, "number box") ---------- */
 
@@ -854,7 +861,8 @@ html {
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  /* Above the chat panel (60), which can open a box too. */
+  z-index: 70;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -872,6 +880,7 @@ html {
   color: var(--text);
 }
 .dialog-sub {
+  white-space: pre-line;
   margin: var(--space-1) 0 var(--space-4);
   color: var(--soft-text);
 }
@@ -2172,15 +2181,50 @@ html[lang='bn'] .map-desk {
 
 /* The owner's factory menu (components/FactorySwitcher.tsx). On a phone the top
    bar has no room for the name, so only the icons show there. */
+/* The owner's factory name: the big title in the middle of the top bar. It is also
+   the button that opens the list of factories. */
+.factory-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.factory-title svg {
+  flex: none;
+}
+/* The manager's name is not a button. */
+.factory-title-plain {
+  cursor: default;
+}
 .factory-switch-name {
-  max-width: min(180px, 22vw);
+  max-width: min(320px, 30vw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 560px) {
-  .factory-switch-name {
+@media (max-width: 480px) {
+  /* On a phone the factory name needs the room more than the logo does. */
+  .topbar-brand-titled .logo-tile {
     display: none;
+  }
+  .factory-title {
+    gap: 4px;
+    font-size: 18px;
+  }
+  .factory-title > svg:first-child {
+    display: none;
+  }
+  .factory-switch-name {
+    max-width: 42vw;
   }
 }
 
@@ -2198,4 +2242,33 @@ html[lang='bn'] .map-desk {
     width: 40px;
     height: 40px;
   }
+}
+
+/* Factory setup > Workers: the two buttons share one line, the invite one on the right. */
+.workers-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.workers-actions > p {
+  margin: 0 0 0 auto;
+}
+
+/* The manager's notice: workers who have no machine. */
+.needs-machine {
+  margin-bottom: var(--space-5);
+}
+.needs-machine ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.needs-machine li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
 }

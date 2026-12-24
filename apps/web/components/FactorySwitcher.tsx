@@ -18,6 +18,7 @@ import { errorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
 import { localizeDigits, typedNumber } from '../language/format';
+import { hintText } from '../language/hintText';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
 import { Field, TextInput } from './Field';
@@ -89,18 +90,17 @@ export function FactorySwitcher() {
     <div ref={wrapRef} style={{ position: 'relative', minWidth: 0 }}>
       <button
         type="button"
-        className="btn btn-small"
+        className="factory-title"
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={screenText('myFactories', language)}
         onClick={toggle}
-        style={{ maxWidth: '100%' }}
       >
-        <Building2 size={16} strokeWidth={1.8} aria-hidden="true" />
+        <Building2 size={20} strokeWidth={1.8} aria-hidden="true" />
         <span className="factory-switch-name">
           {person.factory?.name ?? screenText('myFactories', language)}
         </span>
-        <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
+        <ChevronDown size={20} strokeWidth={2} aria-hidden="true" />
       </button>
       {open ? (
         <div
@@ -109,7 +109,8 @@ export function FactorySwitcher() {
           style={{
             position: 'absolute',
             top: 'calc(100% + 8px)',
-            left: 0,
+            left: '50%',
+            transform: 'translateX(-50%)',
             width: 260,
             maxHeight: 360,
             overflowY: 'auto',
@@ -221,7 +222,10 @@ function FactoryDialog({
     <Dialog label={title} onClose={onClose}>
       <h2>{title}</h2>
       <form onSubmit={handleSubmit} noValidate>
-        <Field label={screenText('factoryNameLabel', language)}>
+        <Field
+          label={screenText('factoryNameLabel', language)}
+          hint={hintText(kind === 'create' ? 'factoryName' : 'joinFactoryName', language)}
+        >
           {(id) => (
             <TextInput
               id={id}
@@ -233,7 +237,10 @@ function FactoryDialog({
         </Field>
         {kind === 'create' ? (
           <>
-            <Field label={screenText('locationLabel', language)}>
+            <Field
+              label={screenText('locationLabel', language)}
+              hint={hintText('location', language)}
+            >
               {(id) => (
                 <TextInput
                   id={id}
@@ -243,7 +250,7 @@ function FactoryDialog({
                 />
               )}
             </Field>
-            <Field label={screenText('phoneLabel', language)}>
+            <Field label={screenText('phoneLabel', language)} hint={hintText('phone', language)}>
               {(id) => (
                 <TextInput
                   id={id}
@@ -256,7 +263,10 @@ function FactoryDialog({
             </Field>
           </>
         ) : (
-          <Field label={screenText('ownerCodeLabel', language)}>
+          <Field
+            label={screenText('ownerCodeLabel', language)}
+            hint={hintText('ownerCode', language)}
+          >
             {(id) => (
               <TextInput
                 id={id}

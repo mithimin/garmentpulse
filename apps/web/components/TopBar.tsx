@@ -33,6 +33,8 @@ type TopBarProps = {
   sidebarOpen?: boolean;
   /** Extra control beside the sidebar button. */
   extra?: ReactNode;
+  /** The big name in the middle (the owner's factory), in place of the app name. */
+  title?: ReactNode;
   /** Shows the Refresh button, and is called when it is pressed. */
   onRefresh?: () => void;
   /** Extra control on the right, just before the bell. */
@@ -188,6 +190,7 @@ export function TopBar({
   extra,
   rightExtra,
   onRefresh,
+  title,
 }: TopBarProps) {
   const { language } = useLanguage();
   return (
@@ -207,12 +210,24 @@ export function TopBar({
         ) : null}
         {extra}
       </div>
-      <div className="topbar-brand">
+      <div className={title ? 'topbar-brand topbar-brand-titled' : 'topbar-brand'}>
         {/* The logo tile is the picture public/factory-logo-tile.png (set in factory.css). */}
         <span className="logo-tile" aria-hidden="true" />
         <div className="topbar-nameplate">
-          <div className="topbar-name">{screenText('appName', language)}</div>
-          {role ? <div className="topbar-role">{ROLE_LABELS[role][language]}</div> : null}
+          {title ? (
+            <>
+              {title}
+              <div className="topbar-role">
+                {screenText('appName', language)}
+                {role ? ` · ${ROLE_LABELS[role][language]}` : ''}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="topbar-name">{screenText('appName', language)}</div>
+              {role ? <div className="topbar-role">{ROLE_LABELS[role][language]}</div> : null}
+            </>
+          )}
         </div>
       </div>
       <div className="topbar-right">
