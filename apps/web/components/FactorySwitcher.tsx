@@ -89,18 +89,17 @@ export function FactorySwitcher() {
     <div ref={wrapRef} style={{ position: 'relative', minWidth: 0 }}>
       <button
         type="button"
-        className="btn btn-small"
+        className="factory-title"
         aria-haspopup="true"
         aria-expanded={open}
         aria-label={screenText('myFactories', language)}
         onClick={toggle}
-        style={{ maxWidth: '100%' }}
       >
-        <Building2 size={16} strokeWidth={1.8} aria-hidden="true" />
+        <Building2 size={20} strokeWidth={1.8} aria-hidden="true" />
         <span className="factory-switch-name">
           {person.factory?.name ?? screenText('myFactories', language)}
         </span>
-        <ChevronDown size={16} strokeWidth={1.8} aria-hidden="true" />
+        <ChevronDown size={20} strokeWidth={2} aria-hidden="true" />
       </button>
       {open ? (
         <div
@@ -109,7 +108,8 @@ export function FactorySwitcher() {
           style={{
             position: 'absolute',
             top: 'calc(100% + 8px)',
-            left: 0,
+            left: '50%',
+            transform: 'translateX(-50%)',
             width: 260,
             maxHeight: 360,
             overflowY: 'auto',

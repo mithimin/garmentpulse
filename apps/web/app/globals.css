@@ -2172,15 +2172,46 @@ html[lang='bn'] .map-desk {
 
 /* The owner's factory menu (components/FactorySwitcher.tsx). On a phone the top
    bar has no room for the name, so only the icons show there. */
+/* The owner's factory name: the big title in the middle of the top bar. It is also
+   the button that opens the list of factories. */
+.factory-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.factory-title svg {
+  flex: none;
+}
 .factory-switch-name {
-  max-width: min(180px, 22vw);
+  max-width: min(320px, 30vw);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@media (max-width: 560px) {
-  .factory-switch-name {
+@media (max-width: 480px) {
+  /* On a phone the factory name needs the room more than the logo does. */
+  .topbar-brand-titled .logo-tile {
     display: none;
+  }
+  .factory-title {
+    gap: 4px;
+    font-size: 18px;
+  }
+  .factory-title > svg:first-child {
+    display: none;
+  }
+  .factory-switch-name {
+    max-width: 42vw;
   }
 }
 
