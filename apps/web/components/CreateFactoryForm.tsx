@@ -18,6 +18,7 @@ import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
 import { localizeDigits, typedNumber } from '../language/format';
+import { hintText } from '../language/hintText';
 
 export function CreateFactoryForm() {
   const { profile, ready, hasOwnerAccount, createFactory, joinAsOwner, logOut } = useAuth();
@@ -86,6 +87,7 @@ export function CreateFactoryForm() {
           <PillField
             icon={<Building2 strokeWidth={1.8} />}
             label={screenText('factoryNameLabel', language)}
+            hint={hintText(joining ? 'joinFactoryName' : 'factoryName', language)}
             autoComplete="organization"
             placeholder={screenText('factoryNameHint', language)}
             maxLength={80}
@@ -96,6 +98,7 @@ export function CreateFactoryForm() {
             <PillField
               icon={<KeyRound strokeWidth={1.8} />}
               label={screenText('ownerCodeLabel', language)}
+              hint={hintText('ownerCode', language)}
               autoComplete="off"
               spellCheck={false}
               placeholder={screenText('ownerCodeHint', language)}
@@ -108,6 +111,7 @@ export function CreateFactoryForm() {
               <PillField
                 icon={<MapPin strokeWidth={1.8} />}
                 label={screenText('locationLabel', language)}
+                hint={hintText('location', language)}
                 autoComplete="street-address"
                 placeholder={screenText('locationHint', language)}
                 maxLength={200}
@@ -117,6 +121,7 @@ export function CreateFactoryForm() {
               <PillField
                 icon={<Phone strokeWidth={1.8} />}
                 label={screenText('phoneLabel', language)}
+                hint={hintText('phone', language)}
                 type="tel"
                 autoComplete="tel"
                 placeholder={screenText('phoneHint', language)}

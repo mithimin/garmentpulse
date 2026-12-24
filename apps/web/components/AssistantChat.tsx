@@ -7,18 +7,42 @@
 // 4.11), which answers with an AI using only what this person may see. Without it
 // (fake mode), fixed DEMO answers are shown. The chat is saved in this browser for
 // each person, so old chats stay there. The same
-// screen is used by the manager and the owner. Words come from
+// screen is used by the manager and the owner. The AI may PROPOSE work (send a
+// technician, change a machine, set a limit): a box in the middle of the screen
+// says exactly what, and nothing happens until the person presses Yes. Words come from
 // language/screenText.ts in English and Bangla. Owned by Mithi.
 
-import { useEffect, useState, type FormEvent } from 'react';
-import { MAX_ASSISTANT_MESSAGE_LENGTH, askAssistant, getApiErrorCode } from '@garmentpulse/shared';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  MAX_ASSISTANT_MESSAGE_LENGTH,
+  askAssistantWithActions,
+  getApiErrorCode,
+  type AssistantAction,
+} from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
+import { demoActions, describeAction, runAction } from '../data/assistantActions';
+import { REFRESH_EVENT } from '../data/useBackendData';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText, type ScreenTextKey } from '../language/screenText';
 import { supabase } from '../lib/backend';
+import { ConfirmDialog } from './LayoutDialogs';
 import '../app/assistant.css';
 
-type ChatMessage = { id: number; from: 'you' | 'helper'; text: string };
+type Outcome = 'done' | 'part' | 'no';
+type ChatMessage = {
+  id: number;
+  from: 'you' | 'helper';
+  text: string;
+  actions?: AssistantAction[];
+  /** Missing while the box is still open. */
+  outcome?: Outcome;
+};
+
+const OUTCOME_WORDS = {
+  done: 'assistantDone',
+  part: 'assistantPartDone',
+  no: 'assistantNotDone',
+} as const;
 
 // The old chat is kept in this browser, one saved chat for each logged-in person.
 function chatKey(personId: string) {
@@ -28,7 +52,9 @@ function chatKey(personId: string) {
 function loadChat(personId: string): ChatMessage[] {
   try {
     const saved = window.localStorage.getItem(chatKey(personId));
-    return saved ? (JSON.parse(saved) as ChatMessage[]) : [];
+    const messages = saved ? (JSON.parse(saved) as ChatMessage[]) : [];
+    // An old proposal is never done later: the factory may have changed since.
+    return messages.map((m) => (m.actions && !m.outcome ? { ...m, outcome: 'no' } : m));
   } catch {
     // Storage blocked or broken: start with an empty chat.
     return [];
@@ -59,6 +85,28 @@ export function AssistantChat() {
   const [draft, setDraft] = useState('');
   const [waiting, setWaiting] = useState(false);
   const [failure, setFailure] = useState<'assistantBusy' | 'assistantUnavailable' | null>(null);
+
+  // The message whose work is waiting for a Yes or No, and how much of it is done.
+  const [asking, setAsking] = useState<number | null>(null);
+  const doneSteps = useRef(0);
+  const proposal = messages.find((m) => m.id === asking)?.actions;
+
+  async function doAll(actions: AssistantAction[]) {
+    try {
+      // After a failure, a second try starts where it stopped.
+      while (doneSteps.current < actions.length) {
+        await runAction(actions[doneSteps.current]!);
+        doneSteps.current += 1;
+      }
+    } finally {
+      window.dispatchEvent(new Event(REFRESH_EVENT));
+    }
+  }
+
+  function close(outcome: Outcome) {
+    setMessages((all) => all.map((m) => (m.id === asking ? { ...m, outcome } : m)));
+    setAsking(null);
+  }
 
   // Load the saved chat for this person once they are known (after the page is ready).
   useEffect(() => {
@@ -92,17 +140,32 @@ export function AssistantChat() {
     setFailure(null);
     setWaiting(true);
     try {
-      const reply = supabase
-        ? await askAssistant(supabase, {
-            message: clean,
-            language,
-            history: before.map((m) => ({
-              from: m.from === 'you' ? 'user' : 'assistant',
-              text: m.text,
-            })),
-          })
-        : demoAnswer(clean);
-      setMessages([...before, mine, { id: before.length + 1, from: 'helper', text: reply }]);
+      let reply: string;
+      let actions: AssistantAction[];
+      if (supabase) {
+        ({ reply, actions } = await askAssistantWithActions(supabase, {
+          message: clean,
+          language,
+          history: before.map((m) => ({
+            from: m.from === 'you' ? 'user' : 'assistant',
+            // The AI must know whether its proposal was really done.
+            text: m.actions ? `${m.text} [${m.outcome === 'done' ? 'done' : 'not done'}]` : m.text,
+          })),
+        }));
+      } else {
+        actions = await demoActions(clean, profile?.role ?? '');
+        reply = actions.length ? screenText('assistantCheck', language) : demoAnswer(clean);
+      }
+      const id = before.length + 1;
+      setMessages([
+        ...before,
+        mine,
+        { id, from: 'helper', text: reply, ...(actions.length ? { actions } : {}) },
+      ]);
+      if (actions.length) {
+        doneSteps.current = 0;
+        setAsking(id);
+      }
     } catch (error) {
       // Put the question back so it can be sent again.
       setMessages(before);
@@ -143,6 +206,16 @@ export function AssistantChat() {
                   : screenText('assistantHelper', language)}
               </span>
               <p>{message.text}</p>
+              {message.actions ? (
+                <ul>
+                  {message.actions.map((action, i) => (
+                    <li key={i}>{describeAction(action, language)}</li>
+                  ))}
+                </ul>
+              ) : null}
+              {message.outcome ? (
+                <strong>{screenText(OUTCOME_WORDS[message.outcome], language)}</strong>
+              ) : null}
             </div>
           ))
         )}
@@ -189,6 +262,18 @@ export function AssistantChat() {
           {screenText('assistantSend', language)}
         </button>
       </form>
+      {proposal ? (
+        <ConfirmDialog
+          request={{
+            title: screenText('assistantAskTitle', language),
+            text: proposal.map((a) => `• ${describeAction(a, language)}`).join('\n'),
+            yes: screenText('assistantYes', language),
+            run: () => doAll(proposal),
+          }}
+          onClose={() => close(doneSteps.current > 0 ? 'part' : 'no')}
+          onDone={() => close('done')}
+        />
+      ) : null}
     </section>
   );
 }

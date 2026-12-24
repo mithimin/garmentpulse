@@ -17,6 +17,7 @@ import type { PortalRole } from '../auth/passwordReset';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
+import { hintText } from '../language/hintText';
 
 /** Where the "Back to login" link goes for this role. */
 function loginPath(role: PortalRole): string {
@@ -56,6 +57,7 @@ export function ForgotPasswordForm({ role }: { role: PortalRole }) {
           <PillField
             icon={<Mail strokeWidth={1.8} />}
             label={screenText('emailLabel', language)}
+            hint={hintText('loginEmail', language)}
             type="email"
             autoComplete="username"
             placeholder={screenText('emailAddressHint', language)}
@@ -114,6 +116,7 @@ export function ResetPasswordForm({ role }: { role: PortalRole }) {
           <form className="lc-form" onSubmit={handleSubmit} noValidate>
             <PasswordField
               label={screenText('newPasswordLabel', language)}
+              hint={hintText('newPassword', language)}
               autoComplete="new-password"
               placeholder={screenText('passwordPlainHint', language)}
               value={password}
