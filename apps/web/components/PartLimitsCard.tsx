@@ -3,9 +3,10 @@
 // apps/web/components/PartLimitsCard.tsx
 //
 // The owner's "Limit for each part" box on the Repair costs page. The owner picks
-// a part, sees its limit, types a new one and presses Save. Every change is kept, so
-// the owner can change a limit as many times as needed, and can open the list of
-// all changes. The owner can also add a new part. A part up to its limit is
+// a part, sees its limit, types a new one and presses Save. The database keeps every
+// change, so the owner can change a limit as many times as needed. The owner can also
+// add a new part. The page passes the part list in, so the table of costs beside this
+// box (CostLimitTable.tsx) sees a saved limit at once. A part up to its limit is
 // approved by itself, a bigger one (or a part with no limit) waits for the owner
 // (docs/api-contract.md section 4.8). Works with the real backend or the fake
 // data in fakeExpenseStore.ts. Owned by Mithi.
@@ -14,11 +15,12 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { ApiError } from '@garmentpulse/shared';
-import type { PartLimitChange, PartType } from '@garmentpulse/shared';
-import { addPartType, partLimitHistory, setPartLimit, usePartTypes } from '../data/useExpenseData';
+import type { PartType } from '@garmentpulse/shared';
+import { addPartType, setPartLimit } from '../data/useExpenseData';
+import type { usePartTypes } from '../data/useExpenseData';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
-import { englishDigits, formatDateTime, formatTaka } from '../language/format';
+import { englishDigits, formatTaka } from '../language/format';
 import { screenText } from '../language/screenText';
 import { hintText } from '../language/hintText';
 import { Button } from './Button';
@@ -34,16 +36,14 @@ function parseLimit(text: string): number | null {
   return value <= 10_000_000 ? value : null;
 }
 
-export function PartLimitsCard() {
+export function PartLimitsCard({ parts }: { parts: ReturnType<typeof usePartTypes> }) {
   const { language } = useLanguage();
-  const parts = usePartTypes();
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [invalid, setInvalid] = useState(false);
   const [problem, setProblem] = useState<unknown>(null);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [history, setHistory] = useState<PartLimitChange[] | null>(null);
   const [newName, setNewName] = useState('');
   const [addedNote, setAddedNote] = useState(false);
   const [nameRefused, setNameRefused] = useState(false);
@@ -105,24 +105,10 @@ export function PartLimitsCard() {
                   setText('');
                   setSaved(true);
                   parts.reload();
-                  if (history !== null) setHistory(await partLimitHistory(chosen.id));
                 } catch (error) {
                   setProblem(error);
                 }
                 setBusy(false);
-              }
-
-              async function toggleHistory() {
-                if (!chosen) return;
-                if (history !== null) {
-                  setHistory(null);
-                  return;
-                }
-                try {
-                  setHistory(await partLimitHistory(chosen.id));
-                } catch (error) {
-                  setProblem(error);
-                }
               }
 
               async function addPart(event: FormEvent) {
@@ -137,8 +123,6 @@ export function PartLimitsCard() {
                   setNewName('');
                   setAddedNote(true);
                   setChosenId(added.id);
-                  // The list of changes on screen belonged to the part shown before.
-                  setHistory(null);
                   parts.reload();
                 } catch (error) {
                   // INVALID_INPUT here means the name is already on the list (or too long).
@@ -163,7 +147,6 @@ export function PartLimitsCard() {
                         value={chosen?.id ?? ''}
                         onChange={(event) => {
                           setChosenId(event.target.value);
-                          setHistory(null);
                           setSaved(false);
                           setInvalid(false);
                         }}
@@ -219,34 +202,6 @@ export function PartLimitsCard() {
                     <p className="limit-saved" role="status">
                       {screenText('limitSaved', language)}
                     </p>
-                  ) : null}
-
-                  <Button
-                    type="button"
-                    kind="second"
-                    onClick={() => void toggleHistory()}
-                    disabled={!chosen}
-                  >
-                    {screenText(
-                      history !== null ? 'partLimitHideHistory' : 'partLimitShowHistory',
-                      language,
-                    )}
-                  </Button>
-                  {history !== null ? (
-                    history.length === 0 ? (
-                      <p className="limit-help">{screenText('partLimitHistoryNone', language)}</p>
-                    ) : (
-                      <ul className="limit-history">
-                        {history.map((row) => (
-                          <li key={row.set_at + row.amount}>
-                            {screenText('partLimitHistoryRow', language)
-                              .replace('{amount}', formatTaka(row.amount, language))
-                              .replace('{name}', row.set_by.display_name)
-                              .replace('{when}', formatDateTime(row.set_at, language))}
-                          </li>
-                        ))}
-                      </ul>
-                    )
                   ) : null}
 
                   <form className="limit-form" onSubmit={(event) => void addPart(event)} noValidate>
