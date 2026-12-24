@@ -18,6 +18,7 @@ import type { Machine } from '@garmentpulse/shared';
 import { freeMachines, makeCode, myUnusedCodes } from '../../../auth/inviteCodes';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { CopyCodeButton } from '../../../components/CopyCodeButton';
 import { errorSentence } from '../../../language/errorText';
 import { useLanguage } from '../../../language/LanguageContext';
 import { formatDateTime } from '../../../language/format';
@@ -154,6 +155,7 @@ function CodeCard(props: {
               <span className="code-note">
                 {screenText('codeValidUntil', language)} {formatDateTime(item.expires_at, language)}
               </span>
+              <CopyCodeButton code={item.code} />
             </li>
           ))}
         </ul>

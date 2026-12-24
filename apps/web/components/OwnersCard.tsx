@@ -20,6 +20,7 @@ import { screenText } from '../language/screenText';
 import { api } from '../lib/backend';
 import { Button } from './Button';
 import { Card } from './Card';
+import { CopyCodeButton } from './CopyCodeButton';
 import { Dialog } from './Dialog';
 
 export function OwnersCard() {
@@ -106,6 +107,7 @@ export function OwnersCard() {
                   {screenText('codeValidUntil', language)}{' '}
                   {formatDateTime(item.expires_at, language)}
                 </span>
+                <CopyCodeButton code={item.code} />
               </li>
             ))}
           </ul>
