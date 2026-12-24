@@ -46,9 +46,24 @@ export function expenseStatusFor(amount: number, limit: number | null): ExpenseS
   return limit !== null && amount <= limit ? 'approved' : 'waiting';
 }
 
-/** Should the owner's Approve and Reject buttons show for this cost? */
+/** Should the owner's Approve button (and question box) show for this cost? */
 export function canDecideExpense(expense: Expense): boolean {
   return expense.status === 'waiting';
+}
+
+/** Is it the owner's turn: a waiting cost with no question out to the manager? */
+export function needsOwnerOnExpense(expense: Expense): boolean {
+  return canDecideExpense(expense) && expense.last_message_from !== 'owner';
+}
+
+/** Is it the manager's turn: the owner asked about a waiting cost? */
+export function needsManagerAnswer(expense: Expense): boolean {
+  return expense.status === 'waiting' && expense.last_message_from === 'owner';
+}
+
+/** May the manager write? Only on a waiting cost the owner has asked about. */
+export function canManagerWriteOnExpense(expense: Expense): boolean {
+  return expense.status === 'waiting' && expense.last_message_from !== null;
 }
 
 /** Should the manager's Record button show for this cost? */

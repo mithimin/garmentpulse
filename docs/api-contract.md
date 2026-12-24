@@ -185,7 +185,7 @@ type MachineStateRow = { machine_id: string; state: MachineState }; // nothing e
 type OwnerSummary = { waiting: number; in_progress: number; resolved: number };
 
 // Expenses and owner approval (section 4.8)
-type ExpenseStatus = 'waiting' | 'approved' | 'rejected';
+type ExpenseStatus = 'waiting' | 'approved' | 'rejected'; // 'rejected' only on old costs
 type Person = { id: string; display_name: string; display_name_bn?: string | null };
 type PartLimit = { amount: number; set_at: string; set_by: Person }; // one limit that was set
 type PartType = { id: string; name: string; limit: PartLimit | null }; // null = no limit yet
@@ -202,11 +202,20 @@ type Expense = {
   limit_at_submit: number | null; // the part's limit when it was sent; null = no limit was set
   decided_by: Person | null; // the owner; null when nobody had to decide, or not decided yet
   decided_at: string | null;
-  rejection_reason: string | null; // set only when rejected
+  rejection_reason: string | null; // set only on old rejected costs
   recorded_by: Person | null; // the manager
   recorded_at: string | null; // null = not recorded yet
+  last_message_from: 'manager' | 'owner' | null; // who wrote the newest question or answer
   created_at: string;
   updated_at: string;
+};
+type ExpenseMessage = {
+  id: string;
+  expense_id: string;
+  author: Person;
+  author_role: 'manager' | 'owner';
+  body: string; // 1 to 1000 characters
+  created_at: string;
 };
 type ExpenseLimit = { amount: number | null; updated_at: string | null }; // null = the owner has not set one
 
@@ -425,14 +434,16 @@ Added and built on 2026-11-26. **Changed on 2026-11-30: repair costs no longer n
 2. The database compares the amount with the **limit of the chosen part type** and sets the status:
    - `approved`: the amount is **at or under** the limit;
    - `waiting`: the amount is **over** the limit, **or the owner has not set a limit for that part yet**.
-3. For a `waiting` expense the **owner** says yes (`approved`) or no (`rejected`, with a short reason).
+3. For a `waiting` expense the **owner** says yes (`approved`), or first **asks a question** about it. The manager answers, they can go back and forth, and then the owner approves. There is no rejecting (changed 2026-12-24, task GP-98).
 4. The **manager** records the expense. Only an `approved` expense can be recorded.
 
 **Rules**
 
 - Photos are not needed. Old expenses sent with photos keep them (their paths stay in the list), and new ones have none.
 - The status is decided **when the expense is sent**. Changing the limit later does not change older expenses.
-- `approved` and `rejected` are final. After a rejection the technician may send a **new** expense; the rejected one stays in the list with the owner's reason.
+- `approved` is final. Costs rejected before 2026-12-24 keep the status `rejected` and the owner's reason, and are final too.
+- A cost stays `waiting` while questions are asked. Only the owner and the manager read or write them; the technician and workers never see them.
+- The owner starts the conversation. The manager can write once a question exists. Messages are never edited or deleted, and none can be added after the approval.
 - One job may have several expenses.
 - Nothing is edited or deleted by any app. Recording is not a status: it sets `recorded_by` and `recorded_at`.
 - Workers see no expenses.
@@ -467,9 +478,22 @@ Added and built on 2026-11-26. **Changed on 2026-11-30: repair costs no longer n
 - **Who may see it:** the technician who sent it, the manager, the owner.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_FOUND` (also used when the person may not see it)
 
+#### `list_expense_messages(expense_id)` — Web (manager, owner)
+
+- **Inputs:** `expense_id`
+- **Returns:** `ExpenseMessage[]`, oldest first. Empty when nobody asked anything.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`
+
+#### `send_expense_message(expense_id, body)` — Web (manager, owner)
+
+- **Inputs:** `expense_id`; `body` (text, 1 to 1000 characters after trimming)
+- **Returns:** `ExpenseMessage`. The cost's `updated_at` changes, so live updates on `expenses` reach both screens.
+- **Rules:** the cost must be `waiting`. The owner may write at any time; the manager only after the owner has written.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager or owner, or the manager before any question), `NOT_FOUND`, `EXPENSE_ALREADY_DECIDED`, `INVALID_INPUT`
+
 #### `decide_expense(expense_id, decision, reason?)` — Web (owner)
 
-- **Inputs:** `expense_id`; `decision` (`approved` or `rejected`); `reason` (text, 1 to 300 characters after trimming; **required** for `rejected`, ignored for `approved`)
+- **Inputs:** `expense_id`; `decision` (only `approved`; `rejected` gives `INVALID_INPUT` since 2026-12-24); `reason` (ignored, kept so older apps keep working)
 - **Returns:** `Expense`
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `NOT_FOUND`, `EXPENSE_ALREADY_DECIDED` (the status is not `waiting`), `INVALID_INPUT`
 
@@ -926,7 +950,8 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `list_my_expenses` | no | yes | no | no |
 | `list_expenses` | no | no | yes | yes |
 | `get_expense` | no | own | yes | yes |
-| `decide_expense` | no | no | no | yes |
+| `decide_expense` | no | no | no | yes (approve only) |
+| `list_expense_messages`, `send_expense_message` | no | no | yes (answers) | yes (asks) |
 | `record_expense` | no | no | yes | no |
 | `get_expense_limit` | no | no | no | yes |
 | `set_expense_limit` | no | no | no | yes (single limit, not used for costs since 2026-11-30) |
@@ -973,7 +998,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `ASSISTANT_UNAVAILABLE` | The chatbot cannot answer right now. (Section 4.11) |
 | `EMAIL_TAKEN` | That email already has an account. (Both sign-up codes live in their own list, `SIGN_UP_ERROR_CODES`, until both apps have their sentences. Read them with `getApiErrorCode`.) |
 | `EXPENSE_NOT_APPROVED` | Only an approved expense can be recorded. (Section 4.8) |
-| `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more. (Section 4.8) |
+| `EXPENSE_ALREADY_DECIDED` | The expense is not waiting for the owner any more, so it cannot be approved or talked about. (Section 4.8) |
 | `EXPENSE_ALREADY_RECORDED` | The manager already recorded this expense. (Section 4.8) |
 | `ACCOUNT_BANNED` | The person was banned by a manager or owner. Every function that needs a login answers with this. (Section 4.16) |
 
@@ -988,7 +1013,7 @@ These codes live in `packages/shared/src/errors.ts`.
 - **Realtime (live updates):** the apps subscribe to changes on `reports`. A new report, a new assignment, and every status change reach the worker, technician, manager, and owner who are allowed to see that report, within 5 seconds.
 - **Machine states:** the apps may also subscribe to changes on `machine_states` (every logged-in person may read it). A new report, an assignment, a start and a resolve change a machine's state, and the change reaches every open map within 5 seconds. The table holds only a machine id, one of four words and the factory id, and a person gets only the rows of their own factory.
 - **Technician availability** changes whenever a job is assigned or resolved. The manager's screen must refresh the free/busy list when a report changes.
-- **Expenses:** apps may also subscribe to changes on `expenses`. The technician (own ones), the manager and the owner receive them, so the manager sees the owner's decision without a refresh.
+- **Expenses:** apps may also subscribe to changes on `expenses` (a new question or answer changes the cost too). The technician (own ones), the manager and the owner receive them, so the manager sees the owner's decision without a refresh.
 - **Push notifications** are not in the MVP. In-app live updates are enough.
 
 ---
@@ -1007,7 +1032,7 @@ These codes live in `packages/shared/src/errors.ts`.
 - Expenses and owner approval are the **second step** and start now.
 - **Photos are not required** (changed 2026-11-30; they were required on 2026-11-26).
 - **Before the owner sets a limit, every expense waits for the owner.**
-- **A rejected expense stays**, and the technician may send a new one.
+- **A rejected expense stays**, and the technician may send a new one. *(Changed on 2026-12-24: the owner no longer rejects. The owner asks questions, the manager answers, then the owner approves. Old rejected costs stay readable.)*
 
 ### Decided for part limits (by Sakib, 2026-11-30)
 

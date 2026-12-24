@@ -160,6 +160,8 @@ declare
     $q$submit_expense('$B_REPORT', '$A_PART', 1, 'x')$q$,
     $q$decide_expense('$A_EXPENSE', 'approved')$q$,
     $q$record_expense('$A_EXPENSE')$q$,
+    $q$list_expense_messages('$A_EXPENSE')$q$,
+    $q$send_expense_message('$A_EXPENSE', 'x')$q$,
     $q$create_report('$A_MACHINE', 'x')$q$,
     $q$create_invite_code('worker', '$A_FREE')$q$,
     $q$set_part_limit('$A_PART', 1)$q$,

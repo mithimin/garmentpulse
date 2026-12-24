@@ -2,7 +2,7 @@
 //
 // FAKE repair costs that can CHANGE, used when the real backend is not connected
 // (lib/backend.ts). It starts as a copy of FAKE_EXPENSES and FAKE_EXPENSE_LIMIT
-// from @garmentpulse/shared. Approving, rejecting, recording and setting the limit
+// from @garmentpulse/shared. Approving, asking, answering, recording and setting the limit
 // change the copy in memory, so the screens really move while testing. A page
 // refresh (also switching between the manager and owner login pages) puts it back.
 // It copies the rules and error codes of docs/api-contract.md section 4.8.
@@ -11,17 +11,20 @@
 import {
   ApiError,
   canDecideExpense,
+  canManagerWriteOnExpense,
   canRecordExpense,
   FAKE_EXPENSE_LIMIT,
+  FAKE_EXPENSE_MESSAGES,
   FAKE_EXPENSES,
   FAKE_PART_TYPES,
   FAKE_PEOPLE,
-  MAX_REJECTION_REASON_LENGTH,
+  MAX_EXPENSE_MESSAGE_LENGTH,
 } from '@garmentpulse/shared';
 import type {
   Expense,
   ExpenseDecision,
   ExpenseLimit,
+  ExpenseMessage,
   PartLimitChange,
   PartType,
   Role,
@@ -29,6 +32,7 @@ import type {
 
 let expenses: Expense[] = FAKE_EXPENSES.map((expense) => ({ ...expense }));
 let limit: ExpenseLimit = { ...FAKE_EXPENSE_LIMIT };
+let messages: ExpenseMessage[] = FAKE_EXPENSE_MESSAGES.map((message) => ({ ...message }));
 
 // Part types and their limit history, in memory (reset on reload, like the costs).
 let partTypes: PartType[] = FAKE_PART_TYPES.map((part) => ({ ...part }));
@@ -62,28 +66,53 @@ export function getFakeExpenseLimit(): ExpenseLimit {
   return { ...limit };
 }
 
-/** The owner says yes or no to a waiting cost. */
+/** The owner approves a waiting cost. */
 export async function decideFakeExpense(
   expenseId: string,
   decision: ExpenseDecision,
-  reason?: string,
 ): Promise<Expense> {
   await wait();
   const expense = find(expenseId);
   if (!canDecideExpense(expense)) throw new ApiError('EXPENSE_ALREADY_DECIDED');
-  const why = reason?.trim() ?? '';
-  if (decision === 'rejected' && (!why || why.length > MAX_REJECTION_REASON_LENGTH)) {
-    throw new ApiError('INVALID_INPUT');
-  }
   const now = new Date().toISOString();
   return save({
     ...expense,
     status: decision,
     decided_by: fakePerson('owner'),
     decided_at: now,
-    rejection_reason: decision === 'rejected' ? why : null,
     updated_at: now,
   });
+}
+
+export async function getFakeExpenseMessages(expenseId: string): Promise<ExpenseMessage[]> {
+  find(expenseId);
+  return messages.filter((message) => message.expense_id === expenseId);
+}
+
+/** The owner asks about a waiting cost; the manager answers once asked. */
+export async function sendFakeExpenseMessage(
+  expenseId: string,
+  role: ExpenseMessage['author_role'],
+  body: string,
+): Promise<ExpenseMessage> {
+  await wait();
+  const clean = body.trim();
+  if (!clean || clean.length > MAX_EXPENSE_MESSAGE_LENGTH) throw new ApiError('INVALID_INPUT');
+  const expense = find(expenseId);
+  if (expense.status !== 'waiting') throw new ApiError('EXPENSE_ALREADY_DECIDED');
+  if (role === 'manager' && !canManagerWriteOnExpense(expense)) throw new ApiError('NOT_ALLOWED');
+  const now = new Date().toISOString();
+  const message: ExpenseMessage = {
+    id: `em-${messages.length + 1}-${Date.now()}`,
+    expense_id: expenseId,
+    author: fakePerson(role),
+    author_role: role,
+    body: clean,
+    created_at: now,
+  };
+  messages = [...messages, message];
+  save({ ...expense, last_message_from: role, updated_at: now });
+  return message;
 }
 
 /** The manager records an approved cost. */

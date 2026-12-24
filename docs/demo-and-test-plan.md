@@ -133,8 +133,8 @@ Run these on the latest `main`, after the database files are run (see [mvp.md](m
 | **T29** | Rubaiya | Try to send a cost with **no part** chosen. | It is refused with a friendly sentence. Nothing is saved. | [ ] |
 | **T30** | Rubaiya | Send **Needles**, **2500** taka. Then send **Motor belt** (no limit yet), **10** taka. | Both show as **Waiting**. | [ ] |
 | **T31** | Mithi | As the manager, open the costs. Look at the 2500 one, then record the 450 one. | The 2500 one **cannot be recorded** yet. The 450 one is recorded. The job's details show on each. | [ ] |
-| **T32** | Mithi | As the owner, open the 2500 cost. Look at who asked, the part, the amount, the reason and the job's details. Try to reject it with no reason, then reject it with a short reason. | Without a reason it is refused. With one it shows **Rejected**, and the manager sees the reason **without a refresh**. | [ ] |
-| **T33** | Rubaiya and Mithi | Hasan sends a new cost of **3000**. The owner approves it, and the manager records it. | The new cost goes Waiting, then Approved, then recorded. The rejected one stays in the list. | [ ] |
+| **T32** | Mithi | As the owner, open the 2500 cost. Look at who asked, the part, the amount, the reason and the job's details. Ask why it costs so much. As the manager, open the same cost and answer. Ask once more and answer again. | The receipt is pinned above the messages. Each question and answer appears on the other screen **without a refresh**, and the cost stays **Waiting**. There is no Reject button. | [ ] |
+| **T33** | Rubaiya and Mithi | The owner approves the 2500 cost, and the manager records it. | The cost goes Waiting, then Approved, then recorded. The questions and answers can still be read, and no new message can be written. | [ ] |
 | **T34** | Rubaiya | Log in as Nila (worker) and look through her screens. | A worker sees **no** repair costs anywhere. | [ ] |
 
 ---

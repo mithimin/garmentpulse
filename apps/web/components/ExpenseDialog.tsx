@@ -6,29 +6,24 @@
 // everything about the cost: the machine and job, the amount, what it was for, who
 // sent it, and what was decided. The action buttons live ONLY here,
 // so nobody approves or records a cost without seeing it:
-//   - owner, cost still waiting:    Approve (asks "are you sure?") or Reject
-//                                   (a short reason is required),
+//   - owner, cost still waiting:    Approve (asks "are you sure?"), or ask the
+//                                   manager a question (components/ExpenseThread.tsx),
 //   - manager, approved cost:       Record.
-// Approving and rejecting cannot be undone (docs/api-contract.md 4.8). A failure
+// Approving cannot be undone (docs/api-contract.md 4.8). A failure
 // becomes a friendly sentence and the list is loaded again. Owned by Mithi.
 
 import { useState } from 'react';
 import type { Expense, Role } from '@garmentpulse/shared';
-import {
-  canDecideExpense,
-  canRecordExpense,
-  MAX_REJECTION_REASON_LENGTH,
-} from '@garmentpulse/shared';
+import { canDecideExpense, canRecordExpense } from '@garmentpulse/shared';
 import { decideExpense, recordExpense } from '../data/useExpenseData';
 import { useLanguage } from '../language/LanguageContext';
 import { errorSentence } from '../language/errorText';
 import { formatDateTime, formatTaka } from '../language/format';
 import { machineName, personName } from '../language/localNames';
 import { screenText } from '../language/screenText';
-import { hintText } from '../language/hintText';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
-import { Field, TextAreaInput } from './Field';
+import { ExpenseThread } from './ExpenseThread';
 import { downloadInvoicePdf } from './invoiceFile';
 import { ExpenseStatusLabel } from './StatusLabel';
 
@@ -41,13 +36,11 @@ type ExpenseDialogProps = {
   onChanged: () => Promise<void>;
 };
 
-type Step = 'view' | 'approve' | 'reject';
+type Step = 'view' | 'approve';
 
 export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDialogProps) {
   const { language } = useLanguage();
   const [step, setStep] = useState<Step>('view');
-  const [reason, setReason] = useState('');
-  const [reasonError, setReasonError] = useState('');
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<unknown>(null);
 
@@ -66,14 +59,6 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
     await onChanged();
     setStep('view');
     setBusy(false);
-  }
-
-  function reject() {
-    if (!reason.trim()) {
-      setReasonError(screenText('rejectReasonMissing', language));
-      return;
-    }
-    void run(() => decideExpense(expense.id, 'rejected', reason.trim()));
   }
 
   const dateOf = (iso: string | null) => (iso ? ` · ${formatDateTime(iso, language)}` : '');
@@ -158,6 +143,10 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
         ) : null}
       </dl>
 
+      {expense.last_message_from !== null || canDecide ? (
+        <ExpenseThread expense={expense} role={role} onChanged={onChanged} />
+      ) : null}
+
       {problem ? (
         <p className="field-error" role="alert">
           {errorSentence(problem, language)}
@@ -185,38 +174,6 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
             </Button>
           </div>
         </>
-      ) : canDecide && step === 'reject' ? (
-        <>
-          <div className="reject-box">
-            <Field
-              label={screenText('rejectReasonLabel', language)}
-              hint={hintText('rejectReason', language)}
-              error={reasonError}
-            >
-              {(id) => (
-                <TextAreaInput
-                  id={id}
-                  rows={3}
-                  maxLength={MAX_REJECTION_REASON_LENGTH}
-                  value={reason}
-                  autoFocus
-                  onChange={(event) => {
-                    setReason(event.target.value);
-                    setReasonError('');
-                  }}
-                />
-              )}
-            </Field>
-          </div>
-          <div className="dialog-actions">
-            <Button onClick={() => setStep('view')} disabled={busy}>
-              {screenText('goBack', language)}
-            </Button>
-            <Button kind="danger" disabled={busy} onClick={reject}>
-              {screenText(busy ? 'saving' : 'rejectYes', language)}
-            </Button>
-          </div>
-        </>
       ) : (
         <div className="dialog-actions">
           <Button onClick={onClose}>{screenText('close', language)}</Button>
@@ -226,14 +183,9 @@ export function ExpenseDialog({ expense, role, onClose, onChanged }: ExpenseDial
             </Button>
           ) : null}
           {canDecide ? (
-            <>
-              <Button kind="danger" onClick={() => setStep('reject')}>
-                {screenText('rejectButton', language)}
-              </Button>
-              <Button kind="main" onClick={() => setStep('approve')}>
-                {screenText('approveButton', language)}
-              </Button>
-            </>
+            <Button kind="main" onClick={() => setStep('approve')}>
+              {screenText('approveButton', language)}
+            </Button>
           ) : null}
           {canRecord ? (
             <Button

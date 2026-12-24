@@ -88,7 +88,7 @@ Every feature below is marked **MUST** (needed for the first version) or **SHOUL
 - The owner sees who asked, the part, the amount, the reason and the job's details before deciding.
 - Expenses above the limit are **blocked** until the owner decides.
 - The manager is notified after the owner decides, and can only proceed after approval.
-- If the owner says no, the expense stays in the list with a **Rejected** label and the owner's short reason, so the manager always knows.
+- The owner does not reject. If a cost looks too high, the owner asks the manager why, with the receipt attached. The manager answers, they can go back and forth, and then the owner approves (changed 2026-12-24). Costs rejected earlier still show their **Rejected** label and reason.
 - **The owner sets one limit for each part type** and can change it from the app as often as needed. Every change is kept. No fixed amount is written in this document.
 
 ### 4.6 Camera presence monitoring (Subscription feature)

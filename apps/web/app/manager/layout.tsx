@@ -19,7 +19,7 @@
 import type { ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { Factory, Cog, KeyRound, LayoutDashboard, Receipt, Users } from 'lucide-react';
-import { canRecordExpense } from '@garmentpulse/shared';
+import { canRecordExpense, needsManagerAnswer } from '@garmentpulse/shared';
 import { useAuth } from '../../auth/AuthContext';
 import { RoleGate } from '../../auth/RoleGate';
 import { FactoryName } from '../../components/FactoryName';
@@ -82,7 +82,7 @@ function ManagerFrame({ children }: { children: ReactNode }) {
       href: '/manager/expenses',
       icon: <Receipt size={18} strokeWidth={1.8} aria-hidden="true" />,
       active: pathname.startsWith('/manager/expenses'),
-      count: expenses.data?.filter(canRecordExpense).length,
+      count: expenses.data?.filter((e) => canRecordExpense(e) || needsManagerAnswer(e)).length,
     },
     {
       label: screenText('menuPeople', language),

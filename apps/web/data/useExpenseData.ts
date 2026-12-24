@@ -5,7 +5,8 @@
 // Everything the Repair costs screens ask the backend for, in one place:
 //   useExpenses()       every repair cost, newest first, updating live
 //   useExpenseLimit()   the owner's expense limit
-//   decideExpense()     the owner approves or rejects
+//   decideExpense()     the owner approves
+//   listExpenseMessages(), sendExpenseMessage()  the questions and answers
 //   recordExpense()     the manager records an approved cost
 //   setExpenseLimit()   the owner changes the limit
 // With the real backend connected (lib/backend.ts) they use the ready-made calls
@@ -17,6 +18,7 @@ import type {
   Expense,
   ExpenseDecision,
   ExpenseLimit,
+  ExpenseMessage,
   PartLimitChange,
   PartType,
 } from '@garmentpulse/shared';
@@ -25,12 +27,14 @@ import {
   addFakePartType,
   decideFakeExpense,
   getFakeExpenseLimit,
+  getFakeExpenseMessages,
   getFakeExpenses,
   getFakePartHistory,
   getFakePartTypes,
   recordFakeExpense,
   setFakeExpenseLimit,
   setFakePartLimit,
+  sendFakeExpenseMessage,
 } from './fakeExpenseStore';
 import { useBackendData } from './useBackendData';
 
@@ -69,11 +73,19 @@ export async function partLimitHistory(partId: string): Promise<PartLimitChange[
 export async function decideExpense(
   expenseId: string,
   decision: ExpenseDecision,
-  reason?: string,
 ): Promise<Expense> {
-  return api
-    ? api.decideExpense(expenseId, decision, reason)
-    : decideFakeExpense(expenseId, decision, reason);
+  return api ? api.decideExpense(expenseId, decision) : decideFakeExpense(expenseId, decision);
+}
+
+export async function listExpenseMessages(expenseId: string): Promise<ExpenseMessage[]> {
+  return api ? api.listExpenseMessages(expenseId) : getFakeExpenseMessages(expenseId);
+}
+
+export async function sendExpenseMessage(expenseId: string, body: string): Promise<ExpenseMessage> {
+  if (api) return api.sendExpenseMessage(expenseId, body);
+  // In fake mode the page tells us who is looking: the manager and owner portals.
+  const role = window.location.pathname.startsWith('/owner') ? 'owner' : 'manager';
+  return sendFakeExpenseMessage(expenseId, role, body);
 }
 
 export async function recordExpense(expenseId: string): Promise<Expense> {

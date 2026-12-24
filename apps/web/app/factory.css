@@ -2160,8 +2160,62 @@ html[lang='bn'] .floor-now-title {
 .photo-big .photo-button {
   cursor: zoom-out;
 }
-.reject-box {
-  margin-top: 16px;
+/* The questions and answers about a repair cost (components/ExpenseThread.tsx). */
+.talk {
+  margin-top: 20px;
+}
+.talk h3 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.talk-receipt {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px dashed var(--card-stitch);
+  border-radius: 8px;
+  background: var(--input-bg);
+  overflow-wrap: anywhere;
+}
+.talk-receipt-tag {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--soft-text);
+}
+.talk-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.talk-message {
+  display: grid;
+  gap: 2px;
+  justify-self: start;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--second-button);
+  border: 1px solid var(--card-border);
+}
+.talk-mine {
+  justify-self: end;
+  background: var(--waiting-bg);
+}
+.talk-who {
+  font-size: 12px;
+  color: var(--soft-text);
+}
+.talk-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.talk-send {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 8px;
 }
 .input-area {
   min-height: 88px;
