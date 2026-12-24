@@ -432,17 +432,20 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
     const invite = canEdit ? <InviteCodeLink role="manager" /> : null;
     return data.workers.length === 0 ? (
       <>
-        {invite}
+        <div className="workers-actions">{invite}</div>
         <EmptyMessage />
       </>
     ) : (
       <>
-        {invite}
-        {addButton(
-          suggestText('open', language),
-          () => setSuggesting(data),
-          data.workers.every((w) => w.machine),
-        )}
+        {/* Suggest machines on the left, the invite button on the right. */}
+        <div className="workers-actions">
+          {addButton(
+            suggestText('open', language),
+            () => setSuggesting(data),
+            data.workers.every((w) => w.machine),
+          )}
+          {invite}
+        </div>
         <DataTable stack>
           {head(t('worker'), t('machine'))}
           <tbody>

@@ -2241,3 +2241,14 @@ html[lang='bn'] .map-desk {
     height: 40px;
   }
 }
+
+/* Factory setup > Workers: the two buttons share one line, the invite one on the right. */
+.workers-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.workers-actions > p {
+  margin: 0 0 0 auto;
+}
