@@ -16,12 +16,13 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Check, Play, Wrench } from 'lucide-react-native';
-import { getErrorCode } from '@garmentpulse/shared';
+import { STATUS_LABELS, getErrorCode } from '@garmentpulse/shared';
 import type { Profile, Report } from '@garmentpulse/shared';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { DownTimer } from '../../components/DownTimer';
 import { FloorMiniMap } from '../../components/FloorMiniMap';
+import { ReadAloudButton } from '../../components/ReadAloudButton';
 import { StatusLabel } from '../../components/StatusLabel';
 import { VerticalSteps } from '../../components/VerticalSteps';
 import type { VerticalStep } from '../../components/VerticalSteps';
@@ -162,6 +163,17 @@ export function JobDetailScreen({ profile, job }: Props) {
 
         <Text style={styles.label}>{TECH_TEXT.reportedAtLabel[language]}</Text>
         <Text style={styles.value}>{formatDateTime(job.created_at, language)}</Text>
+
+        <ReadAloudButton
+          text={[
+            machineName(job.machine, language),
+            place,
+            STATUS_LABELS[job.status][language],
+            `${TECH_TEXT.problemLabel[language]}: ${job.description}`,
+          ]
+            .filter(Boolean)
+            .join('. ')}
+        />
       </Card>
 
       <Card>

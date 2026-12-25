@@ -610,6 +610,16 @@ export const HISTORY_TEXT = {
   },
 } satisfies Record<string, Words>;
 
+/** The words of the "read aloud" button (`components/ReadAloudButton.tsx`). */
+export const READ_TEXT = {
+  listen: { en: 'Read aloud', bn: 'পড়ে শোনান' },
+  stop: { en: 'Stop reading', bn: 'পড়া থামান' },
+  noVoice: {
+    en: 'This phone has no voice for this language. Add one in the phone settings.',
+    bn: 'এই ফোনে এই ভাষার কোনো কণ্ঠ নেই। ফোনের সেটিংস থেকে যোগ করুন।',
+  },
+} as const;
+
 /** The words of the opening intro (`screens/IntroScreen.tsx`), one title and line per part of the film. */
 export const INTRO_TEXT = {
   welcomeTitle: { en: 'Welcome to GarmentPulse', bn: 'GarmentPulse-এ স্বাগতম' },
