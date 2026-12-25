@@ -108,5 +108,7 @@ export const PICTURES = {
 /** Sounds (a short alert beep for a machine that just went down). */
 export const SOUNDS = {
   machineDown: require('../assets/sounds/machine-down.wav'),
+  /** The sound effects of the intro film (made by scripts/make-intro-sound.mjs). */
+  intro: require('../assets/sounds/intro.wav'),
 } as const;
 /* eslint-enable @typescript-eslint/no-require-imports */

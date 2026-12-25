@@ -31,7 +31,16 @@ import {
   View,
   useWindowDimensions,
 } from 'react-native';
-import { ChevronRight, Eye, EyeOff, Lock, LogIn, Mail, ShieldCheck } from 'lucide-react-native';
+import {
+  ChevronRight,
+  CirclePlay,
+  Eye,
+  EyeOff,
+  Lock,
+  LogIn,
+  Mail,
+  ShieldCheck,
+} from 'lucide-react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { ROLE_LABELS, getErrorCode } from '@garmentpulse/shared';
 import type { Profile, Role } from '@garmentpulse/shared';
@@ -40,7 +49,7 @@ import { LanguageSwitch } from '../components/LanguageSwitch';
 import { Logo } from '../components/Logo';
 import { BottomDecoration } from '../components/BottomDecoration';
 import { useLanguage } from '../language/LanguageContext';
-import { ERROR_TEXT, LOGIN_TEXT } from '../language/screenText';
+import { ERROR_TEXT, INTRO_TEXT, LOGIN_TEXT } from '../language/screenText';
 import { COLORS as C, PICTURES, SHARED_COLORS as S } from '../theme';
 
 /** The two roles that may use the phone app. */
@@ -66,9 +75,16 @@ type Props = {
   onGoToSignUp: () => void;
   /** Called when the person taps "Forgot password?". */
   onGoToForgotPassword: () => void;
+  /** Called when the person taps "Watch intro". */
+  onWatchIntro: () => void;
 };
 
-export function LoginScreen({ onLoggedIn, onGoToSignUp, onGoToForgotPassword }: Props) {
+export function LoginScreen({
+  onLoggedIn,
+  onGoToSignUp,
+  onGoToForgotPassword,
+  onWatchIntro,
+}: Props) {
   const { language } = useLanguage();
   const { width, height } = useWindowDimensions();
   const [email, setEmail] = useState('');
@@ -140,6 +156,16 @@ export function LoginScreen({ onLoggedIn, onGoToSignUp, onGoToForgotPassword }: 
             <View style={styles.switch}>
               <LanguageSwitch tone="onLight" />
             </View>
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={4}
+              onPress={onWatchIntro}
+              disabled={loading}
+              style={styles.intro}
+            >
+              <CirclePlay color={C.mainButton} size={18} strokeWidth={2} />
+              <Text style={styles.introText}>{INTRO_TEXT.watch[language]}</Text>
+            </Pressable>
           </View>
 
           {/* Logo, name and tagline */}
@@ -314,6 +340,21 @@ const styles = StyleSheet.create({
   threads: { position: 'absolute', left: 0, bottom: 0 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   switch: { position: 'absolute', top: 44, right: 16 },
+  intro: {
+    position: 'absolute',
+    top: 44,
+    left: 16,
+    height: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#D8C6AF',
+    backgroundColor: 'rgba(248,238,227,0.9)',
+  },
+  introText: { color: C.text, fontSize: 13, fontWeight: '600' },
   brand: { alignItems: 'center', marginTop: -30, paddingHorizontal: 24 },
   name: { fontSize: 38, fontWeight: '700', marginTop: 4, textAlign: 'center' },
   nameFirst: { color: C.mainButton },

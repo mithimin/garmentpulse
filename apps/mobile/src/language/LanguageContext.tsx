@@ -2,7 +2,7 @@
 //
 // Remembers which language the app is showing (English or Bangla) and lets any
 // screen read it or change it. The app shows ONE language at a time
-// (design system section 6). The small switch in the top-right corner changes it.
+// (design system section 6). The app starts in Bangla. The small switch in the top-right corner changes it.
 // Owned by Rubaiya.
 
 import { createContext, useContext, useMemo, useState } from 'react';
@@ -17,7 +17,7 @@ type LanguageValue = {
 const LanguageContext = createContext<LanguageValue | null>(null);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState<Language>('en');
+  const [language, setLanguage] = useState<Language>('bn');
   const value = useMemo(() => ({ language, setLanguage }), [language]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;
 }
