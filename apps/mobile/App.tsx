@@ -2,6 +2,7 @@
 //
 // The main component of GarmentPulse Mobile (workers and technicians).
 // It decides which screen to show:
+//   - first time on a phone  -> the opening intro, then the login screen
 //   - nobody logged in       -> the login screen (or the sign-up or "Forgot password"
 //                               screen, one tap away)
 //   - a worker logged in     -> the worker screens (Home, Report, My reports)
@@ -13,6 +14,7 @@
 
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { ApiError } from '@garmentpulse/shared';
 import type { Profile } from '@garmentpulse/shared';
 import { logout as backendLogout } from './src/auth/realAuth';
@@ -20,10 +22,14 @@ import { api } from './src/backend/supabase';
 import { ReportsProvider } from './src/data/ReportsContext';
 import { LanguageProvider } from './src/language/LanguageContext';
 import { ForgotPasswordScreen } from './src/screens/ForgotPasswordScreen';
+import { IntroScreen } from './src/screens/IntroScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { SignUpScreen } from './src/screens/SignUpScreen';
 import { TechnicianApp } from './src/screens/technician/TechnicianApp';
 import { WorkerApp } from './src/screens/worker/WorkerApp';
+
+/** The phone remembers here that the intro was already watched. */
+const INTRO_SEEN_KEY = 'garmentpulse.introSeen';
 
 export default function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -57,6 +63,19 @@ export default function App() {
   // True while the "Forgot password" screen is open.
   const [showForgot, setShowForgot] = useState(false);
 
+  // The opening intro. null = the phone is still checking whether it was watched.
+  const [showIntro, setShowIntro] = useState<boolean | null>(null);
+  useEffect(() => {
+    AsyncStorage.getItem(INTRO_SEEN_KEY)
+      .then((seen) => setShowIntro(seen === null))
+      // If the memory cannot be read, go straight to the login.
+      .catch(() => setShowIntro(false));
+  }, []);
+  const closeIntro = () => {
+    setShowIntro(false);
+    AsyncStorage.setItem(INTRO_SEEN_KEY, 'yes').catch(() => {});
+  };
+
   const logout = () => {
     setProfile(null);
     // After logging out, always land on the login page (not the sign-up page).
@@ -67,8 +86,10 @@ export default function App() {
 
   return (
     <LanguageProvider>
-      {!profile ? (
-        showSignUp ? (
+      {showIntro === null ? null : !profile ? (
+        showIntro ? (
+          <IntroScreen onDone={closeIntro} />
+        ) : showSignUp ? (
           <SignUpScreen onSignedUp={setProfile} onGoToLogin={() => setShowSignUp(false)} />
         ) : showForgot ? (
           <ForgotPasswordScreen onGoToLogin={() => setShowForgot(false)} />
@@ -77,6 +98,7 @@ export default function App() {
             onLoggedIn={setProfile}
             onGoToSignUp={() => setShowSignUp(true)}
             onGoToForgotPassword={() => setShowForgot(true)}
+            onWatchIntro={() => setShowIntro(true)}
           />
         )
       ) : (
@@ -89,7 +111,7 @@ export default function App() {
           )}
         </ReportsProvider>
       )}
-      <StatusBar style="light" />
+      <StatusBar style={showIntro && !profile ? 'dark' : 'light'} />
     </LanguageProvider>
   );
 }
