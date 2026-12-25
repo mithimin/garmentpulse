@@ -619,3 +619,33 @@ export const READ_TEXT = {
     bn: 'এই ফোনে এই ভাষার কোনো কণ্ঠ নেই। ফোনের সেটিংস থেকে যোগ করুন।',
   },
 } as const;
+
+/** The words of the opening intro (`screens/IntroScreen.tsx`), one title and line per part of the film. */
+export const INTRO_TEXT = {
+  welcomeTitle: { en: 'Welcome to GarmentPulse', bn: 'GarmentPulse-এ স্বাগতম' },
+  welcomeBody: {
+    en: 'It helps your factory when a sewing machine breaks.',
+    bn: 'সেলাই মেশিন নষ্ট হলে এটি আপনার কারখানাকে সাহায্য করে।',
+  },
+  brokenTitle: { en: 'A machine stops', bn: 'একটি মেশিন থেমে গেল' },
+  brokenBody: {
+    en: 'The thread snaps and the work waits.',
+    bn: 'সুতা ছিঁড়ে যায়, কাজ আটকে থাকে।',
+  },
+  reportTitle: { en: 'Report it from your phone', bn: 'ফোন থেকে জানান' },
+  reportBody: {
+    en: 'The manager sees it and sends a free technician.',
+    bn: 'ম্যানেজার দেখে একজন ফাঁকা টেকনিশিয়ান পাঠান।',
+  },
+  fixedTitle: { en: 'Fixed, and back to work', bn: 'ঠিক হলো, আবার কাজ শুরু' },
+  fixedBody: {
+    en: 'The technician repairs it and everyone sees the status.',
+    bn: 'টেকনিশিয়ান মেরামত করেন, আর সবাই অবস্থা দেখতে পান।',
+  },
+  skip: { en: 'Skip', bn: 'বাদ দিন' },
+  soundOff: { en: 'Turn sound off', bn: 'শব্দ বন্ধ করুন' },
+  soundOn: { en: 'Turn sound on', bn: 'শব্দ চালু করুন' },
+  again: { en: 'Watch again', bn: 'আবার দেখুন' },
+  start: { en: 'Get started', bn: 'শুরু করুন' },
+  watch: { en: 'Watch intro', bn: 'পরিচিতি দেখুন' },
+} as const;
