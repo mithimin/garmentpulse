@@ -26,6 +26,7 @@ import { machineName } from '../language/localNames';
 import { machinePlace } from '../language/machinePlace';
 import { MY_MACHINE_TEXT } from '../language/screenText';
 import { COLORS as C, SIZES } from '../theme';
+import { ReadAloudButton } from './ReadAloudButton';
 import { LOGO_ART_HEIGHT, LOGO_ART_WIDTH } from './logoArtSvg';
 import { MY_MACHINE_LOOKS } from './myMachineLooks';
 import type { MyMachineLook } from './myMachineLooks';
@@ -222,6 +223,9 @@ export function MyMachine({ machine, look, sentence, streak }: Props) {
       </View>
 
       <Text style={styles.sentence}>{sentence}</Text>
+      <ReadAloudButton
+        text={[machineName(machine, language), where, word, sentence].filter(Boolean).join('. ')}
+      />
       {streak ? (
         <View style={styles.streak}>
           <Text style={styles.streakText}>{streak}</Text>
