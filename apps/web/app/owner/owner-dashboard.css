@@ -247,20 +247,6 @@
   color: #6b5a4a;
 }
 
-.owner-download {
-  padding: 8px 16px;
-  border-radius: 999px;
-  border: 1px solid #5b4a3a;
-  background: transparent;
-  color: #3b2a1f;
-  cursor: pointer;
-}
-
-.owner-download:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 @media (min-width: 900px) {
   .owner-cost-row {
     grid-template-columns: repeat(3, 1fr);
