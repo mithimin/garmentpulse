@@ -8,7 +8,7 @@
 import { useState } from 'react';
 import type { FactoryMachine } from '@garmentpulse/shared';
 import type { ConfirmRequest, FormRequest } from '../LayoutDialogs';
-import { removeMachines } from '../../data/removeFromLayout';
+import { deleteMachineForEver, removeMachines } from '../../data/removeFromLayout';
 import { REFRESH_EVENT } from '../../data/useBackendData';
 import { errorSentence } from '../../language/errorText';
 import { localizeDigits } from '../../language/format';
@@ -50,6 +50,21 @@ export function useLayoutActions(reload: () => unknown) {
       run,
     });
 
+  /** The "Delete for ever" button on a machine that is still in use. */
+  function askDeleteMachine(machine: FactoryMachine, name: string) {
+    setProblem(null);
+    const parts = [t('confirmDelete').replace('{name}', name)];
+    if (machine.worker) {
+      parts.push(t('willNeedMachine').replace('{names}', personName(machine.worker, language)));
+    }
+    setConfirm({
+      title: t('deleteForever'),
+      text: parts.join(' '),
+      blocked: machine.code_waiting ? t('takenOnRemove') : undefined,
+      run: () => deleteMachineForEver(machine),
+    });
+  }
+
   /**
    * Every removal opens a box in the middle of the screen first; anything that goes
    * wrong is written in that box. Machines that go with it are taken from their
@@ -90,6 +105,7 @@ export function useLayoutActions(reload: () => unknown) {
     act,
     done,
     askDelete,
+    askDeleteMachine,
     askRemove,
   };
 }

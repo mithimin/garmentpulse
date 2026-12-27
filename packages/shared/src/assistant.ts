@@ -68,7 +68,11 @@ export type WebAction =
       machine: string;
       name_bn: string | null;
     } & ProposedMachine)
-  | { kind: 'remove_machine' | 'restore_machine'; machine_id: string; machine: string }
+  | {
+      kind: 'remove_machine' | 'restore_machine' | 'delete_machine';
+      machine_id: string;
+      machine: string;
+    }
   | {
       kind: 'set_worker_machine';
       worker_id: string;

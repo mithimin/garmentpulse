@@ -204,6 +204,16 @@ describe('work the chatbot proposes', () => {
     expect(written).toEqual([]);
   });
 
+  it('lets the manager, and not the owner, delete a machine for ever', async () => {
+    const call = [{ name: 'delete_machine_for_ever', args: { machine: 'sm-14' } }];
+    const manager = await run('manager', call);
+    expect(manager.body.actions).toEqual([
+      { kind: 'delete_machine', machine_id: 'm1', machine: 'Sewing machine 14' },
+    ]);
+    expect(manager.written).toEqual([]);
+    expect((await run('owner', call)).body.actions).toBeUndefined();
+  });
+
   it('has no tool for approving costs or making invite codes', async () => {
     const { body, sent } = await run('owner', [
       { name: 'decide_expense', args: { cost: 'C-1' } },

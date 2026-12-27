@@ -9,7 +9,7 @@ import { ApiError, type WebAction, type Language } from '@garmentpulse/shared';
 import { localizeDigits } from '../language/format';
 import { actionText } from '../language/actionText';
 import { layoutApi } from './layoutApi';
-import { removeMachines } from './removeFromLayout';
+import { deleteMachineForEver, removeMachines } from './removeFromLayout';
 import { assignTechnician, loadReports, loadTechnicians } from './useDashboardData';
 import { loadPartTypes, addPartType, recordExpense, setPartLimit } from './useExpenseData';
 
@@ -84,6 +84,14 @@ export async function runAction(action: WebAction): Promise<unknown> {
     }
     case 'restore_machine':
       return layoutApi.restoreMachine(action.machine_id);
+    case 'delete_machine': {
+      const found = [
+        ...(await layoutApi.listFactoryMachines()),
+        ...(await layoutApi.listRemovedMachines()),
+      ].find((m) => m.id === action.machine_id);
+      if (!found) throw new ApiError('NOT_FOUND');
+      return deleteMachineForEver(found);
+    }
     case 'set_worker_machine':
       return layoutApi.setWorkerMachine(action.worker_id, action.machine_id);
     case 'add_part_type':
