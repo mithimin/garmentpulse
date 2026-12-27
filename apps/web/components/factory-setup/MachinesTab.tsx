@@ -2,6 +2,7 @@
 //
 // The "Machines" list of the Factory setup page.
 
+import { Button } from '../Button';
 import { DataTable } from '../DataTable';
 import { EmptyMessage } from '../StateMessage';
 import { layoutApi } from '../../data/layoutApi';
@@ -18,12 +19,16 @@ export function MachinesTab({
   setForm,
   askRemove,
   askDelete,
+  askDeleteMachine,
   act,
   problem,
 }: {
   data: Layout;
   canEdit: boolean;
-} & Pick<LayoutActions, 'setForm' | 'askRemove' | 'askDelete' | 'act' | 'problem'>) {
+} & Pick<
+  LayoutActions,
+  'setForm' | 'askRemove' | 'askDelete' | 'askDeleteMachine' | 'act' | 'problem'
+>) {
   const words = useLayoutText();
   const { language, t } = words;
   const missing = data.floors.length === 0 || data.types.length === 0;
@@ -72,6 +77,13 @@ export function MachinesTab({
                     label={t('remove')}
                     onClick={() => askRemove(machineName(machine, language), [machine], null)}
                   />
+                  <Button
+                    small
+                    kind="danger"
+                    onClick={() => askDeleteMachine(machine, machineName(machine, language))}
+                  >
+                    {t('deleteForever')}
+                  </Button>
                 </RowActions>
               </tr>
             ))}

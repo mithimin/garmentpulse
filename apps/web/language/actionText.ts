@@ -47,6 +47,10 @@ const TEXT: Record<Key, Record<Language, string>> = {
     bn: '"{machine}" সরানো। যে কর্মীর এটি আছে তার আরেকটি মেশিন লাগবে',
   },
   restore_machine: { en: 'Bring back "{machine}"', bn: '"{machine}" ফিরিয়ে আনা' },
+  delete_machine: {
+    en: 'Delete "{machine}" FOR EVER. This cannot be undone. A worker who has it will need another machine',
+    bn: '"{machine}" চিরতরে মোছা। এটি আর ফেরানো যাবে না। যে কর্মীর এটি আছে তার আরেকটি মেশিন লাগবে',
+  },
   set_worker_machine: {
     en: 'Give {worker} the machine "{machine}"',
     bn: '{worker}-কে "{machine}" মেশিন দেওয়া',
