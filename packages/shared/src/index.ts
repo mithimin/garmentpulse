@@ -11,6 +11,7 @@ export * from './suggestMachines';
 export * from './errors';
 export * from './expenses';
 export * from './fixtures';
+export * from './floorGrid';
 export * from './helpers';
 export * from './labels';
 export * from './plans';

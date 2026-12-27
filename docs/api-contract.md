@@ -292,6 +292,14 @@ Added on 2026-11-14 for the worker's machine map. A worker may not read other pe
 - **Live updates:** the same states are kept in a small locked table, `machine_states`, that every logged-in person may **read** (and nobody may write: a trigger in the database keeps it up to date by itself). The apps subscribe to Realtime on `machine_states`, so a change reaches every open map within 5 seconds, like `reports`.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (a login with no person behind it)
 
+#### `list_floor_seats(floor_number)` — Mobile (technician), Web (manager, owner)
+
+Added on 2026-12-27 for the technician's small floor map, so it is as big as the manager's map.
+
+- **Inputs:** `floor_number` (a whole number)
+- **Returns:** `string[]`, the seats that have a machine on that floor, such as `["A1", "A2", "B1"]`. Nothing else: no ids, names or people. Removed machines are left out. An unknown floor gives an empty list. Only the caller's factory.
+- **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (worker)
+
 ### 4.3 Reports
 
 #### `create_report(machine_id, description)` — Mobile (worker)
@@ -928,6 +936,7 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 | `get_my_profile` | yes | yes | yes | yes |
 | `list_machines` | yes | no | yes | no |
 | `list_machine_states` | yes | yes | yes | yes |
+| `list_floor_seats` | no | yes | yes | yes |
 | `create_report` | yes | no | no | no |
 | `list_my_reports` | yes | no | no | no |
 | `list_my_report_history` | yes | no | no | no |
