@@ -754,10 +754,11 @@ The second step of the AI layout agent (PRD FR-08). The website never talks to t
 
 Apps use the ready-made call `designLayout` in `packages/shared`.
 
-- **Inputs:** `floor_count` (1 to 20: floors 1, 2, 3 ...); `rows_per_floor` (1 to 26: rows A, B, C ...); `seats_per_row` (1 to 30); `machine_types` (1 to 20 of `{ name, name_bn?, count }`, names unique ignoring capitals; the total of the counts is at most 500 and at most floors x rows x seats); `description` (optional text, up to 500 characters).
+- **Inputs:** `floor_count` (1 to 20: floors 1, 2, 3 ...); `rows_per_floor` (1 to 26: rows A, B, C ...); `seats_per_row` (1 to 30); `machine_types` (1 to 20 of `{ name, name_bn?, count }`, names unique ignoring capitals; the total of the counts is at most 500 and at most floors x rows x seats, and no more than the seats that are still empty); `description` (optional text, up to 500 characters).
 - **Returns:** `{ layout: LayoutProposal }` (the shape in section 4.12). A suggestion from an AI that has already passed strict checks.
-- **Checks on the AI's answer** (it is never trusted): floors are exactly 1 to `floor_count`; the machine types are exactly the asked ones; each type has exactly its count; names, codes and seats are unique, in the right format and inside the grid; nothing clashes with machines the factory already has (shown or removed). A wrong answer is sent back to the AI once. After two wrong answers the call fails with `ASSISTANT_UNAVAILABLE`: a layout that failed a check is never returned.
-- **What the AI sees:** only the form, the description (emails and long numbers removed) and the names and codes already used in the factory. No names of people.
+- **The AI only plans; the server builds** (changed 2026-12-27, because writing every machine was slow and often wrong). The AI gives floor names, Bangla type names and how many of each type go on which floor. The server makes every machine itself: names (`Sewing 01`), codes (`SE-01`) and seats, never one the factory already uses. Machines the plan forgot go to the first free seats. The result is checked strictly before it is returned.
+- **If the AI fails:** with no description, the server returns its plain arrangement anyway. With a description, it answers `ASSISTANT_UNAVAILABLE` or `ASSISTANT_BUSY` (an unreadable answer is asked once more first).
+- **What the AI sees:** only the form and the description (emails and long numbers removed). No names of people or machines.
 - **Nothing is changed or saved.** It counts one question of the person's chatbot quota (`use_assistant_quota`).
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED` (not a manager), `INVALID_INPUT`, `ASSISTANT_BUSY`, `ASSISTANT_UNAVAILABLE`
 
