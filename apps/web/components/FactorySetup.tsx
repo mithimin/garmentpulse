@@ -49,9 +49,10 @@ export function FactorySetup({ canEdit }: { canEdit: boolean }) {
     act,
     done,
     askDelete,
+    askDeleteMachine,
     askRemove,
   } = useLayoutActions(layout.reload);
-  const shared = { canEdit, setForm, askRemove, askDelete, act, problem };
+  const shared = { canEdit, setForm, askRemove, askDelete, askDeleteMachine, act, problem };
 
   return (
     <>

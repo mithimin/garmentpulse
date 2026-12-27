@@ -570,6 +570,7 @@ Added 2026-12-06 (task GP-36). The **manager** changes the layout. The **owner**
 - **Removing a machine in use (website, added 2026-12-24).** The database rule below stays. To remove a machine a worker has, or a floor or type with machines on it, the website first asks the manager, takes each machine from its worker (`set_worker_machine` with no machine), removes the machines and then the floor or type. It stops before changing anything when one has an unfinished report or an unused worker code. The manager then gives those workers a machine by hand from a notice. The phone asks for the profile every 10 seconds, so the machine updates there.
 - **Remove only hides.** Nothing is lost, and the manager can bring it back.
 - **Delete for ever** is a second step: it works only on something already removed (`NOT_REMOVED` otherwise).
+- **Delete for ever in one press (website, added 2026-12-27).** On a machine still in use, the website removes it (taking it from its worker) and then deletes it. It first refuses a machine that was ever reported, and if the database refuses the delete, it brings the machine back and returns it to its worker. The database rules are unchanged.
 - A machine can be removed only when it has **no unfinished report**, **no worker** and **no unused worker code**. A removed machine leaves every list and the map and frees its seat, but old reports and repair costs still show it. Its name and code stay taken.
 - A brought-back machine returns to its old floor and seat. If another machine has that seat now, it returns with no seat. A removed floor or type that it needs comes back with it.
 - A machine that was **ever reported can never be deleted for ever**.
@@ -915,9 +916,8 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
 - **Proposed work (added 2026-12-24).** The AI may propose work; the app or website shows each piece and does it **only after the person presses Yes**, with the normal functions as that person, so every database rule still applies. The shape of `AssistantAction` is in `packages/shared/src/assistant.ts`. At most 20 in one answer.
   - Worker (added 2026-12-24): send a problem report for their own machine.
   - Technician (added 2026-12-24): accept a job, start it, finish it, send a repair cost.
-  - Manager: assign a technician; record an approved cost; add, rename or remove a floor or machine type; add, change, remove or bring back a machine; give or take a worker's machine.
+  - Manager: assign a technician; record an approved cost; add, rename or remove a floor or machine type; add, change, remove, bring back or delete for ever a machine (delete for ever added 2026-12-27; never a machine that was reported); give or take a worker's machine.
   - Owner: add a part type; set a part's limit.
-  - Manager, for ever (added 2026-12-27): delete a removed machine for ever, or remove one and then delete it. The card says it cannot be undone. A machine that was ever reported can never be deleted.
   - Never: approve or reject a cost, make an invite code, ban a person, delete a floor or machine type for ever, remove an owner. A whole layout is still designed with `design_layout` (4.13).
   - For the manager, worker names are swapped for codes (`WORKER-1`) like technician names.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)

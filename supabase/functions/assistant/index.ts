@@ -301,7 +301,7 @@ const limitFacts = (parts: PartType[]) =>
 // that into ids, and the app or website asks "yes or no" before doing it with
 // the person's own login. There is deliberately no tool for approving or
 // rejecting costs, making invite codes, banning or removing an owner: those stay
-// with a person. Only a machine can be deleted for ever, never a floor or a type.
+// with a person. The only thing it may propose to delete for ever is a machine.
 
 const MAX_ACTIONS = 20;
 
@@ -345,11 +345,9 @@ const MANAGER_TOOLS: Tool[] = [
   ),
   tool('remove_machine', 'Remove a machine. It can be brought back.', { machine: text }),
   tool('bring_back_machine', 'Bring back a removed machine.', { machine: text }),
-  tool(
-    'delete_machine_forever',
-    'Delete a machine for ever. It cannot be undone. A machine still in use must be removed with remove_machine first, in the same answer.',
-    { machine: text },
-  ),
+  tool('delete_machine_for_ever', 'Delete a machine for ever. It cannot be undone.', {
+    machine: text,
+  }),
   tool(
     'set_worker_machine',
     'Give a worker a machine. Leave machine out to take their machine away.',
@@ -411,8 +409,8 @@ const DOING: Record<string, string[]> = {
     'You can prepare work with the tools. The website then asks the manager to press Yes, so never say the work is already done.',
     'Only use a tool when the manager clearly asks for that work. If something needed is missing or unclear, ask instead.',
     'Use report and cost references (R-1, C-1), codes (TECH-1, WORKER-1) and exact machine names from the FACTS.',
-    'You have no tool for approving or rejecting costs, invite codes or banning people, or for deleting floors or machine types for ever. Say the person does those on the website.',
-    'Use delete_machine_forever only when the manager clearly says for ever or permanently. A plain "remove" or "delete" means remove_machine. A machine that was ever reported cannot be deleted for ever: say so.',
+    'You have no tool for approving or rejecting costs, invite codes or banning people. Say the person does those on the website.',
+    'Use delete_machine_for_ever only when the manager clearly says for ever or permanently. Otherwise use remove_machine, which can be undone. A machine that was ever reported cannot be deleted for ever. Floors and machine types cannot be deleted for ever with your tools.',
     'To design a whole floor plan of machines, send the manager to "Factory setup", button "Suggest a layout".',
   ],
   owner: [
@@ -650,16 +648,10 @@ function toAction(
       const m = byName(look.removed, args.machine);
       return m ? { kind: 'restore_machine', machine_id: m.id, machine: m.name } : null;
     }
-    case 'delete_machine_forever': {
-      // Only a removed machine, or one this same answer removes first.
-      const going = byName(look.machines, args.machine);
-      const m =
-        byName(look.removed, args.machine) ??
-        (going && earlier.some((a) => a.kind === 'remove_machine' && a.machine_id === going.id)
-          ? going
-          : null);
-      if (!m || (m as { has_history?: boolean }).has_history) return null;
-      return { kind: 'delete_machine', machine_id: m.id, machine: m.name };
+    case 'delete_machine_for_ever': {
+      // The website checks that it was never reported before it deletes anything.
+      const m = byName(look.machines, args.machine) ?? byName(look.removed, args.machine);
+      return m ? { kind: 'delete_machine', machine_id: m.id, machine: m.name } : null;
     }
     case 'set_worker_machine': {
       const worker = coded(look.workers, args.worker);
@@ -847,11 +839,7 @@ async function factoryFacts(db: Db, profile: Profile) {
           workers_without_a_machine: workers.filter((w) => !w.machine).map((w) => codes.code(w)),
           floor_list: floorList.map((floor) => ({ floor: floor.number, name: floor.name })),
           machine_types: types.map((t) => t.name),
-          removed_machines: removed.slice(0, 40).map((m) => ({
-            machine: m.name,
-            // A machine that was ever reported can never be deleted for ever.
-            was_ever_reported: (m as { has_history?: boolean }).has_history ?? false,
-          })),
+          removed_machines: removed.slice(0, 40).map((m) => m.name),
         }
       : {}),
     part_limits: limitFacts(parts),
