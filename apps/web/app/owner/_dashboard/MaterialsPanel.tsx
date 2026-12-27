@@ -1,13 +1,12 @@
 // apps/web/app/owner/_dashboard/MaterialsPanel.tsx
 //
-// The "Materials and parts used" table, with its filter buttons and Download button.
+// The "Materials and parts used" table, with its filter buttons.
 
 import { useState } from 'react';
 import { localizeDigits } from '../../../language/format';
 import { useLanguage } from '../../../language/LanguageContext';
 import { money } from './cost-rows';
 import type { Row, View } from './cost-rows';
-import { downloadCsv } from './download-csv';
 import { TEXT } from './text';
 
 type Filter = 'all' | 'outside' | 'stock';
@@ -16,12 +15,10 @@ export function MaterialsPanel({
   monthRows,
   total,
   view,
-  periodLabel,
 }: {
   monthRows: Row[];
   total: number;
   view: View;
-  periodLabel: string;
 }) {
   const { language } = useLanguage();
   const t = TEXT[language];
@@ -119,16 +116,6 @@ export function MaterialsPanel({
 
       <div className="owner-panel-foot">
         <span className="owner-footnote">{t.footnote}</span>
-        <button
-          type="button"
-          className="owner-download"
-          disabled={tableRows.length === 0}
-          onClick={() =>
-            downloadCsv(tableRows, `materials-${periodLabel.replace(/\s+/g, '-')}.csv`)
-          }
-        >
-          {t.download}
-        </button>
       </div>
     </section>
   );

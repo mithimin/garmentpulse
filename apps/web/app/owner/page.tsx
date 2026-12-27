@@ -7,7 +7,7 @@
 //   - a month picker,
 //   - three count boxes: Waiting, In progress, Resolved,
 //   - three cost boxes: Total expense, Waiting for your decision, Rejected costs,
-//   - a "Materials and parts used" table with All / Outside / In stock filters and a Download button,
+//   - a "Materials and parts used" table with All / Outside / In stock filters,
 //   - a "Cost by machine" panel with a bar for each machine and the total.
 // The side menu comes from app/owner/layout.tsx. The list of reports is on
 // app/owner/reports/page.tsx. With the real backend the costs come from it; with the
@@ -41,7 +41,7 @@ export default function OwnerPage() {
   const expenses = useExpenses();
   const now = new Date();
   const picker = useCostPeriod(Boolean(api), now, language);
-  const { view, period, periodLabel } = picker;
+  const { view, period } = picker;
 
   const monthRows = periodRows(Boolean(api), expenses.data ?? [], period, view);
   const total = monthRows.reduce((sum, r) => sum + r.amount, 0);
@@ -82,7 +82,7 @@ export default function OwnerPage() {
       />
 
       <div className="owner-panels">
-        <MaterialsPanel monthRows={monthRows} total={total} view={view} periodLabel={periodLabel} />
+        <MaterialsPanel monthRows={monthRows} total={total} view={view} />
         <MachinePanel machines={machines} total={total} />
       </div>
     </>
