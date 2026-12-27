@@ -6,10 +6,10 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  buildLayout,
   checkProposal,
   handle,
   readForm,
-  seatsByFloor,
   type LayoutForm,
 } from '../../../supabase/functions/design_layout/index';
 import { ApiError } from './api';
@@ -134,6 +134,54 @@ describe('checkProposal', () => {
   });
 });
 
+describe('buildLayout', () => {
+  it('follows the floors the AI planned', () => {
+    const placement = [
+      { type: 'cutting', floor: 1, count: 1 },
+      { type: 'Sewing', floor: 2, count: 3 },
+    ];
+    const out = buildLayout({ placement }, form, none);
+    expect(out.machines.map((m) => `${m.name}:${m.floor}:${m.seat}`)).toEqual([
+      'Cutting 01:1:A1',
+      'Sewing 01:2:A1',
+      'Sewing 02:2:A2',
+      'Sewing 03:2:A3',
+    ]);
+  });
+  it('skips nonsense in the plan and still places every machine', () => {
+    const placement = [
+      { type: 'Glue', floor: 1, count: 2 },
+      { type: 'Sewing', floor: 9, count: 3 },
+    ];
+    const out = buildLayout({ placement }, form, none);
+    expect(checkProposal(out, form, none).machines).toHaveLength(4);
+  });
+  it('never takes a seat, name or code the factory already has', () => {
+    const existing = { names: ['sewing 01'], codes: ['SE-02'], seats: ['1:A1'] };
+    const out = buildLayout(null, form, existing);
+    expect(checkProposal(out, form, existing)).toBeTruthy();
+    expect(out.machines[0]).toMatchObject({ name: 'Sewing 03', code: 'SE-03', seat: 'A2' });
+  });
+  it('gives different codes to types that start the same', () => {
+    const types = [
+      { name: 'Sewing', count: 2 },
+      { name: 'Serger', count: 2 },
+    ];
+    const two = { ...form, machine_types: types };
+    expect(checkProposal(buildLayout(null, two, none), two, none).machines).toHaveLength(4);
+  });
+  it('builds 500 machines', () => {
+    const big = {
+      ...form,
+      floor_count: 5,
+      rows_per_floor: 10,
+      seats_per_row: 10,
+      machine_types: [{ name: 'Sewing', count: 500 }],
+    };
+    expect(checkProposal(buildLayout(null, big, none), big, none).machines).toHaveLength(500);
+  });
+});
+
 function pretend(role: string, aiAnswers: unknown[], quota: 'ok' | 'full' = 'ok') {
   const sentToAi: string[] = [];
   let aiCalls = 0;
@@ -176,29 +224,36 @@ describe('the design_layout server', () => {
     expect(res.status).toBe(200);
     const { layout } = (await res.json()) as { layout: LayoutProposal };
     expect(layout.machines).toHaveLength(4);
-    expect(layout.machines[0]!.code).toBe('SM-01');
+    expect(layout.machines[0]!.code).toBe('SE-01');
   });
-  it('asks again once when the first answer is wrong, then succeeds', async () => {
+  it('asks again once when the answer cannot be read, then succeeds', async () => {
     const p = pretend('manager', ['not json at all', good()]);
     const res = await handle(post(form), settings, p.fetcher);
     expect(res.status).toBe(200);
     expect(p.calls()).toBe(2);
-    expect(p.sentToAi[1]).toContain('not valid JSON');
   });
-  it('never passes on a layout that failed the checks', async () => {
-    const bad = good();
-    bad.machines[1]!.seat = 'A1';
-    const p = pretend('manager', [bad]);
+  it('gives up after two unreadable answers when there is a description', async () => {
+    const p = pretend('manager', ['not json']);
     const res = await handle(post(form), settings, p.fetcher);
     expect(res.status).toBe(503);
-    expect(((await res.json()) as { error: string }).error).toBe('ASSISTANT_UNAVAILABLE');
     expect(p.calls()).toBe(2);
   });
-  it('rejects a proposal that clashes with an existing machine', async () => {
-    const clash = good();
-    clash.machines[0]!.code = 'OLD-1';
-    const p = pretend('manager', [clash]);
-    expect((await handle(post(form), settings, p.fetcher)).status).toBe(503);
+  it('still gives a layout when the AI fails and there is no description', async () => {
+    for (const bad of ['down', 'not json']) {
+      const p = pretend('manager', [bad]);
+      const res = await handle(post({ ...form, description: '' }), settings, p.fetcher);
+      expect(res.status).toBe(200);
+      expect(p.calls()).toBe(1);
+      const { layout } = (await res.json()) as { layout: LayoutProposal };
+      expect(layout.machines).toHaveLength(4);
+    }
+  });
+  it('refuses more machines than there are empty seats, before asking the AI', async () => {
+    const p = pretend('manager', [good()]);
+    const full = { ...form, machine_types: [{ name: 'Sewing', count: 12 }] };
+    const res = await handle(post(full), settings, p.fetcher);
+    expect(res.status).toBe(400);
+    expect(p.calls()).toBe(0);
   });
   for (const role of ['worker', 'technician', 'owner']) {
     it(`refuses a ${role} and never calls the AI`, async () => {
@@ -232,15 +287,6 @@ describe('the design_layout server', () => {
     );
     const none = { ...settings, geminiKey: '' };
     expect((await handle(post(form), none, pretend('manager', [good()]).fetcher)).status).toBe(503);
-  });
-  it('tells the AI which seats are already used, so it can avoid them', async () => {
-    const p = pretend('manager', [good()]);
-    await handle(post(form), settings, p.fetcher);
-    expect(p.sentToAi[0]).toContain('seats_already_used');
-    expect(p.sentToAi[0]).toContain('\\"1\\":[\\"B1\\"]');
-  });
-  it('only lists used seats on floors the new layout will use', () => {
-    expect(seatsByFloor(['1:A1', '1:B2', '9:C3'], 2)).toEqual({ '1': ['A1', 'B2'] });
   });
   it('sends the AI no emails, long numbers or person names', async () => {
     const p = pretend('manager', [good()]);

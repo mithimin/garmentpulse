@@ -30,8 +30,8 @@ const WORDS = {
   },
   design: { en: 'Design', bn: 'সাজান' },
   working: {
-    en: 'The AI is working. This can take up to a minute.',
-    bn: 'এআই কাজ করছে। এক মিনিট পর্যন্ত লাগতে পারে।',
+    en: 'The AI is working. This usually takes a few seconds.',
+    bn: 'এআই কাজ করছে। সাধারণত কয়েক সেকেন্ড লাগে।',
   },
   previewTitle: { en: 'The suggested layout', bn: 'প্রস্তাবিত সাজানো' },
   summary: {
@@ -49,8 +49,8 @@ const WORDS = {
     bn: 'সেভ হয়েছে: {machines}টি মেশিন যোগ হয়েছে।',
   },
   checkForm: {
-    en: 'Something typed is not right. Check the numbers and the type names. Each type needs a different name, and the machines must fit in the seats.',
-    bn: 'লেখায় কিছু ভুল আছে। সংখ্যা ও ধরনের নাম দেখুন। প্রতিটি ধরনের নাম আলাদা হতে হবে, আর মেশিনগুলো আসনের মধ্যে ধরতে হবে।',
+    en: 'Something typed is not right. Check the numbers and the type names. Each type needs a different name, and the machines must fit in the empty seats.',
+    bn: 'লেখায় কিছু ভুল আছে। সংখ্যা ও ধরনের নাম দেখুন। প্রতিটি ধরনের নাম আলাদা হতে হবে, আর মেশিনগুলো খালি আসনের মধ্যে ধরতে হবে।',
   },
   busy: {
     en: 'Too many questions. Please try again later.',
