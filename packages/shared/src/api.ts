@@ -125,9 +125,6 @@ export function createApi(client: RpcClient) {
     // 4.2 Machines
     listMachines: () => call<Machine[]>('list_machines'),
     listMachineStates: () => call<MachineStateRow[]>('list_machine_states'),
-    /** The seat names used on one floor (such as "A3"), for the small floor map. */
-    listFloorSeats: (floorNumber: number) =>
-      call<string[]>('list_floor_seats', { floor_number: floorNumber }),
 
     // 4.3 Reports
     createReport: (machineId: string, description: string) =>
