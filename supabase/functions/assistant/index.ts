@@ -300,8 +300,8 @@ const limitFacts = (parts: PartType[]) =>
 // The AI never changes anything. It names what it wants done; this program turns
 // that into ids, and the app or website asks "yes or no" before doing it with
 // the person's own login. There is deliberately no tool for approving or
-// rejecting costs, making invite codes, banning, deleting for ever or removing an
-// owner: those stay with a person.
+// rejecting costs, making invite codes, banning or removing an owner: those stay
+// with a person. Only a machine can be deleted for ever, never a floor or a type.
 
 const MAX_ACTIONS = 20;
 
@@ -345,6 +345,11 @@ const MANAGER_TOOLS: Tool[] = [
   ),
   tool('remove_machine', 'Remove a machine. It can be brought back.', { machine: text }),
   tool('bring_back_machine', 'Bring back a removed machine.', { machine: text }),
+  tool(
+    'delete_machine_forever',
+    'Delete a machine for ever. It cannot be undone. A machine still in use must be removed with remove_machine first, in the same answer.',
+    { machine: text },
+  ),
   tool(
     'set_worker_machine',
     'Give a worker a machine. Leave machine out to take their machine away.',
@@ -406,7 +411,8 @@ const DOING: Record<string, string[]> = {
     'You can prepare work with the tools. The website then asks the manager to press Yes, so never say the work is already done.',
     'Only use a tool when the manager clearly asks for that work. If something needed is missing or unclear, ask instead.',
     'Use report and cost references (R-1, C-1), codes (TECH-1, WORKER-1) and exact machine names from the FACTS.',
-    'You have no tool for approving or rejecting costs, invite codes, banning people or deleting for ever. Say the person does those on the website.',
+    'You have no tool for approving or rejecting costs, invite codes or banning people, or for deleting floors or machine types for ever. Say the person does those on the website.',
+    'Use delete_machine_forever only when the manager clearly says for ever or permanently. A plain "remove" or "delete" means remove_machine. A machine that was ever reported cannot be deleted for ever: say so.',
     'To design a whole floor plan of machines, send the manager to "Factory setup", button "Suggest a layout".',
   ],
   owner: [
@@ -644,6 +650,17 @@ function toAction(
       const m = byName(look.removed, args.machine);
       return m ? { kind: 'restore_machine', machine_id: m.id, machine: m.name } : null;
     }
+    case 'delete_machine_forever': {
+      // Only a removed machine, or one this same answer removes first.
+      const going = byName(look.machines, args.machine);
+      const m =
+        byName(look.removed, args.machine) ??
+        (going && earlier.some((a) => a.kind === 'remove_machine' && a.machine_id === going.id)
+          ? going
+          : null);
+      if (!m || (m as { has_history?: boolean }).has_history) return null;
+      return { kind: 'delete_machine', machine_id: m.id, machine: m.name };
+    }
     case 'set_worker_machine': {
       const worker = coded(look.workers, args.worker);
       const m = word(args.machine) ? byName(look.machines, args.machine) : null;
@@ -830,7 +847,11 @@ async function factoryFacts(db: Db, profile: Profile) {
           workers_without_a_machine: workers.filter((w) => !w.machine).map((w) => codes.code(w)),
           floor_list: floorList.map((floor) => ({ floor: floor.number, name: floor.name })),
           machine_types: types.map((t) => t.name),
-          removed_machines: removed.slice(0, 40).map((m) => m.name),
+          removed_machines: removed.slice(0, 40).map((m) => ({
+            machine: m.name,
+            // A machine that was ever reported can never be deleted for ever.
+            was_ever_reported: (m as { has_history?: boolean }).has_history ?? false,
+          })),
         }
       : {}),
     part_limits: limitFacts(parts),

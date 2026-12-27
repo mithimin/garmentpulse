@@ -214,6 +214,18 @@ describe('work the chatbot proposes', () => {
     expect(sent[0]).not.toMatch(/"name":"(decide|approve|create_invite|assign|ban)/);
   });
 
+  it('deletes a machine for ever only after removing it, and only for the manager', async () => {
+    const forever = { name: 'delete_machine_forever', args: { machine: 'SM-14' } };
+    const remove = { name: 'remove_machine', args: { machine: 'SM-14' } };
+    const machine = { machine_id: 'm1', machine: 'Sewing machine 14' };
+    expect((await run('manager', [forever])).body.actions).toBeUndefined();
+    expect((await run('manager', [remove, forever])).body.actions).toEqual([
+      { kind: 'remove_machine', ...machine },
+      { kind: 'delete_machine', ...machine },
+    ]);
+    expect((await run('owner', [remove, forever])).body.actions).toBeUndefined();
+  });
+
   it('lets the owner set a part limit', async () => {
     const { body } = await run('owner', [
       { name: 'set_part_limit', args: { part: 'needle', taka: 500 } },

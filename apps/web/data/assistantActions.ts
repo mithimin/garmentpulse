@@ -84,6 +84,8 @@ export async function runAction(action: WebAction): Promise<unknown> {
     }
     case 'restore_machine':
       return layoutApi.restoreMachine(action.machine_id);
+    case 'delete_machine':
+      return layoutApi.deleteMachine(action.machine_id);
     case 'set_worker_machine':
       return layoutApi.setWorkerMachine(action.worker_id, action.machine_id);
     case 'add_part_type':

@@ -917,7 +917,8 @@ Apps use the ready-made call `askAssistant` in `packages/shared`.
   - Technician (added 2026-12-24): accept a job, start it, finish it, send a repair cost.
   - Manager: assign a technician; record an approved cost; add, rename or remove a floor or machine type; add, change, remove or bring back a machine; give or take a worker's machine.
   - Owner: add a part type; set a part's limit.
-  - Never: approve or reject a cost, make an invite code, ban a person, delete for ever, remove an owner. A whole layout is still designed with `design_layout` (4.13).
+  - Manager, for ever (added 2026-12-27): delete a removed machine for ever, or remove one and then delete it. The card says it cannot be undone. A machine that was ever reported can never be deleted.
+  - Never: approve or reject a cost, make an invite code, ban a person, delete a floor or machine type for ever, remove an owner. A whole layout is still designed with `design_layout` (4.13).
   - For the manager, worker names are swapped for codes (`WORKER-1`) like technician names.
 - **Errors:** `NOT_AUTHENTICATED`, `NOT_ALLOWED`, `INVALID_INPUT`, `ASSISTANT_BUSY` (too many questions), `ASSISTANT_UNAVAILABLE` (the AI did not answer)
 
