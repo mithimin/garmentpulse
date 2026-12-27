@@ -136,7 +136,7 @@ declare
     'list_expenses()', 'list_plan_payments()', 'list_factory_machines()', 'list_floors()', 'list_free_machines()',
     'list_invite_codes()', 'list_people()', 'list_machine_states()', 'list_machine_types()', 'list_machines()',
     'list_my_expenses()', 'list_my_jobs(true)', 'list_my_report_history()', 'list_my_reports()',
-    'list_my_factories()', 'list_factory_owners()',
+    'list_my_factories()', 'list_factory_owners()', 'list_floor_seats(1)', 'list_floor_seats(71)',
     'list_part_types()', 'list_removed_floors()', 'list_removed_machine_types()',
     'list_removed_machines()', 'list_reports()', 'list_technicians()', 'list_workers()'
   ];

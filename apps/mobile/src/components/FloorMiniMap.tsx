@@ -3,13 +3,15 @@
 // A tiny picture of one factory floor for the technician, so the broken machine is
 // easy to find: a grid of seats (rows A, B, C ... and places 1, 2, 3 ...) where all
 // the machines are plain cream and only the machine of this job glows red with its
-// seat name on it. It is worked out from the machine's floor and seat (like "B3"),
-// so nothing new is needed from the backend. If the machine has no seat, nothing is
-// drawn. The floor has at least 3 rows of 5 places (the test factory), and grows if
-// the seat is outside that.
+// seat name on it. The size of the floor comes from list_floor_seats, so it matches
+// the manager's map; a place with no machine stays empty. If the machine has no seat,
+// nothing is drawn. Until the seats arrive, a plain block is drawn.
 // Owned by Rubaiya.
 
+import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { floorGrid } from '@garmentpulse/shared';
+import { api } from '../backend/supabase';
 import { useLanguage } from '../language/LanguageContext';
 import { localizeDigits } from '../language/format';
 import { MAP_TEXT } from '../language/screenText';
@@ -21,18 +23,32 @@ type Props = {
   seat?: string | null;
 };
 
-const MIN_ROWS = 3;
-const MIN_PLACES = 5;
-
 export function FloorMiniMap({ floor, seat }: Props) {
   const { language } = useLanguage();
-  const match = seat ? /^([A-Z])(\d{1,2})$/.exec(seat) : null;
-  if (!match) return null;
+  const [seats, setSeats] = useState<string[]>([]);
 
-  const rowIndex = match[1].charCodeAt(0) - 65;
-  const place = Number.parseInt(match[2], 10);
-  const rows = Math.max(MIN_ROWS, rowIndex + 1);
-  const places = Math.max(MIN_PLACES, place);
+  useEffect(() => {
+    let cancelled = false;
+    setSeats([]);
+    if (floor == null) return;
+    api
+      .listFloorSeats(floor)
+      .then((found) => {
+        if (!cancelled) setSeats(found);
+      })
+      .catch(() => {
+        // no internet: keep the plain block
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [floor]);
+
+  if (!seat || !/^[A-Z]\d{1,2}$/.test(seat)) return null;
+
+  const { rows, places, taken } = floorGrid(seats, seat);
+  // Many places make narrow boxes: smaller gaps and letters keep them readable.
+  const tight = places > 8;
 
   return (
     <View
@@ -46,14 +62,20 @@ export function FloorMiniMap({ floor, seat }: Props) {
         </Text>
       )}
       {Array.from({ length: rows }, (_, row) => (
-        <View key={row} style={styles.row}>
+        <View key={row} style={[styles.row, tight && styles.rowTight]}>
           <Text style={styles.rowLetter}>{String.fromCharCode(65 + row)}</Text>
           {Array.from({ length: places }, (_, index) => {
-            const here = row === rowIndex && index + 1 === place;
+            const name = `${String.fromCharCode(65 + row)}${index + 1}`;
+            const here = name === seat;
             return (
-              <View key={index} style={[styles.seat, here && styles.seatHere]}>
-                {here && (
-                  <Text style={styles.seatName}>{localizeDigits(seat ?? '', language)}</Text>
+              <View
+                key={index}
+                style={[styles.seat, here && styles.seatHere, !taken.has(name) && styles.seatEmpty]}
+              >
+                {here && places <= 12 && (
+                  <Text style={[styles.seatName, tight && styles.seatNameTight]} numberOfLines={1}>
+                    {localizeDigits(seat, language)}
+                  </Text>
                 )}
               </View>
             );
@@ -68,6 +90,7 @@ const styles = StyleSheet.create({
   wrap: { marginTop: 14, gap: 6 },
   title: { color: C.softText, fontSize: 13, fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  rowTight: { gap: 3 },
   rowLetter: { width: 14, color: C.softText, fontSize: 12, fontWeight: '700' },
   seat: {
     flex: 1,
@@ -88,4 +111,6 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   seatName: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  seatNameTight: { fontSize: 9 },
+  seatEmpty: { opacity: 0 },
 });
