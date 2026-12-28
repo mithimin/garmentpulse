@@ -15,6 +15,7 @@ import {
   MAX_ASSISTANT_MESSAGE_LENGTH,
   askAssistantWithActions,
   getApiErrorCode,
+  readYesNo,
 } from '@garmentpulse/shared';
 import type { PhoneAction } from '@garmentpulse/shared';
 import { supabase } from '../backend/supabase';
@@ -90,7 +91,17 @@ export function ChatPanel({ personId, onGoReport }: Props) {
 
   async function send() {
     const clean = question.trim();
-    if (clean.length === 0 || waiting) return;
+    if (clean.length === 0 || waiting || doing) return;
+    // A typed yes or no answers the offer on screen, the same as its buttons.
+    const offer = messages.find((m) => m.actions && !m.outcome);
+    const said = offer ? readYesNo(clean) : null;
+    if (offer && said) {
+      setQuestion('');
+      setFailure(null);
+      if (said === 'yes') void doAll(offer);
+      else update(offer.id, { outcome: offer.doneCount ? 'part' : 'no' });
+      return;
+    }
     // A new question means No to any offer still waiting.
     const before: Message[] = messages.map((m) =>
       m.actions && !m.outcome ? { ...m, outcome: m.doneCount ? 'part' : 'no' } : m,
