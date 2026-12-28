@@ -14,7 +14,7 @@ import { ApiError, isFactoryPhone } from '@garmentpulse/shared';
 import type { MyFactory, Profile } from '@garmentpulse/shared';
 import { useAuth } from '../auth/AuthContext';
 import { addFactory, joinFactory, myFactories, switchFactory } from '../data/factoriesApi';
-import { errorSentence } from '../language/errorText';
+import { errorSentence, joinErrorSentence } from '../language/errorText';
 import { useLanguage } from '../language/LanguageContext';
 import { screenText } from '../language/screenText';
 import { localizeDigits, typedNumber } from '../language/format';
@@ -212,7 +212,7 @@ function FactoryDialog({
       setErrorText(
         error instanceof ApiError && error.code === 'NAME_TAKEN'
           ? screenText('factoryNameTaken', language)
-          : errorSentence(error, language),
+          : (kind === 'create' ? errorSentence : joinErrorSentence)(error, language),
       );
       setBusy(false);
     }

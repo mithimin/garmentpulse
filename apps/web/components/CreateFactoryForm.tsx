@@ -15,7 +15,7 @@ import { Building2, KeyRound, MapPin, Phone } from 'lucide-react';
 import { CardBrand, LoginShell, PillField } from './LoginParts';
 import { useAuth } from '../auth/AuthContext';
 import { useLanguage } from '../language/LanguageContext';
-import { errorSentence } from '../language/errorText';
+import { errorSentence, joinErrorSentence } from '../language/errorText';
 import { screenText } from '../language/screenText';
 import { localizeDigits, typedNumber } from '../language/format';
 import { hintText } from '../language/hintText';
@@ -61,7 +61,7 @@ export function CreateFactoryForm() {
       if (joining) await joinAsOwner(factoryName, code);
       else await createFactory({ factoryName, location, phone });
     } catch (error) {
-      setErrorText(errorSentence(error, language));
+      setErrorText((joining ? joinErrorSentence : errorSentence)(error, language));
       setBusy(false);
     }
   }

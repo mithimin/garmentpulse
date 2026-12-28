@@ -154,3 +154,15 @@ export function errorSentence(error: unknown, language: Language): string {
   if (planSentence) return planSentence[language];
   return ERROR_TEXT[isErrorCode(message) ? message : UNKNOWN_ERROR][language];
 }
+
+// join_factory answers NOT_ALLOWED for two reasons only: the account is already an
+// owner of that factory, or it is not an owner account. Say that, in plain words.
+const JOIN_NOT_ALLOWED: Record<Language, string> = {
+  en: 'This account cannot join. It is already an owner of this factory, or it is not an owner account. Use another account.',
+  bn: 'এই অ্যাকাউন্ট দিয়ে যোগ দেওয়া যাবে না। এটি আগে থেকেই এই ফ্যাক্টরির মালিক, অথবা এটি মালিকের অ্যাকাউন্ট নয়। অন্য অ্যাকাউন্ট ব্যবহার করুন।',
+};
+
+export function joinErrorSentence(error: unknown, language: Language): string {
+  const message = error instanceof Error ? error.message : '';
+  return message === 'NOT_ALLOWED' ? JOIN_NOT_ALLOWED[language] : errorSentence(error, language);
+}
