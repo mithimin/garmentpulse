@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { handle, hidePersonalDetails } from '../../../supabase/functions/assistant/index';
 import { ApiError } from './api';
-import { askAssistant, type FunctionsClient } from './assistant';
+import { askAssistant, readYesNo, type FunctionsClient } from './assistant';
 
 const settings = {
   supabaseUrl: 'https://db.test',
@@ -58,7 +58,7 @@ const ask = (body: unknown, login = 'Bearer pretend') =>
     body: JSON.stringify(body),
   });
 
-const question = { message: 'Why does Tariq not come?', language: 'en' };
+const question = { message: 'Why does Tariq not come?', language: 'en', can_confirm: true };
 
 describe('chatbot server', () => {
   it('answers a worker and never sends names, emails or phone numbers to the AI', async () => {
@@ -171,7 +171,7 @@ describe('work the chatbot proposes', () => {
   const run = async (role: string, calls: { name: string; args: object }[]) => {
     const pretended = factory(role, calls);
     const response = await handle(
-      ask({ message: 'Give Nila Akter a machine', language: 'en' }),
+      ask({ message: 'Give Nila Akter a machine', language: 'en', can_confirm: true }),
       settings,
       pretended.fetcher,
     );
@@ -299,9 +299,36 @@ describe('work the chatbot proposes', () => {
     ]);
   });
 
-  it('does not offer to finish a job that is not accepted', async () => {
+  it('does not offer to finish a job that is not accepted, and says why', async () => {
     const body = await phone('technician', [{ name: 'finish_job', args: { job: 'J-1' } }], job);
-    expect(body.actions).toBeUndefined();
+    expect(body).toEqual({ reply: 'Accept the job first.' });
+  });
+
+  it('offers no work to an old app that cannot show Yes and No', async () => {
+    let sent = '';
+    const fetcher = (async (url: string | URL | Request, init?: RequestInit) => {
+      const name = String(url).split('/').pop()!;
+      const json = (body: unknown) => new Response(JSON.stringify(body));
+      if (name === 'get_my_profile') return json({ role: 'worker', machine: report.machine });
+      if (name.startsWith('list_')) return json([]);
+      if (name === 'use_assistant_quota') return json({ left_this_hour: 19 });
+      sent = String(init?.body);
+      return json({ candidates: [{ content: { parts: [{ text: 'Please update the app.' }] } }] });
+    }) as typeof fetch;
+    const response = await handle(
+      ask({ message: 'Report a problem', language: 'en' }),
+      settings,
+      fetcher,
+    );
+    expect(await response.json()).toEqual({ reply: 'Please update the app.' });
+    expect(sent).not.toContain('functionDeclarations');
+    expect(sent).toContain('cannot do work from the chat');
+  });
+
+  it('reads a typed yes or no, and nothing longer', () => {
+    expect(['Yes', 'yes!', ' ok ', 'হ্যাঁ'].map(readYesNo)).toEqual(['yes', 'yes', 'yes', 'yes']);
+    expect(['No', 'না।'].map(readYesNo)).toEqual(['no', 'no']);
+    expect(['Yes or no', 'no thread left'].map(readYesNo)).toEqual([null, null]);
   });
 });
 

@@ -113,19 +113,45 @@ export async function askAssistant(
   client: FunctionsClient,
   question: AssistantQuestion,
 ): Promise<string> {
-  return (await askAssistantWithActions(client, question)).reply;
+  return (await invoke(client, question, false)).reply;
 }
 
-/** The same, with the work the AI proposes. */
+/**
+ * The same, with the work the AI proposes. Only call this from a screen that shows
+ * Yes and No buttons: it tells the server that it may offer work.
+ */
 export async function askAssistantWithActions<A extends AssistantAction = AssistantAction>(
   client: FunctionsClient,
   question: AssistantQuestion,
+): Promise<AssistantAnswer<A>> {
+  return invoke<A>(client, question, true);
+}
+
+/** What the person typed, when it is only a yes or a no to the offer on screen. */
+export function readYesNo(text: string): 'yes' | 'no' | null {
+  const clean = text
+    .trim()
+    .toLowerCase()
+    .replace(/[.!।\s]+$/u, '');
+  if (
+    ['yes', 'y', 'yes do it', 'yes, do it', 'do it', 'ok', 'okay', 'হ্যাঁ', 'হ্যা'].includes(clean)
+  ) {
+    return 'yes';
+  }
+  return ['no', 'n', 'না'].includes(clean) ? 'no' : null;
+}
+
+async function invoke<A extends AssistantAction>(
+  client: FunctionsClient,
+  question: AssistantQuestion,
+  canConfirm: boolean,
 ): Promise<AssistantAnswer<A>> {
   const { data, error } = await client.functions.invoke('assistant', {
     body: {
       message: question.message,
       language: question.language,
       history: question.history ?? [],
+      can_confirm: canConfirm,
     },
   });
   if (error) {

@@ -65,7 +65,13 @@ function answer(body: unknown, status = 200): Response {
 }
 
 type Turn = { from: 'user' | 'assistant'; text: string };
-type Question = { message: string; language: 'en' | 'bn'; history: Turn[] };
+type Question = {
+  message: string;
+  language: 'en' | 'bn';
+  history: Turn[];
+  /** The app can show Yes and No buttons. Older apps cannot, and never say so. */
+  canConfirm: boolean;
+};
 
 function readQuestion(body: unknown): Question {
   const b = (body ?? {}) as Record<string, unknown>;
@@ -76,6 +82,7 @@ function readQuestion(body: unknown): Question {
   return {
     message,
     language: b.language,
+    canConfirm: b.can_confirm === true,
     history: history.map((turn) => {
       const t = (turn ?? {}) as Record<string, unknown>;
       if ((t.from !== 'user' && t.from !== 'assistant') || typeof t.text !== 'string') {
@@ -420,6 +427,53 @@ const DOING: Record<string, string[]> = {
     'The owner cannot assign technicians or change machines.',
   ],
 };
+
+const OLD_APP =
+  'This copy of the app cannot do work from the chat and has no Yes or No buttons. If asked to do something, say to update the app, or to use the other screens of the app.';
+
+/** Says why a piece of work cannot be done, when the reason is known. */
+function whyNot(
+  name: string,
+  args: Args,
+  look: Lookups,
+  earlier: Action[],
+): { en: string; bn: string } | null {
+  if (name === 'report_problem') {
+    return look.mine
+      ? null
+      : {
+          en: 'You have no machine yet. Ask your manager to give you one.',
+          bn: 'আপনার এখনও কোনো মেশিন নেই। ম্যানেজারকে একটি মেশিন দিতে বলুন।',
+        };
+  }
+  if (!['accept_job', 'start_job', 'finish_job', 'send_repair_cost'].includes(name)) return null;
+  const job = look.jobs.get(word(args.job).toUpperCase());
+  if (!job) return null;
+  const accepted =
+    job.accepted_at !== null ||
+    earlier.some((a) => a.kind === 'accept_job' && a.report_id === job.id);
+  if (job.status === 'resolved' && name !== 'send_repair_cost') {
+    return { en: 'That job is already finished.', bn: 'সেই কাজটি আগেই শেষ হয়েছে।' };
+  }
+  if (name === 'accept_job') {
+    return accepted
+      ? { en: 'You already accepted that job.', bn: 'আপনি কাজটি আগেই নিয়েছেন।' }
+      : null;
+  }
+  if (name === 'send_repair_cost') {
+    return job.status === 'waiting'
+      ? {
+          en: 'Start the job first, then send the repair cost.',
+          bn: 'আগে কাজ শুরু করুন, তারপর মেরামত খরচ পাঠান।',
+        }
+      : null;
+  }
+  if (!accepted) return { en: 'Accept the job first.', bn: 'আগে কাজটি নিন।' };
+  if (name === 'start_job' && job.status === 'in_progress') {
+    return { en: 'You already started that job.', bn: 'আপনি কাজটি আগেই শুরু করেছেন।' };
+  }
+  return null;
+}
 
 const CONFIRM_REPLY = {
   en: 'Please check this, then choose Yes or No.',
@@ -912,7 +966,8 @@ export async function handle(
     const gathered = await gather(db, profile);
     const { facts, codes } = gathered;
     const look = gathered.look;
-    const tools = TOOLS[profile.role] ?? [];
+    // Never offer work to an app that cannot show the buttons to say yes to it.
+    const tools = question.canConfirm ? (TOOLS[profile.role] ?? []) : [];
 
     // Count the question (refuses after too many).
     await db('use_assistant_quota');
@@ -920,7 +975,7 @@ export async function handle(
     const instructions = [
       ...RULES,
       ...(ROLE_RULES[profile.role] ?? []),
-      ...(DOING[profile.role] ?? []),
+      ...(question.canConfirm ? (DOING[profile.role] ?? []) : [OLD_APP]),
       PERSON_CODES,
       question.language === 'bn' ? 'Answer in Bangla.' : 'Answer in English.',
       'FACTS (from the factory database):',
@@ -972,6 +1027,7 @@ export async function handle(
     const calls = parts.flatMap((part) => (part.functionCall ? [part.functionCall] : []));
     const actions: Action[] = [];
     let dropped = calls.length > MAX_ACTIONS;
+    const reasons = new Set<string>();
     for (const call of calls.slice(0, MAX_ACTIONS)) {
       // Only this role's own tools count, whatever the AI says it wants.
       const allowed = tools.some((t) => t.name === call.name);
@@ -979,9 +1035,14 @@ export async function handle(
         ? toAction(call.name!, call.args ?? {}, look, codes, question.language, actions)
         : null;
       if (action) actions.push(action);
-      else dropped = true;
+      else {
+        const why = allowed ? whyNot(call.name!, call.args ?? {}, look, actions) : null;
+        if (why) reasons.add(why[question.language]);
+        else dropped = true;
+      }
     }
     if (actions.length && !reply) reply = CONFIRM_REPLY[question.language];
+    if (reasons.size) reply = `${reply} ${[...reasons].join(' ')}`.trim();
     if (dropped) reply = `${reply} ${NOT_PREPARED[question.language]}`.trim();
     if (!reply) throw new Refusal('ASSISTANT_UNAVAILABLE');
     const shownReply = codes.show(reply, question.language);

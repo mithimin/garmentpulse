@@ -904,7 +904,7 @@ Added 2026-12-05 (task GP-57). The apps never talk to the AI (Google Gemini) dir
 
 Apps use the ready-made call `askAssistant` in `packages/shared`.
 
-- **Inputs:** `message` (text, 1 to 500 characters after trimming); `language` (`en` or `bn`); `history` (optional: up to the last 6 turns, each `{ from: 'user' | 'assistant', text }`)
+- **Inputs:** `message` (text, 1 to 500 characters after trimming); `language` (`en` or `bn`); `history` (optional: up to the last 6 turns, each `{ from: 'user' | 'assistant', text }`); `can_confirm` (optional true/false, default false; added 2026-12-28): the app shows Yes and No buttons. Without it the server proposes no work, so an older app is never told to press buttons it does not have. `askAssistantWithActions` sends true.
 - **Returns:** `{ reply: string, actions?: AssistantAction[] }`. A suggestion from an AI: it may be wrong. `actions` is work the AI proposes (see below).
 - **What the AI sees:** only what the person may already read.
   - A worker: their machine, their latest reports on it and their report history.
